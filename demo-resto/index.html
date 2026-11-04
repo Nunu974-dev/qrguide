@@ -49,9 +49,13 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
 .btn.alt{background:linear-gradient(135deg,var(--y),var(--g));color:var(--dark)}
 .demo{margin-top:26px;background:#fffbea;border:1px dashed var(--y);border-radius:12px;padding:14px;font-size:.85rem;text-align:center}
 .demo a{color:#cc8800;font-weight:700}
+.dashbar{display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--dark);color:#fff;padding:56px 14px 12px;font-size:.85rem;text-align:center;line-height:1.35}
+.dashbar a{background:linear-gradient(135deg,var(--y),var(--g));color:var(--dark);font-weight:800;padding:6px 14px;border-radius:999px;text-decoration:none;white-space:nowrap}
+.dashbar[hidden]{display:none}
 </style>
 </head>
 <body>
+<div class="dashbar" id="dashbar"></div>
 <div class="top"><a href="../restaurants.html">← Retour au site</a><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button></div></div>
 <header>
   <div class="stars">★★★★★</div>
@@ -70,8 +74,8 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
 </main>
 <script src="data.js"></script>
 <script>
-var T={fr:{soldout:'Épuisé',allergens:'Allergènes',hours:'Horaires',wifi:'WiFi',call:'Appeler',review:'⭐ Laisser un avis Google',upd:'Mis à jour le ',demo:'Ceci est une <b>démo</b> : le restaurateur modifie ce menu depuis son <a href="admin.html">tableau de bord</a>, et il change ici instantanément.'},
-       en:{soldout:'Sold out',allergens:'Allergens',hours:'Opening hours',wifi:'WiFi',call:'Call',review:'⭐ Leave a Google review',upd:'Updated ',demo:'This is a <b>demo</b>: the owner edits this menu from the <a href="admin.html">dashboard</a>, and it updates here instantly.'}};
+var T={fr:{soldout:'Épuisé',allergens:'Allergènes',hours:'Horaires',wifi:'WiFi',call:'Appeler',review:'⭐ Laisser un avis Google',upd:'Mis à jour le ',demo:'Ceci est une <b>démo</b> : le restaurateur modifie ce menu depuis son <a href="admin.html">tableau de bord</a>, et il change ici instantanément.',dash:'<span>👨‍🍳 Vous êtes restaurateur ? <b>Ce menu se modifie en quelques clics</b> depuis un tableau de bord.</span><a href="admin.html">Voir le tableau de bord →</a>'},
+       en:{soldout:'Sold out',allergens:'Allergens',hours:'Opening hours',wifi:'WiFi',call:'Call',review:'⭐ Leave a Google review',upd:'Updated ',demo:'This is a <b>demo</b>: the owner edits this menu from the <a href="admin.html">dashboard</a>, and it updates here instantly.',dash:'<span>👨‍🍳 Are you a restaurant owner? <b>You edit this menu in a few clicks</b> from a dashboard.</span><a href="admin.html">See the dashboard →</a>'}};
 var lang='fr',D=demoLoad();
 function setLang(l){lang=l;document.getElementById('l-fr').className=l=='fr'?'on':'';document.getElementById('l-en').className=l=='en'?'on':'';render();}
 function render(){
@@ -94,6 +98,9 @@ function render(){
   document.getElementById('info').innerHTML='<b>🕒 '+t.hours+'</b><br>'+esc(D.hours)+'<br><b>📶 '+t.wifi+'</b> : '+esc(D.wifi)+'<br><b>📞</b> <a href="tel:'+esc(D.phone.replace(/\s/g,''))+'">'+esc(D.phone)+'</a>';
   var r=document.getElementById('review');r.textContent=t.review;r.href=D.reviewUrl||'#';
   document.getElementById('demo').innerHTML=t.demo;
+  var db=document.getElementById('dashbar');db.innerHTML=t.dash;
+  // Dans l'aperçu téléphone du tableau de bord (iframe), inutile de renvoyer vers le tableau de bord
+  if(window.top!==window.self){db.hidden=true;document.getElementById('demo').hidden=true;}
 }
 var tabsEl=document.getElementById('tabs');
 window.addEventListener('scroll',function(){var hs=document.querySelectorAll('h2'),cur=0;hs.forEach(function(h,i){if(h.getBoundingClientRect().top<90)cur=i});tabsEl.querySelectorAll('a').forEach(function(a,i){a.className=i==cur?'on':''})});
