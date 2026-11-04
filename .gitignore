@@ -8,3 +8,6 @@ vendor/
 
 # Fichiers de configuration avec mots de passe sensibles
 email-config.php
+
+# Identifiants de déploiement FTP
+.env.deploy

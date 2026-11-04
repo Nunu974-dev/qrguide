@@ -1,12 +1,24 @@
 #!/bin/bash
+# Déploiement FTP vers Hostinger.
+# Les identifiants sont lus dans .env.deploy (ignoré par git, jamais commité).
+# Modèle : .env.deploy.example
+
+cd "$(dirname "$0")" || exit 1
+
+if [ ! -f .env.deploy ]; then
+  echo "❌ Fichier .env.deploy manquant (voir .env.deploy.example)"; exit 1
+fi
+set -a; . ./.env.deploy; set +a
+if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASS" ]; then
+  echo "❌ FTP_HOST, FTP_USER et FTP_PASS doivent être définis dans .env.deploy"; exit 1
+fi
 
 echo "🚀 Upload des fichiers modifiés sur Hostinger..."
 
 lftp -e "
 set ftp:ssl-allow no;
-open 81.16.31.200;
-user u767867320.julienqrguide R598SkxkfByR#;
-lcd /Users/julienchanewai/Desktop/qr\ guide/site\ internet;
+open $FTP_HOST;
+user $FTP_USER '$FTP_PASS';
 
 # Upload seulement les fichiers HTML, CSS, JS, PHP
 mput -O . *.html;
