@@ -8,17 +8,21 @@ cd "$(dirname "$0")" || exit 1
 if [ ! -f .env.deploy ]; then
   echo "❌ Fichier .env.deploy manquant (voir .env.deploy.example)"; exit 1
 fi
-set -a; . ./.env.deploy; set +a
+# Lecture littérale (sans interprétation shell : #, $, !, & sont acceptés tels quels)
+getv() { grep -m1 "^$1[[:space:]]*=" .env.deploy | sed -E "s/^$1[[:space:]]*=[[:space:]]*//" | tr -d '\r' | sed -E "s/^(['\"])(.*)\1\$/\2/"; }
+FTP_HOST=$(getv FTP_HOST); FTP_USER=$(getv FTP_USER); FTP_PASS=$(getv FTP_PASS)
 if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASS" ]; then
   echo "❌ FTP_HOST, FTP_USER et FTP_PASS doivent être définis dans .env.deploy"; exit 1
 fi
+# Échappement pour lftp (guillemets doubles)
+ESC_PASS=$(printf '%s' "$FTP_PASS" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
 
 echo "🚀 Upload des fichiers modifiés sur Hostinger..."
 
 lftp -e "
 set ftp:ssl-allow no;
 open $FTP_HOST;
-user $FTP_USER '$FTP_PASS';
+user \"$FTP_USER\" \"$ESC_PASS\";
 
 # Upload seulement les fichiers HTML, CSS, JS, PHP
 mput -O . *.html;
