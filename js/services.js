@@ -1,0 +1,26 @@
+// ===== Services QR Guide : liste et droits effectifs (partagé entre l'espace client et le panneau admin) =====
+// Services proposés. Pour en ajouter un : une entrée ici + un onglet "tab-<clé>" dans la page.
+const SERVICES = {
+    logements: {
+        icon: '🏠', label: 'Guides logements & hôtels',
+        title: 'Le guide numérique de votre logement',
+        lead: 'Offrez à vos voyageurs un guide interactif, accessible en un scan.',
+        points: ['Un guide complet : arrivée, Wi‑Fi, règlement, bons plans', 'Un QR code unique, valable à vie', 'Mise à jour en un clic, avis des voyageurs'],
+        demo: 'demo-guide/index.html'
+    },
+    restaurant: {
+        icon: '🍽️', label: 'Restaurant',
+        title: 'Menu digital et commande à table',
+        lead: 'Votre carte toujours à jour, et vos clients commandent depuis leur table.',
+        points: ['Carte en français et en anglais, plat du jour, promotions', 'Commande à table envoyée à votre caisse', 'QR codes par table, affiches, chevalets et stickers'],
+        demo: 'demo-resto/admin.html'
+    }
+};
+
+// Droits effectifs : admin = tout ; sinon champ "services" ; sinon règle historique (logements + restaurant si une carte existe)
+function computeServices(userData, hasRestoDoc) {
+    if (userData && userData.role === 'admin') return { logements: true, restaurant: true };
+    const sv = userData && userData.services;
+    if (sv && typeof sv === 'object') return { logements: sv.logements === true, restaurant: sv.restaurant === true };
+    return { logements: true, restaurant: !!hasRestoDoc };
+}

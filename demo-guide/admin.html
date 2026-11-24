@@ -13,6 +13,20 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
     <script src="../firebase-config.js"></script>
+    <style>
+        .adm-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .adm-form input, .adm-form select { padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; font-size: .95rem; }
+        .adm-form .adm-svc { grid-column: 1 / -1; }
+        .adm-svc { display: grid; grid-template-columns: repeat(2, minmax(170px, 1fr)); gap: 8px 16px; }
+        .adm-svc label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .9rem; }
+        .adm-row { display: grid; grid-template-columns: 1.4fr 1.6fr auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid #e9ecef; border-radius: 10px; margin-bottom: 8px; background: #fafafa; }
+        .adm-row b { display: block; }
+        .adm-row small { color: #888; }
+        .adm-state { font-size: .8rem; min-width: 100px; text-align: right; color: #2ecc71; font-weight: 600; }
+        .adm-state.legacy { color: #e67e22; }
+        .adm-state.err { color: #c0392b; }
+        @media (max-width: 760px) { .adm-form { grid-template-columns: 1fr; } .adm-row { grid-template-columns: 1fr; } .adm-state { text-align: left; } }
+    </style>
 </head>
 <body>
     <!-- HEADER -->
@@ -48,7 +62,7 @@
                     <span class="nav-icon">➕</span>
                     <span>Nouveau Client</span>
                 </a>
-                <a href="../mon-compte.html#admin" class="nav-item" data-external="1" style="background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a1a;font-weight:700;">
+                <a href="#accounts" class="nav-item" data-section="accounts">
                     <span class="nav-icon">👥</span>
                     <span>Comptes &amp; services</span>
                 </a>
@@ -193,6 +207,44 @@
                     <button class="btn-primary" onclick="showSection('new-client')">
                         ➕ Créer un client
                     </button>
+                </div>
+            </section>
+
+            <!-- SECTION: COMPTES & SERVICES -->
+            <section id="section-accounts" class="content-section">
+                <div class="section-header">
+                    <h2>👥 Comptes &amp; services</h2>
+                </div>
+
+                <div class="form-card">
+                    <h3 class="form-section-title">➕ Ouvrir un compte client</h3>
+                    <p style="color:#666;margin:0 0 16px;">Le client reçoit un e-mail pour choisir son mot de passe, puis se connecte à son espace avec les services que vous activez ici.</p>
+                    <div class="adm-form">
+                        <input type="text" id="nc-first" placeholder="Prénom">
+                        <input type="text" id="nc-last" placeholder="Nom">
+                        <input type="email" id="nc-email" placeholder="E-mail du client">
+                        <input type="text" id="nc-phone" placeholder="Téléphone">
+                        <select id="nc-plan">
+                            <option value="offert">Accès offert</option>
+                            <option value="mensuel">Abonnement mensuel</option>
+                            <option value="annuel">Abonnement annuel</option>
+                        </select>
+                        <div class="adm-svc" id="nc-services"></div>
+                    </div>
+                    <button type="button" class="btn-primary" id="nc-btn" onclick="accCreate()">✓ Créer le compte et envoyer l'invitation</button>
+                    <span id="nc-msg" style="margin-left:12px;font-weight:600;"></span>
+                </div>
+
+                <div class="form-card">
+                    <h3 class="form-section-title">🔑 Services de chaque client</h3>
+                    <p style="color:#666;margin:0 0 16px;">Cochez les services auxquels chaque client a accès. Un service non activé reste visible dans son espace avec une présentation et un bouton « Ça m'intéresse ».</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+                        <input type="text" id="adm-search" placeholder="🔍 Rechercher (nom ou e-mail)" oninput="accRender()" style="flex:1;min-width:240px;padding:10px 12px;border:1px solid #ddd;border-radius:8px;">
+                        <button type="button" class="btn-secondary" onclick="accLoad()">↻ Actualiser</button>
+                        <button type="button" class="btn-secondary" onclick="accInitLegacy()" title="Enregistre les droits actuels des comptes qui n'en ont pas encore">Initialiser les comptes existants</button>
+                    </div>
+                    <div id="adm-count" style="color:#888;font-size:.85rem;margin-bottom:8px;"></div>
+                    <div id="adm-list"></div>
                 </div>
             </section>
 
@@ -914,6 +966,8 @@
 
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="js/admin-v2.js?v=2.0.4"></script>
+    <script src="../js/services.js?v=1"></script>
+    <script src="js/accounts.js?v=1"></script>
+    <script src="js/admin-v2.js?v=2.0.5"></script>
 </body>
 </html>

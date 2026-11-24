@@ -108,7 +108,6 @@ async function loadAllUsers() {
 function initNavigation() {
     document.querySelectorAll('.nav-item').forEach(item => {
         item.addEventListener('click', function(e) {
-            if (this.dataset.external) return; // lien vers une autre page
             e.preventDefault();
             const section = this.dataset.section;
             showSection(section);
