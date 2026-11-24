@@ -190,7 +190,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="stk"><div class="phone"><iframe id="pv" src="index.html?v=15" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></div></aside>
+  <aside><div class="stk"><div class="phone"><iframe id="pv" src="index.html?v=16" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></div></aside>
 </div>
 <div class="mbg" id="jo" hidden onclick="if(event.target===this)closeJo()">
   <div class="mbox">
@@ -240,7 +240,7 @@ function lockCats(){
   document.querySelectorAll('#cats input:not(.keep)').forEach(function(e){e.disabled=true});
   document.querySelectorAll('#cats button').forEach(function(b){b.style.display='none'});
 }
-function updPub(){var cur=(document.querySelector('.side a.on')||{dataset:{}}).dataset.p,jo=D.mode!=='solo';$('pubcard').style.display=(cur==='orders'||(jo&&(cur==='menu'||cur==='promo')))?'none':'';}
+function updPub(){var cur=(document.querySelector('.side a.on')||{dataset:{}}).dataset.p,jo=D.mode!=='solo';$('pubcard').style.display=(cur==='orders'||cur==='stats'||cur==='qr'||(jo&&(cur==='menu'||cur==='promo')))?'none':'';}
 function applyMode(){
   var jo=D.mode!=='solo';
   document.body.classList.toggle('solo',!jo);
