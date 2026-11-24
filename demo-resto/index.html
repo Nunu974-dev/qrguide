@@ -88,7 +88,7 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
 </head>
 <body>
 <div class="dashbar" id="dashbar"></div>
-<div class="top"><a href="../restaurants.html">← Retour au site</a><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button></div></div>
+<div class="top"><a href="../restaurants.html" id="back">← Retour au site</a><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button></div></div>
 <header>
   <div class="stars">★★★★★</div>
   <h1 id="name"></h1><p id="tagline"></p>
@@ -104,7 +104,7 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
   <div class="info" id="info"></div>
   <a class="btn alt" id="review" target="_blank" rel="noopener"></a>
   <div class="demo" id="demo"></div>
-  <div class="powered">Menu digital propulsé par<span class="lg"><img src="../img/logo.png" alt="QRGUIDE.FR"></span></div>
+  <div class="powered"><span id="pw">Menu digital propulsé par</span><span class="lg"><img src="../img/logo.png" alt="QRGUIDE.FR"></span></div>
 </main>
 <div class="cbar" id="cbar" hidden onclick="openCart()"></div>
 <div class="bg" id="bg" hidden onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
@@ -114,24 +114,26 @@ var T={fr:{soldout:'Épuisé',allergens:'Allergènes',hours:'Horaires',wifi:'WiF
        en:{soldout:'Sold out',allergens:'Allergens',hours:'Opening hours',wifi:'WiFi',call:'Call',review:'⭐ Leave a Google review',upd:'Updated ',demo:'This is a <b>demo</b>: the owner edits this menu from the <a href="admin.html">dashboard</a>, and it updates here instantly.',dash:'<span>👨‍🍳 Are you a restaurant owner? <b>You edit this menu in a few clicks</b> from a dashboard.</span><a href="admin.html">See the dashboard →</a>'}};
 var lang='fr',D=demoLoad();
 function setLang(l){lang=l;document.getElementById('l-fr').className=l=='fr'?'on':'';document.getElementById('l-en').className=l=='en'?'on':'';render();}
+function L(fr,en){return lang=='en'&&en?en:fr}
 function render(){
   var t=T[lang];
+  document.documentElement.lang=lang;document.getElementById('back').textContent=lang=='en'?'← Back to site':'← Retour au site';document.getElementById('pw').textContent=lang=='en'?'Digital menu powered by':'Menu digital propulsé par';
   document.getElementById('name').textContent=D.name;
   if(D.cover)document.querySelector('header').style.backgroundImage='url("'+D.cover.replace(/"/g,'')+'")';
-  document.getElementById('tagline').textContent=D.tagline;
-  document.getElementById('title').textContent=D.title;
+  document.getElementById('tagline').textContent=L(D.tagline,D.tagline_en);
+  document.getElementById('title').textContent=L(D.title,D.title_en);
   var u=D.updated?new Date(D.updated):new Date();
   document.getElementById('upd').textContent=t.upd+u.toLocaleDateString(lang=='fr'?'fr-FR':'en-GB',{weekday:'long',day:'numeric',month:'long'});
-  document.getElementById('special').innerHTML=D.special&&D.special.on?'<div class="special"><div><small>'+esc(lang=='fr'?D.special.note:'Dish of the day')+'</small><div style="font-weight:600;margin-top:4px">'+esc(D.special.text)+'</div></div><b>'+esc(D.special.price)+' €</b></div>':'';
+  document.getElementById('special').innerHTML=D.special&&D.special.on?'<div class="special"><div><small>'+esc(L(D.special.note,D.special.note_en||'Dish of the day'))+'</small><div style="font-weight:600;margin-top:4px">'+esc(L(D.special.text,D.special.text_en))+'</div></div><b>'+esc(D.special.price)+' €</b></div>':'';
   var cats=D.categories.filter(function(c){return !c.hide&&c.items.some(function(i){return !i.hide})});
   document.getElementById('tabs').innerHTML=cats.map(function(c,i){return '<a href="#c'+i+'">'+esc(lang=='en'&&c.en?c.en:c.name)+'</a>'}).join('');
   document.getElementById('menu').innerHTML=cats.map(function(c,i){
     return '<h2 id="c'+i+'">'+esc(lang=='en'&&c.en?c.en:c.name)+'</h2>'+c.items.filter(function(i){return !i.hide}).map(function(it){
       var off=it.dispo===false;
-      return '<div class="item'+(off?' off':'')+'"><div><div class="n">'+esc(lang=='en'&&it.en?it.en:it.nom)+'</div>'+(it.desc?'<div class="d">'+esc(it.desc)+'</div>':'')+
-      '<div class="badges">'+(off?'<span class="soldout">'+t.soldout+'</span>':'')+(it.all?it.all.split(',').map(function(a){return '<span class="badge">'+esc(a.trim())+'</span>'}).join(''):'')+'</div></div><div class="right"><b>'+priceHtml(c,it)+'</b>'+(canOrder(D)&&!off?'<button class="add" aria-label="'+tt('add')+'" onclick="openItem('+D.categories.indexOf(c)+','+c.items.indexOf(it)+')">+</button>':'')+'</div></div>';}).join('');
+      return '<div class="item'+(off?' off':'')+'"><div><div class="n">'+esc(lang=='en'&&it.en?it.en:it.nom)+'</div>'+(it.desc?'<div class="d">'+esc(L(it.desc,it.descEn))+'</div>':'')+
+      '<div class="badges">'+(off?'<span class="soldout">'+t.soldout+'</span>':'')+(it.all?it.all.split(',').map(function(a){return '<span class="badge">'+esc(lang=='en'?allEn(a):a.trim())+'</span>'}).join(''):'')+'</div></div><div class="right"><b>'+priceHtml(c,it)+'</b>'+(canOrder(D)&&!off?'<button class="add" aria-label="'+tt('add')+'" onclick="openItem('+D.categories.indexOf(c)+','+c.items.indexOf(it)+')">+</button>':'')+'</div></div>';}).join('');
   }).join('');
-  document.getElementById('info').innerHTML='<b>🕒 '+t.hours+'</b><br>'+esc(D.hours)+'<br><b>📶 '+t.wifi+'</b> : '+esc(D.wifi)+'<br><b>📞</b> <a href="tel:'+esc(D.phone.replace(/\s/g,''))+'">'+esc(D.phone)+'</a>';
+  document.getElementById('info').innerHTML='<b>🕒 '+t.hours+'</b><br>'+esc(L(D.hours,D.hours_en))+'<br><b>📶 '+t.wifi+'</b> : '+esc(D.wifi)+'<br><b>📞</b> <a href="tel:'+esc(D.phone.replace(/\s/g,''))+'">'+esc(D.phone)+'</a>';
   var r=document.getElementById('review');r.textContent=t.review;r.href=D.reviewUrl||'#';
   document.getElementById('demo').innerHTML=t.demo;
   var db=document.getElementById('dashbar');db.innerHTML=t.dash;
@@ -157,7 +159,7 @@ function myTab(){return openTab(ordLoad(),TABLE)}
 function renderExtra(){
   document.getElementById('tbl').textContent='🍽️ '+tt('table')+' '+TABLE;
   document.getElementById('tbl').hidden=!canOrder(D);
-  document.getElementById('promo').innerHTML=D.promo&&D.promo.on&&D.promo.label?'<div class="promo">🏷️ '+esc(D.promo.label)+'</div>':'';
+  document.getElementById('promo').innerHTML=D.promo&&D.promo.on&&D.promo.label?'<div class="promo">🏷️ '+esc(L(D.promo.label,D.promo.label_en))+'</div>':'';
   var n=cart.reduce(function(a,l){return a+l.qty},0),tot=cart.reduce(function(a,l){return a+l.unit*l.qty},0),tab=myTab(),b=document.getElementById('cbar');
   if(!canOrder(D)){b.hidden=true;return}
   if(n){b.hidden=false;b.innerHTML='<span>🛒 '+tt('cart')+' ('+n+')</span><span>'+fmt(tot)+'</span>'}
@@ -168,10 +170,10 @@ function sheet(h){document.getElementById('sheet').innerHTML='<button class="xx"
 function closeSheet(){document.getElementById('bg').hidden=true;renderExtra()}
 var SH=null;
 function openItem(ci,ii){
-  var c=D.categories[ci],it=c.items[ii],ch=parseChoix(it.choix),sp=parseSupp(it.supp);
+  var c=D.categories[ci],it=c.items[ii],ch=parseChoix(L(it.choix,it.choixEn)),sp=parseSupp(L(it.supp,it.suppEn));
   if(!ch&&!sp.length){addLine(ci,ii,[],0,'',1);return}
   SH={ci:ci,ii:ii,q:1,ch:ch,sp:sp};
-  var h='<h3>'+esc(nm(it))+'</h3><div class="hint2">'+esc(it.desc||'')+'</div>';
+  var h='<h3>'+esc(nm(it))+'</h3><div class="hint2">'+esc(L(it.desc||'',it.descEn))+'</div>';
   if(ch)h+='<div class="grp"><b>'+esc(ch.label)+' <small style="font-weight:400;color:#c0392b">· '+tt('req')+'</small></b>'+ch.choices.map(function(x,k){return '<label><span><input type="radio" name="ch" value="'+esc(x)+'" '+(k?'':'checked')+' onchange="shUpd()">'+esc(x)+'</span></label>'}).join('')+'</div>';
   if(sp.length)h+='<div class="grp"><b>'+tt('supp')+'</b>'+sp.map(function(x,k){return '<label><span><input type="checkbox" class="sp" data-k="'+k+'" onchange="shUpd()">'+esc(x.n)+'</span><span>+'+fmt(x.p)+'</span></label>'}).join('')+'</div>';
   h+='<input type="text" id="nt" placeholder="'+esc(tt('precis'))+'"><div class="stp"><button onclick="shQ(-1)">−</button><span id="qv">1</span><button onclick="shQ(1)">+</button></div><button class="big" id="addb" onclick="shAdd()"></button>';

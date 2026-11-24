@@ -105,6 +105,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
       <div class="card">
         <h3>Ma carte</h3><p class="sub">À modifier chaque jour ou chaque semaine. Décochez « Disponible » en cas de rupture.</p>
         <label>Titre du menu <small class="hint">Le grand titre affiché en haut de votre menu</small></label><input type="text" id="title">
+        <label>🇬🇧 Titre en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><input type="text" id="title-en">
         <div id="cats" style="margin-top:16px"></div>
         <button class="btn s" onclick="addCat()">+ Ajouter une catégorie</button>
       </div>
@@ -125,6 +126,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <label>Catégorie concernée <small class="hint">La remise s'applique à tous les plats de cette catégorie</small></label><select id="pr-cat" style="border:1px solid #d9dce1;border-radius:8px;padding:9px"></select>
         <label>Remise (%)</label><input type="text" id="pr-pct" style="max-width:100px">
         <label>Message affiché aux clients <small class="hint">Ex : Happy hour 17h-19h : -20 % sur les boissons</small></label><input type="text" id="pr-label">
+        <label>🇬🇧 Message en anglais <small class="hint">Facultatif</small></label><input type="text" id="pr-label-en">
       </div>
     </section>
 
@@ -134,6 +136,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <label class="dispo"><input type="checkbox" id="sp-on"> Afficher le plat du jour sur le menu</label>
         <label>Intitulé <small class="hint">Ex : Plat du jour, Suggestion du chef</small></label><input type="text" id="sp-note">
         <label>Nom et description du plat <small class="hint">Ex : Filet de dorade, riz parfumé</small></label><input type="text" id="sp-text">
+        <label>🇬🇧 Plat du jour en anglais <small class="hint">Facultatif</small></label><input type="text" id="sp-text-en">
         <label>Prix (€)</label><input type="text" id="sp-price" style="max-width:120px">
       </div>
     </section>
@@ -144,8 +147,10 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <label class="dispo" style="margin-bottom:6px!important"><input type="checkbox" id="in-order"> Autoriser les clients à commander depuis leur table</label>
         <label>Nom du restaurant <small class="hint">Affiché en haut du menu</small></label><input type="text" id="in-name">
         <label>Slogan <small class="hint">Une phrase courte sous le nom</small></label><input type="text" id="in-tag">
+        <label>🇬🇧 Slogan en anglais <small class="hint">Facultatif</small></label><input type="text" id="in-tag-en">
         <label>Photo de fond du menu <small class="hint">Collez le lien (adresse web) d'une image</small></label><input type="text" id="in-cover">
         <label>Horaires d'ouverture <small class="hint">Ex : Mar-Dim 12h-14h30 / 19h-22h30</small></label><input type="text" id="in-hours">
+        <label>🇬🇧 Horaires en anglais <small class="hint">Facultatif</small></label><input type="text" id="in-hours-en">
         <label>Téléphone <small class="hint">Pour réserver ou appeler le restaurant</small></label><input type="text" id="in-phone">
         <label>Code WiFi pour les clients <small class="hint">Ex : Réseau Resto / mot de passe 1234</small></label><input type="text" id="in-wifi">
         <label>Lien pour laisser un avis Google <small class="hint">Les clients seront invités à vous noter</small></label><input type="text" id="in-review">
@@ -160,6 +165,15 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <a class="btn s" id="qrdl" download="qrcode-menu.png" style="text-decoration:none;display:inline-block">📥 Télécharger</a>
         <a class="btn p" href="index.html" target="_blank" style="text-decoration:none;display:inline-block">👁️ Ouvrir le menu</a>
         <p style="margin-top:18px"><img src="../img/resto-supports.jpg" alt="Supports" style="max-width:100%;border-radius:12px"></p>
+      </div>
+      <div class="card">
+        <h3>🪧 Commander vos supports QR code</h3><p class="sub">Affiches, chevalets, stickers… Choisissez ce qui vous intéresse, nous vous rappelons pour vous renseigner.</p>
+        <div id="sup"></div>
+        <label>Votre nom</label><input type="text" id="sc-nom">
+        <label>Téléphone <small class="hint">Pour que nous vous rappelions</small></label><input type="text" id="sc-tel">
+        <label>E-mail <small class="hint">Facultatif</small></label><input type="text" id="sc-mail">
+        <button class="btn p" style="margin-top:14px;width:100%" onclick="supSend()">📞 Je souhaite être contacté</button>
+        <p id="sc-msg" style="font-size:.88rem;margin:10px 0 0"></p>
       </div>
     </section>
 
@@ -186,15 +200,16 @@ function fill(){
   $('who').textContent=D.name;$('title').value=D.title;
   $('sp-on').checked=!!D.special.on;$('sp-note').value=D.special.note;$('sp-text').value=D.special.text;$('sp-price').value=D.special.price;
   $('in-name').value=D.name;$('in-tag').value=D.tagline;$('in-cover').value=D.cover||'';$('in-hours').value=D.hours;$('in-phone').value=D.phone;$('in-wifi').value=D.wifi;$('in-review').value=D.reviewUrl;
+  $('title-en').value=D.title_en||'';$('sp-text-en').value=D.special.text_en||'';$('in-hours-en').value=D.hours_en||'';$('in-tag-en').value=D.tagline_en||'';
   $('in-order').checked=D.orderOn!==false;
   D.promo=D.promo||{on:false,cat:'',pct:20,label:''};
-  $('pr-on').checked=!!D.promo.on;$('pr-pct').value=D.promo.pct;$('pr-label').value=D.promo.label;
+  $('pr-on').checked=!!D.promo.on;$('pr-pct').value=D.promo.pct;$('pr-label').value=D.promo.label;$('pr-label-en').value=D.promo.label_en||'';
   cats();stats();qr();last();promoCats();
 }
 function promoCats(){$('pr-cat').innerHTML=D.categories.map(function(c){return '<option'+(c.name===D.promo.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function cats(){
   $('cats').innerHTML=D.categories.map(function(c,ci){
-    return '<div class="cat'+(c.hide?' ishid':'')+'"><label class="cat-h-l">Nom de la catégorie <small class="hint">Ex : Entrées, Plats, Desserts, Boissons</small></label><div class="cat-h"><input type="text" value="'+esc(c.name)+'" oninput="D.categories['+ci+'].name=this.value"><label class="hid"><input class="keep" type="checkbox" '+(c.hide?'checked':'')+' onchange="D.categories['+ci+'].hide=this.checked;cats()"> Masquer sur le QR</label><button class="btn d" onclick="delCat('+ci+')">Supprimer la catégorie</button></div>'+
+    return '<div class="cat'+(c.hide?' ishid':'')+'"><label class="cat-h-l">Nom de la catégorie <small class="hint">Ex : Entrées, Plats, Desserts, Boissons</small></label><input type="text" placeholder="🇬🇧 Category name in English (optional)" value="'+esc(c.en||'')+'" oninput="D.categories['+ci+'].en=this.value" style="margin-bottom:6px"><div class="cat-h"><input type="text" value="'+esc(c.name)+'" oninput="D.categories['+ci+'].name=this.value"><label class="hid"><input class="keep" type="checkbox" '+(c.hide?'checked':'')+' onchange="D.categories['+ci+'].hide=this.checked;cats()"> Masquer sur le QR</label><button class="btn d" onclick="delCat('+ci+')">Supprimer la catégorie</button></div>'+
     c.items.map(function(it,ii){var p='D.categories['+ci+'].items['+ii+']';
       return '<div class="dish'+(it.hide?' ishid':'')+'"><div class="dish-h"><span>Plat n°'+(ii+1)+'</span></div>'+
       '<div class="row"><div><label>Nom du plat</label><input type="text" placeholder="Ex : Burger maison" value="'+esc(it.nom)+'" oninput="'+p+'.nom=this.value"></div>'+
@@ -203,6 +218,7 @@ function cats(){
       '<label>Allergènes <small>Facultatif, affichés aux clients</small></label><input type="text" placeholder="Ex : gluten, lait, œuf" value="'+esc(it.all)+'" oninput="'+p+'.all=this.value">'+
       '<div class="optf"><label>Choix obligatoire <small>Facultatif. Format : Titre : choix1, choix2 (ex : Cuisson : Saignant, À point, Bien cuit)</small></label><input type="text" placeholder="Cuisson : Saignant, À point, Bien cuit" value="'+esc(it.choix||'')+'" oninput="'+p+'.choix=this.value">'+
       '<label>Suppléments payants <small>Facultatif. Séparés par un point-virgule (ex : Œuf +1; Fromage +1,5)</small></label><input type="text" placeholder="Œuf +1; Fromage +1,5" value="'+esc(it.supp||'')+'" oninput="'+p+'.supp=this.value"></div>'+
+      '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:.82rem;color:#555">🇬🇧 Version anglaise (facultatif)</summary><label>Name</label><input type="text" value="'+esc(it.en||'')+'" oninput="'+p+'.en=this.value"><label>Description</label><input type="text" value="'+esc(it.descEn||'')+'" oninput="'+p+'.descEn=this.value"><div class="optf"><label>Required choice <small>Ex : Cooking : Rare, Medium, Well done</small></label><input type="text" value="'+esc(it.choixEn||'')+'" oninput="'+p+'.choixEn=this.value"><label>Paid extras <small>Ex : Egg +1; Cheese +1,5</small></label><input type="text" value="'+esc(it.suppEn||'')+'" oninput="'+p+'.suppEn=this.value"></div></details>'+
       '<div class="dish-f"><label class="hid"><input class="keep" type="checkbox" '+(it.hide?'checked':'')+' onchange="'+p+'.hide=this.checked;cats()"> Masquer sur le QR</label><label class="dispo"><input type="checkbox" '+(it.dispo===false?'':'checked')+' onchange="'+p+'.dispo=this.checked"> Disponible aujourd\'hui <small style="display:inline;margin:0">(décochez en cas de rupture)</small></label><button class="btn d" onclick="delItem('+ci+','+ii+')">Supprimer ce plat</button></div></div>'}).join('')+
     '<button class="btn s" onclick="addItem('+ci+')">+ Ajouter un plat dans « '+esc(c.name)+' »</button></div>'}).join('');
   lockCats();
@@ -234,13 +250,27 @@ function qr(){var u=demoUrl(),src='https://api.qrserver.com/v1/create-qr-code/?s
 function last(){$('last').textContent=D.updated?'Dernière publication : '+new Date(D.updated).toLocaleString('fr-FR'):'Menu de démonstration';}
 function publish(){
   D.title=$('title').value;
-  D.special={on:$('sp-on').checked,note:$('sp-note').value,text:$('sp-text').value,price:$('sp-price').value};
-  D.orderOn=$('in-order').checked;D.promo={on:$('pr-on').checked,cat:$('pr-cat').value,pct:pnum($('pr-pct').value),label:$('pr-label').value};
+  D.special={on:$('sp-on').checked,note:$('sp-note').value,note_en:D.special.note_en,text:$('sp-text').value,text_en:$('sp-text-en').value,price:$('sp-price').value};
+  D.title_en=$('title-en').value;D.tagline_en=$('in-tag-en').value;D.hours_en=$('in-hours-en').value;
+  D.orderOn=$('in-order').checked;D.promo={on:$('pr-on').checked,cat:$('pr-cat').value,pct:pnum($('pr-pct').value),label:$('pr-label').value,label_en:$('pr-label-en').value};
   D.name=$('in-name').value;D.tagline=$('in-tag').value;D.cover=$('in-cover').value;D.hours=$('in-hours').value;D.phone=$('in-phone').value;D.wifi=$('in-wifi').value;D.reviewUrl=$('in-review').value;
   D.categories.forEach(function(c){c.items=c.items.filter(function(i){return (i.nom||'').trim()})});
   D.updated=new Date().toISOString();demoSave(D);
   $('who').textContent=D.name;$('pv').contentWindow.location.reload();cats();last();
   $('toast').classList.add('on');setTimeout(function(){$('toast').classList.remove('on')},2200);
+}
+// ===== Supports : demande de rappel (envoyée par e-mail à QR Guide) =====
+var SUPPORTS=[{n:1,nom:'Affiche murale'},{n:2,nom:'Chevalet de table'},{n:3,nom:'Mini-tente de table'},{n:4,nom:'Sticker rond'},{n:5,nom:'Bloc bois'},{n:6,nom:'Présentoir de comptoir'},{n:7,nom:'Écran numérique'}];
+$('sup').innerHTML=SUPPORTS.map(function(x){return '<label class="dispo" style="padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" class="sk" data-n="'+x.n+'"> <b>N° '+x.n+'</b> – '+esc(x.nom)+' <span style="margin-left:auto"><input type="text" class="sq" value="1" style="width:46px;padding:4px 6px;text-align:center" title="Quantité"></span></label>'}).join('');
+function supSend(){
+  var sel=[];document.querySelectorAll('.sk:checked').forEach(function(c){var x=SUPPORTS[+c.dataset.n-1],q=c.closest('label').querySelector('.sq').value||'1';sel.push('N° '+x.n+' – '+x.nom+' (quantité : '+q+')')});
+  var nom=$('sc-nom').value.trim(),tel=$('sc-tel').value.trim(),m=$('sc-msg');
+  if(!sel.length||!nom||!tel){m.style.color='#c0392b';m.textContent='Cochez au moins un support et indiquez votre nom et votre téléphone.';return}
+  var body={nom:nom,email:$('sc-mail').value.trim()||'contact@qrguide.fr',telephone:tel,sujet:'Demande de rappel - supports QR code',message:'Restaurant : '+D.name+'\n\nSupports demandés :\n'+sel.join('\n')+'\n\nMerci de rappeler au '+tel+'.'};
+  m.style.color='#777';m.textContent='Envoi en cours…';
+  fetch('../send-contact.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){
+    if(j&&j.success){m.style.color='#1e7a45';m.textContent='✓ Demande envoyée, nous vous rappelons très vite.'}else throw 0;
+  }).catch(function(){m.style.color='#c0392b';m.textContent='Envoi impossible pour le moment. Appelez-nous ou écrivez à contact@qrguide.fr.'});
 }
 fill();applyMode();
 
