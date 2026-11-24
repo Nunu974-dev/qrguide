@@ -14,13 +14,31 @@ const SERVICES = {
         lead: 'Votre carte toujours à jour, et vos clients commandent depuis leur table.',
         points: ['Carte en français et en anglais, plat du jour, promotions', 'Commande à table envoyée à votre caisse', 'QR codes par table, affiches, chevalets et stickers'],
         demo: 'demo-resto/admin.html'
+    },
+    voitures: {
+        icon: '🚗', label: 'Location de voitures',
+        title: 'La remise de véhicule simplifiée',
+        lead: 'Consignes, état des lieux et informations pratiques accessibles en un scan.',
+        points: ['Une remise de clés plus rapide', 'Consignes et informations toujours à jour', 'Un QR code dans le véhicule'],
+        demo: 'location-voitures.html',
+        soon: true
     }
 };
 
-// Droits effectifs : admin = tout ; sinon champ "services" ; sinon règle historique (logements + restaurant si une carte existe)
-function computeServices(userData, hasRestoDoc) {
-    if (userData && userData.role === 'admin') return { logements: true, restaurant: true };
+// Droits ACCORDÉS par l'administrateur : admin = tout ; sinon champ "services" ; sinon règle historique
+// (logements, + restaurant si une carte existe déjà). Ignore l'état de l'abonnement.
+function grantedServices(userData, hasRestoDoc) {
+    const keys = Object.keys(SERVICES), out = {};
+    if (userData && userData.role === 'admin') { keys.forEach(k => { out[k] = true; }); return out; }
     const sv = userData && userData.services;
-    if (sv && typeof sv === 'object') return { logements: sv.logements === true, restaurant: sv.restaurant === true };
-    return { logements: true, restaurant: !!hasRestoDoc };
+    if (sv && typeof sv === 'object') { keys.forEach(k => { out[k] = sv[k] === true; }); return out; }
+    keys.forEach(k => { out[k] = (k === 'logements') || (k === 'restaurant' && !!hasRestoDoc); });
+    return out;
+}
+
+// Droits EFFECTIFS : un compte suspendu n'a accès à aucun service
+function computeServices(userData, hasRestoDoc) {
+    const g = grantedServices(userData, hasRestoDoc);
+    if (userData && userData.role !== 'admin' && userData.status === 'suspendu') Object.keys(g).forEach(k => { g[k] = false; });
+    return g;
 }

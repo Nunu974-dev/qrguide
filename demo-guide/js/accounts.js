@@ -1,6 +1,7 @@
 // ===== Panneau admin : comptes clients et services =====
 // Dépend de : firebase, auth, db, firebaseConfig (firebase-config.js), SERVICES et computeServices (js/services.js)
 let accUsers = [];
+let accResto = {};
 const accEsc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function accFormServices() {
@@ -19,7 +20,7 @@ async function accCreate() {
     const first = document.getElementById('nc-first').value.trim(), last = document.getElementById('nc-last').value.trim();
     const email = document.getElementById('nc-email').value.trim().toLowerCase(), phone = document.getElementById('nc-phone').value.trim();
     const plan = document.getElementById('nc-plan').value;
-    const services = { logements: false, restaurant: false };
+    const services = {}; Object.keys(SERVICES).forEach(k => { services[k] = false; });
     document.querySelectorAll('.nc-svc').forEach(c => { services[c.value] = c.checked; });
     const fail = t => { msg.style.color = '#c0392b'; msg.textContent = t; btn.disabled = false; };
     if (!first || !last || !/^\S+@\S+\.\S+$/.test(email)) return fail('Indiquez le prénom, le nom et un e-mail valide.');
@@ -64,6 +65,7 @@ async function accLoad() {
         await Promise.all(accUsers.filter(u => !u.services && u.role !== 'admin').map(async u => {
             try { u._hasResto = (await db.collection('restaurants').doc(u.id).get()).exists; } catch (e) { u._hasResto = false; }
         }));
+        try { accResto = {}; (await db.collection('restaurants').get()).forEach(d => { accResto[d.id] = d.data(); }); } catch (e) { accResto = {}; }
         accUsers.sort((a, b) => String(a.displayName || a.email || '').localeCompare(String(b.displayName || b.email || '')));
         accRender();
     } catch (e) {
@@ -71,23 +73,57 @@ async function accLoad() {
     }
 }
 
+const ACC_PLANS = { offert: 'Offert', mensuel: 'Mensuel', annuel: 'Annuel' };
+const ACC_STATUS = { active: 'Actif', suspendu: 'Suspendu' };
+
 function accRender() {
     const q = (document.getElementById('adm-search').value || '').toLowerCase().trim();
-    const rows = accUsers.filter(u => !q || (String(u.displayName || '') + ' ' + String(u.email || '')).toLowerCase().includes(q));
-    document.getElementById('adm-count').textContent = rows.length + ' compte(s)';
+    const f = document.getElementById('adm-filter').value;
+    const rows = accUsers.filter(u => {
+        if (q && !(String(u.displayName || '') + ' ' + String(u.email || '')).toLowerCase().includes(q)) return false;
+        if (f === 'suspendu') return u.status === 'suspendu';
+        if (f && f !== 'all') return grantedServices(u, u._hasResto)[f];
+        return true;
+    });
+    document.getElementById('adm-count').textContent = rows.length + ' compte(s) sur ' + accUsers.length;
     document.getElementById('adm-list').innerHTML = rows.map(u => {
-        const sv = computeServices(u, u._hasResto), legacy = !u.services && u.role !== 'admin', isAdm = u.role === 'admin';
-        return `<div class="adm-row">
-            <div><b>${accEsc(u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${accEsc(u.email || '')}${u.plan ? ' · ' + accEsc(u.plan) : ''}</small></div>
+        const sv = grantedServices(u, u._hasResto), legacy = !u.services && u.role !== 'admin', isAdm = u.role === 'admin';
+        const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate().toLocaleDateString('fr-FR') : '';
+        const stripe = u.stripeSubscriptionId ? '<span class="adm-tag ok">Stripe lié</span>' : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Stripe non lié</span>');
+        return `<div class="adm-row${u.status === 'suspendu' ? ' off' : ''}">
+            <div><b>${accEsc(u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${created ? '<br>Créé le ' + created : ''}</small></div>
             <div class="adm-svc">${Object.keys(SERVICES).map(k => `<label><input type="checkbox" ${sv[k] ? 'checked' : ''} ${isAdm ? 'disabled' : ''} onchange="accToggle('${u.id}','${k}',this)"> ${SERVICES[k].icon} ${SERVICES[k].label}</label>`).join('')}</div>
-            <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? 'Accès total' : (legacy ? 'Accès historique' : '')}</div>
+            <div class="adm-sub">${isAdm ? '<span class="adm-tag ok">Administrateur</span>' : `
+                <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
+                <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select>
+                ${stripe}`}
+            </div>
+            <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
         </div>`;
     }).join('') || '<p style="color:#888;">Aucun compte trouvé.</p>';
 }
 
+// Modification d'un champ d'abonnement (formule ou statut)
+async function accSet(uid, field, value) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    const prev = u[field];
+    st.className = 'adm-state'; st.textContent = 'Enregistrement…';
+    try {
+        await db.collection('users').doc(uid).update({ [field]: value });
+        u[field] = value;
+        st.textContent = '✓ Enregistré';
+        if (field === 'status') accRender();
+        setTimeout(() => { const e = document.getElementById('adm-st-' + uid); if (e && e.textContent === '✓ Enregistré') e.textContent = ''; }, 2500);
+    } catch (e) {
+        u[field] = prev; accRender();
+        const e2 = document.getElementById('adm-st-' + uid); if (e2) { e2.className = 'adm-state err'; e2.textContent = 'Erreur : droits Firebase ?'; }
+        console.error(e);
+    }
+}
+
 async function accToggle(uid, key, input) {
     const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
-    const next = Object.assign({}, computeServices(u, u._hasResto), { [key]: input.checked });
+    const next = Object.assign({}, grantedServices(u, u._hasResto), { [key]: input.checked });
     st.className = 'adm-state'; st.textContent = 'Enregistrement…';
     try {
         await db.collection('users').doc(uid).update({ services: next });
@@ -107,10 +143,59 @@ async function accInitLegacy() {
     if (!confirm('Enregistrer les droits actuels de ' + todo.length + ' compte(s) ? Rien ne change pour eux.')) return;
     let ok = 0;
     for (const u of todo) {
-        try { const sv = computeServices(u, u._hasResto); await db.collection('users').doc(u.id).update({ services: sv }); u.services = sv; ok++; } catch (e) { console.error(e); }
+        try { const sv = grantedServices(u, u._hasResto); await db.collection('users').doc(u.id).update({ services: sv }); u.services = sv; ok++; } catch (e) { console.error(e); }
     }
     alert(ok + ' compte(s) initialisé(s).');
     accRender();
 }
 
 document.addEventListener('DOMContentLoaded', accFormServices);
+
+// ===== Vues par service et statistiques =====
+function accDate(ts) { return ts && ts.toDate ? ts.toDate().toLocaleDateString('fr-FR') : '—'; }
+
+async function accEnsureLoaded() { if (!accUsers.length) await accLoad(); }
+
+// Tableau de bord : une carte par service
+async function accServiceStats() {
+    const box = document.getElementById('svc-stats');
+    if (!box) return;
+    await accEnsureLoaded();
+    const clients = accUsers.filter(u => u.role !== 'admin');
+    const susp = clients.filter(u => u.status === 'suspendu').length;
+    box.innerHTML = Object.keys(SERVICES).map(k => {
+        const list = clients.filter(u => grantedServices(u, u._hasResto)[k] && u.status !== 'suspendu');
+        const by = p => list.filter(u => u.plan === p).length;
+        return `<div class="svc-card" onclick="showSection('${k === 'logements' ? 'clients' : 'svc-' + k}')">
+            <div class="ic">${SERVICES[k].icon}</div><div><b>${list.length}</b><span>${SERVICES[k].label}</span>
+            <small>${by('mensuel')} mensuel · ${by('annuel')} annuel · ${by('offert')} offert</small></div></div>`;
+    }).join('') + `<div class="svc-card ${susp ? 'warn' : ''}" onclick="showSection('accounts')"><div class="ic">⏸️</div><div><b>${susp}</b><span>Comptes suspendus</span><small>${clients.length} client(s) au total</small></div></div>`;
+}
+
+// Page d'un service : clients abonnés à ce service et leur situation
+async function accServiceView(key) {
+    const box = document.getElementById('svc-body-' + key);
+    if (!box) return;
+    box.innerHTML = '<p style="color:#888;">Chargement…</p>';
+    await accLoad();
+    const list = accUsers.filter(u => u.role !== 'admin' && grantedServices(u, u._hasResto)[key]);
+    const active = list.filter(u => u.status !== 'suspendu');
+    const head = `<div class="svc-kpis"><div><b>${list.length}</b><span>clients</span></div><div><b>${active.length}</b><span>actifs</span></div><div><b>${list.length - active.length}</b><span>suspendus</span></div></div>`;
+    let note = '', cols = '', rowExtra = () => '';
+    if (key === 'restaurant') {
+        const withMenu = list.filter(u => accResto[u.id]).length;
+        note = `<p class="svc-note">${withMenu} client(s) ont déjà publié leur menu.</p>`;
+        cols = '<th>Menu</th><th>Plats</th><th>Mis à jour</th><th></th>';
+        rowExtra = u => {
+            const r = accResto[u.id];
+            if (!r) return '<td colspan="4" style="color:#aaa;">Menu pas encore créé</td>';
+            const items = (r.categories || []).reduce((n, c) => n + (c.items || []).length, 0);
+            return `<td>${accEsc(r.name || '')}</td><td>${items}</td><td>${accDate(r.updatedAt)}</td><td><a href="../menu.html?id=${u.id}" target="_blank" rel="noopener">Voir le menu ↗</a></td>`;
+        };
+    } else if (key === 'voitures') {
+        note = '<p class="svc-note">Ce service est en préparation : activez-le pour les clients concernés, leur espace sera ouvert à la mise en service.</p>';
+    }
+    box.innerHTML = head + note + (list.length ? `<div class="svc-tablewrap"><table class="svc-table"><thead><tr><th>Client</th><th>Formule</th><th>Statut</th>${cols}</tr></thead><tbody>${list.map(u =>
+        `<tr><td><b>${accEsc(u.displayName || '(sans nom)')}</b><br><small>${accEsc(u.email || '')}</small></td><td>${accEsc(ACC_PLANS[u.plan] || u.plan || '—')}</td><td><span class="adm-tag ${u.status === 'suspendu' ? 'warn' : 'ok'}">${u.status === 'suspendu' ? 'Suspendu' : 'Actif'}</span></td>${rowExtra(u)}</tr>`).join('')}</tbody></table></div>`
+        : '<p style="color:#888;">Aucun client n\'a ce service pour le moment. Activez-le depuis « Clients &amp; abonnements ».</p>');
+}

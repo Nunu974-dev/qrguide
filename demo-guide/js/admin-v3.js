@@ -1,11 +1,11 @@
 /* ===================================
    QRGUIDE - ADMIN JAVASCRIPT
    Dashboard admin connecté à Firestore
-   Version: 2.0.3
+   Version: 3.0.0
    =================================== */
 
 // === VARIABLES GLOBALES ===
-const ADMIN_VERSION = '2.0.3';
+const ADMIN_VERSION = '3.0.0';
 let currentUser = null;
 let allUsers = [];
 let currentClientId = null;
@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Afficher le dashboard avec les stats
         console.log('📊 Calcul des statistiques dashboard...');
         updateDashboardStats();
+        if (typeof accServiceStats === 'function') accServiceStats();
         console.log('✅ Dashboard initialisé');
     });
     
@@ -131,6 +132,7 @@ async function showSection(sectionName) {
     if (sectionName === 'dashboard') {
         await loadAllUsers(); // Recharger les utilisateurs
         updateDashboardStats();
+        if (typeof accServiceStats === 'function') accServiceStats();
     }
     
     // Recharger les clients si on affiche la section clients
@@ -140,6 +142,11 @@ async function showSection(sectionName) {
         updateClientsCount();
     }
     
+    // Vues par service (restaurants, voitures)
+    if (sectionName.startsWith('svc-') && typeof accServiceView === 'function') {
+        await accServiceView(sectionName.slice(4));
+    }
+
     // Comptes et services : charger la liste des comptes
     if (sectionName === 'accounts' && typeof accLoad === 'function') {
         await accLoad();
