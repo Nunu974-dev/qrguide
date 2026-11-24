@@ -323,12 +323,17 @@
             }
         });
 
-        // Arrivée depuis la page Restaurants : sujet et message préremplis
+        // Arrivée depuis une page de service : sujet et message préremplis
         (function () {
-            if (new URLSearchParams(location.search).get('source') !== 'restaurant') return;
+            const src = new URLSearchParams(location.search).get('source');
+            const msgs = {
+                restaurant: 'Bonjour, je suis restaurateur et je souhaite une démonstration de QR Guide Restaurant (menu digital, commande à table, liaison avec la caisse jORDERS). Merci de me rappeler.',
+                voitures: 'Bonjour, je gère une activité de location de voitures et je souhaite une démonstration de QR Guide pour la remise des véhicules. Merci de me rappeler.'
+            };
+            if (!msgs[src]) return;
             const sel = document.getElementById('sujet'), msg = document.getElementById('message');
             if (sel) sel.value = 'demande-demo';
-            if (msg && !msg.value) msg.value = 'Bonjour, je suis restaurateur et je souhaite une démonstration de QR Guide Restaurant (menu digital, commande à table, liaison avec la caisse jORDERS). Merci de me rappeler.';
+            if (msg && !msg.value) msg.value = msgs[src];
         })();
 
         // Gestion du formulaire de contact
