@@ -38,15 +38,42 @@ service cloud.firestore {
       }
     }
 
-    // Collection guides - publique en lecture, authentifié pour écriture
+    // Collection guides - lecture publique (les voyageurs scannent le QR sans compte)
     match /guides/{guideId} {
       allow read: if true;
-      allow write: if request.auth != null;
 
-      // Sous-collection reviews (avis) - lecture publique
+      // Création : par l'admin, ou par un utilisateur connecté qui s'en déclare propriétaire
+      allow create: if isAdmin() ||
+                    (request.auth != null && request.resource.data.userId == request.auth.uid);
+
+      // Modification : propriétaire (sans changer de propriétaire), admin, ou guide historique
+      // sans propriétaire enregistré (qui devient alors celui de l'utilisateur qui l'enregistre)
+      allow update: if isAdmin() ||
+                    (request.auth != null && resource.data.get('userId', null) == request.auth.uid
+                      && request.resource.data.userId == request.auth.uid) ||
+                    (request.auth != null && !('userId' in resource.data)
+                      && request.resource.data.userId == request.auth.uid);
+
+      allow delete: if isAdmin() ||
+                    (request.auth != null && resource.data.get('userId', null) == request.auth.uid);
+
+      // Avis / livre d'or : lecture publique ; les voyageurs peuvent seulement AJOUTER un avis
+      // (champs et tailles contrôlés). Modifier ou supprimer : propriétaire du guide ou admin.
       match /reviews/{reviewId} {
         allow read: if true;
-        allow write: if request.auth != null;
+
+        allow create: if request.resource.data.keys().hasOnly(['name', 'rating', 'comment', 'timestamp'])
+                      && request.resource.data.name is string
+                      && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+                      && request.resource.data.comment is string
+                      && request.resource.data.comment.size() > 0 && request.resource.data.comment.size() <= 1500
+                      && request.resource.data.rating is number
+                      && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+                      && request.resource.data.timestamp == request.time;
+
+        allow update, delete: if isAdmin() ||
+                              (request.auth != null &&
+                               get(/databases/$(database)/documents/guides/$(guideId)).data.get('userId', null) == request.auth.uid);
       }
     }
 
@@ -56,15 +83,12 @@ service cloud.firestore {
       allow write: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Collection pages (livre d'or, etc.)
+    // Collection pages (ancien livre d'or) : désactivée, plus utilisée (le livre d'or est dans guides/{id}/reviews)
     match /pages/{pageId} {
-      allow read: if true;
-      allow write: if true;
+      allow read, write: if false;
 
-      // Sous-collection entries (entrées du livre d'or)
       match /entries/{entryId} {
-        allow read: if true;
-        allow write: if true;
+        allow read, write: if false;
       }
     }
   }
