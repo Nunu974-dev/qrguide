@@ -4,7 +4,7 @@ var DEMO_DEFAULT = {
   name: 'Le Fournil Créole',
   tagline: 'Cuisine réunionnaise & produits locaux', tagline_en: 'Reunion Island cuisine & local produce',
   title: 'Menu de la semaine', title_en: 'Menu of the week',
-  special: { on: true, text: 'Cari de poulet fermier, riz, grains, rougail', text_en: 'Free-range chicken curry, rice, beans, tomato rougail', price: '14', note: 'Plat du jour', note_en: 'Dish of the day' },
+  special: { on: true, text: 'Cari de poulet fermier, riz, grains, rougail', text_en: 'Free-range chicken cari, rice, grains, tomato rougail', price: '14', note: 'Plat du jour', note_en: 'Dish of the day' },
   hours: 'Midi 11h30–14h30 · Soir 18h30–22h · Fermé le dimanche', hours_en: 'Lunch 11:30am–2:30pm · Dinner 6:30pm–10pm · Closed on Sundays',
   cover: '../img/resto-fond.jpg',
   phone: '0262 00 00 00',
@@ -16,21 +16,21 @@ var DEMO_DEFAULT = {
   promo: { on: true, cat: 'Boissons', pct: 20, label: 'Happy hour : -20 % sur toutes les boissons', label_en: 'Happy hour: 20% off all drinks' },
   categories: [
     { name: 'Entrées', en: 'Starters', items: [
-      { nom: 'Salade de chouchou et crevettes', en: 'Chayote and prawn salad', desc: 'Vinaigrette citron vert, coriandre', descEn: 'Lime dressing, coriander', prix: '9', all: 'Crustacés', dispo: true },
-      { nom: 'Accras de morue', en: 'Cod fritters', desc: 'Sauce pimentée maison', descEn: 'Homemade chilli sauce', prix: '8', all: 'Poisson, gluten', dispo: true },
+      { nom: 'Salade de chouchou et crevettes', en: 'Chouchou and prawn salad', desc: 'Vinaigrette citron vert, coriandre', descEn: 'Lime dressing, coriander', prix: '9', all: 'Crustacés', dispo: true },
+      { nom: 'Accras de morue', en: 'Accras (cod fritters)', desc: 'Sauce pimentée maison', descEn: 'Homemade chilli sauce', prix: '8', all: 'Poisson, gluten', dispo: true },
       { nom: 'Samoussas de légumes', en: 'Vegetable samosas', desc: 'Trio, chutney de mangue', descEn: 'Trio, mango chutney', prix: '7', all: 'Gluten', dispo: true } ] },
     { name: 'Plats', en: 'Mains', items: [
-      { nom: 'Cari poulet', en: 'Chicken curry', desc: 'Riz, grains, rougail tomate', descEn: 'Rice, beans, tomato rougail', prix: '16', all: '', choix: 'Piquant : Doux, Moyen, Fort', choixEn: 'Spiciness : Mild, Medium, Hot', supp: 'Portion de riz en plus +2', suppEn: 'Extra rice +2', dispo: true },
-      { nom: 'Rougail saucisses', en: 'Sausage rougail', desc: 'Riz, brèdes, piment du jardin', descEn: 'Rice, greens, garden chilli', prix: '15', all: '', supp: 'Œuf +1; Piment maison +0,5', suppEn: 'Egg +1; Homemade chilli +0,5', dispo: true },
+      { nom: 'Cari poulet', en: 'Chicken cari', desc: 'Riz, grains, rougail tomate', descEn: 'Rice, grains, tomato rougail', prix: '16', all: '', choix: 'Piquant : Doux, Moyen, Fort', choixEn: 'Spiciness : Mild, Medium, Hot', supp: 'Portion de riz en plus +2', suppEn: 'Extra rice +2', dispo: true },
+      { nom: 'Rougail saucisses', en: 'Sausage rougail', desc: 'Riz, brèdes, piment du jardin', descEn: 'Rice, brèdes, garden chilli', prix: '15', all: '', supp: 'Œuf +1; Piment maison +0,5', suppEn: 'Egg +1; Homemade chilli +0,5', dispo: true },
       { nom: 'Poisson du jour grillé', en: 'Grilled fish of the day', desc: 'Légumes péï, beurre blanc vanille', descEn: 'Local vegetables, vanilla beurre blanc', prix: '21', choix: 'Accompagnement : Riz, Légumes péï, Frites', choixEn: 'Side : Rice, Local vegetables, Fries', all: 'Poisson, lait', dispo: true },
-      { nom: 'Burger créole', en: 'Creole burger', desc: 'Bœuf local, bacon, sauce chouchou', descEn: 'Local beef, bacon, chayote sauce', prix: '17', all: 'Gluten, œuf, lait', dispo: false } ] },
+      { nom: 'Burger créole', en: 'Creole burger', desc: 'Bœuf local, bacon, sauce chouchou', descEn: 'Local beef, bacon, chouchou sauce', prix: '17', all: 'Gluten, œuf, lait', dispo: false } ] },
     { name: 'Desserts', en: 'Desserts', items: [
       { nom: 'Gâteau patate douce', en: 'Sweet potato cake', desc: 'Crème anglaise vanille Bourbon', descEn: 'Bourbon vanilla custard', prix: '7', all: 'Gluten, œuf, lait', dispo: true },
       { nom: 'Salade de fruits frais', en: 'Fresh fruit salad', desc: 'Ananas Victoria, litchi, mangue', descEn: 'Victoria pineapple, lychee, mango', prix: '6', all: '', dispo: true } ] },
     { name: 'Boissons', en: 'Drinks', items: [
       { nom: 'Jus de fruits pressés', en: 'Fresh juice', desc: '', prix: '4', all: '', choix: 'Parfum : Ananas, Mangue, Litchi, Orange', choixEn: 'Flavour : Pineapple, Mango, Lychee, Orange', dispo: true },
       { nom: 'Bière Dodo', en: 'Dodo beer', desc: '33 cl', prix: '4,5', all: 'Gluten', dispo: true },
-      { nom: 'Rhum arrangé', en: 'Infused rum', desc: 'Selon la maison', descEn: 'House selection', prix: '6', all: '', dispo: true } ] }
+      { nom: 'Rhum arrangé', en: 'Rhum arrangé (infused rum)', desc: 'Selon la maison', descEn: 'House selection', prix: '6', all: '', dispo: true } ] }
   ],
   stats: { scans: [34, 41, 38, 52, 77, 95, 61], days: ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'] }
 };
@@ -60,6 +60,11 @@ function demoMigrate(d) {
       });
     });
   });
+  // Mots créoles (cari, rougail, chouchou...) : remplace les anciennes traductions enregistrées
+  var FIX = {"Chayote and prawn salad": "Chouchou and prawn salad", "Cod fritters": "Accras (cod fritters)", "Chicken curry": "Chicken cari", "Rice, beans, tomato rougail": "Rice, grains, tomato rougail", "Rice, greens, garden chilli": "Rice, brèdes, garden chilli", "Local beef, bacon, chayote sauce": "Local beef, bacon, chouchou sauce", "Infused rum": "Rhum arrangé (infused rum)", "Free-range chicken curry, rice, beans, tomato rougail": "Free-range chicken cari, rice, grains, tomato rougail"};
+  function fx(o, k) { if (o && typeof o[k] === 'string' && FIX[o[k]]) o[k] = FIX[o[k]]; }
+  if (d.special) fx(d.special, 'text_en');
+  (d.categories || []).forEach(function (c) { (c.items || []).forEach(function (it) { fx(it, 'en'); fx(it, 'descEn'); }); });
   return d;
 }
 function demoSave(d) { try { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); } catch (e) {} }

@@ -184,11 +184,11 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="phone"><iframe id="pv" src="index.html?v=7" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></aside>
+  <aside><div class="phone"><iframe id="pv" src="index.html?v=8" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></aside>
 </div>
 <div class="toast" id="toast">✓ Menu publié</div>
 
-<script src="data.js?v=7"></script>
+<script src="data.js?v=8"></script>
 <script>
 var D=demoLoad(),$=function(i){return document.getElementById(i)};
 document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){document.querySelectorAll('.side a,.pane').forEach(function(e){e.classList.remove('on')});a.classList.add('on');$('p-'+a.dataset.p).classList.add('on');$('pubcard').style.display=a.dataset.p==='orders'?'none':'';if(a.dataset.p==='orders')ordRender();}});
