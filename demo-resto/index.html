@@ -79,7 +79,11 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
 .cl small{display:block;color:#777;font-size:.78rem;margin-top:2px}
 .cl .q{display:flex;align-items:center;gap:8px;margin-top:6px}
 .cl .q button{width:28px;height:28px;border-radius:50%;border:1px solid #d9dce1;background:#fff;cursor:pointer}
-.tot{display:flex;justify-content:space-between;font-weight:800;font-size:1.1rem;padding:12px 0}
+.tot{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:1.1rem;padding:12px 0}
+.tot span:last-child,.cl>b,.note span{white-space:nowrap}
+.due{background:#fffbea;border:2px solid var(--y);border-radius:14px;padding:12px 14px;margin:14px 0;text-align:center}
+.due small{display:block;color:#666;font-weight:600;font-size:.85rem}
+.due b{display:block;font-size:1.8rem;white-space:nowrap;margin-top:2px}
 .note{background:#fffbea;border:1px dashed var(--y);border-radius:12px;padding:12px;margin-top:16px;font-size:.88rem}
 .note h4{margin:0 0 6px}
 .ok{text-align:center}
@@ -110,7 +114,7 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
 </main>
 <div class="cbar" id="cbar" hidden onclick="openCart()"></div>
 <div class="bg" id="bg" hidden onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
-<script src="data.js?v=8"></script>
+<script src="data.js?v=13"></script>
 <script>
 var T={fr:{soldout:'Épuisé',allergens:'Allergènes',hours:'Horaires',wifi:'WiFi',call:'Appeler',review:'⭐ Laisser un avis Google',upd:'Mis à jour le ',demo:'Ceci est une <b>démo</b> : le restaurateur modifie ce menu depuis son <a href="admin.html">tableau de bord</a>, et il change ici instantanément.',dash:'<span>👨‍🍳 Vous êtes restaurateur ? <b>Ce menu se modifie en quelques clics</b> depuis un tableau de bord.</span><a href="admin.html">Voir le tableau de bord →</a>'},
        en:{soldout:'Sold out',allergens:'Allergens',hours:'Opening hours',wifi:'WiFi',call:'Call',review:'⭐ Leave a Google review',upd:'Updated ',demo:'This is a <b>demo</b>: the owner edits this menu from the <a href="admin.html">dashboard</a>, and it updates here instantly.',dash:'<span>👨‍🍳 Are you a restaurant owner? <b>You edit this menu in a few clicks</b> from a dashboard.</span><a href="admin.html">See the dashboard →</a>'}};
@@ -199,7 +203,7 @@ function addSpecial(){
 function cq(i,d){cart[i].qty+=d;if(cart[i].qty<1)cart.splice(i,1);saveCart();openCart()}
 function noteHtml(){
   var tab=myTab();if(!tab)return '';
-  return '<div class="note"><h4>🧾 '+tt('noteh')+' ('+tt('table')+' '+esc(TABLE)+')</h4>'+tab.orders.map(function(o){return '<div style="margin-bottom:6px"><b>N° '+pad3(o.no)+'</b> · '+o.lines.map(function(l){return l.qty+'× '+esc(l.nom)}).join(', ')+' <span style="float:right">'+fmt(o.total)+'</span></div>'}).join('')+'<div class="tot" style="padding:6px 0 0">'+tt('due')+' <span>'+fmt(tabDue(tab))+'</span></div></div>';
+  return '<div class="note"><h4>🧾 '+tt('noteh')+' ('+tt('table')+' '+esc(TABLE)+')</h4>'+tab.orders.map(function(o){return '<div style="margin-bottom:6px"><b>N° '+pad3(o.no)+'</b> · '+o.lines.map(function(l){return l.qty+'× '+esc(l.nom)}).join(', ')+' <span style="float:right">'+fmt(o.total)+'</span></div>'}).join('')+'<div class="due" style="margin:10px 0 0"><small>'+tt('due')+'</small><b>'+fmt(tabDue(tab))+'</b></div></div>';
 }
 function openCart(){
   var tot=cart.reduce(function(a,l){return a+l.unit*l.qty},0),h='<h3>🛒 '+tt('cart')+' · '+tt('table')+' '+esc(TABLE)+'</h3>';
@@ -211,7 +215,7 @@ function sendOrder(){
   if(!cart.length)return;
   var tot=cart.reduce(function(a,l){return a+l.unit*l.qty},0),r=placeOrder(TABLE,cart.map(function(l){return{nom:l.nom,qty:l.qty,unit:l.unit,opts:l.opts,note:l.note,promo:l.promo}}),Math.round(tot*100)/100);
   cart=[];saveCart();
-  sheet('<div class="ok"><div style="font-size:2.4rem">✅</div><h3>'+tt('done')+'</h3><div class="num">N° '+pad3(r.no)+'</div><b>'+tt('table')+' '+esc(TABLE)+'</b> · '+(r.joined?tt('joined'):tt('fresh'))+'<p class="hint2">'+tt('pay')+'</p><div class="tot"><span>'+tt('due')+'</span><span>'+fmt(r.due)+'</span></div><button class="big ghost" onclick="closeSheet()">'+tt('more')+'</button></div>');
+  sheet('<div class="ok"><div style="font-size:2.4rem">✅</div><h3>'+tt('done')+'</h3><div class="num">N° '+pad3(r.no)+'</div><b>'+tt('table')+' '+esc(TABLE)+'</b> · '+(r.joined?tt('joined'):tt('fresh'))+'<p class="hint2">'+tt('pay')+'</p><div class="due"><small>'+tt('due')+'</small><b>'+fmt(r.due)+'</b></div><button class="big ghost" onclick="closeSheet()">'+tt('more')+'</button></div>');
 }
 window.addEventListener('storage',function(e){if(e.key===ORD_KEY||e.key===DEMO_KEY){if(e.key===DEMO_KEY)D=demoLoad();render()}});render();
 </script>

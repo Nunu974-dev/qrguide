@@ -74,7 +74,7 @@ function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replac
 // ===== Commande à table (démo : stockée dans le navigateur ; en vrai, envoyée à la caisse) =====
 var ORD_KEY = 'qrguide_demo_orders_v1';
 function pnum(s) { var n = parseFloat(String(s == null ? '' : s).replace(',', '.').replace(/[^\d.\-]/g, '')); return isNaN(n) ? 0 : n; }
-function fmt(n) { n = Math.round(n * 100) / 100; return (n % 1 === 0 ? String(n) : n.toFixed(2).replace('.', ',')) + ' €'; }
+function fmt(n) { n = Math.round(n * 100) / 100; return (n % 1 === 0 ? String(n) : n.toFixed(2).replace('.', ',')) + '\u00a0€'; }
 function ordLoad() { try { var s = localStorage.getItem(ORD_KEY); if (s) return JSON.parse(s); } catch (e) {} return { seq: 0, tabs: [] }; }
 function ordSave(o) { try { localStorage.setItem(ORD_KEY, JSON.stringify(o)); } catch (e) {} }
 function pad3(n) { return ('00' + n).slice(-3); }
