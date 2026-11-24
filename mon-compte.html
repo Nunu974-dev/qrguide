@@ -731,6 +731,10 @@
         .adm-row small { color: #888; }
         .adm-svc { display: grid; grid-template-columns: repeat(2, minmax(170px, 1fr)); gap: 8px 16px; }
         .adm-svc label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .9rem; }
+        .adm-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .adm-form input, .adm-form select { padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; font-size: .95rem; }
+        .adm-form .adm-svc { grid-column: 1 / -1; }
+        @media (max-width: 760px) { .adm-form { grid-template-columns: 1fr; } }
         .adm-state { font-size: .8rem; min-width: 90px; text-align: right; color: #2ecc71; font-weight: 600; }
         .adm-state.legacy { color: #e67e22; }
         .adm-state.err { color: #c0392b; }
@@ -819,6 +823,24 @@
 
         <!-- Tab: Administration (admin uniquement) -->
         <div id="tab-admin" class="tab-content">
+            <div class="form-section">
+                <h3>➕ Ouvrir un compte client</h3>
+                <p style="color:#666;margin-bottom:16px;">Le client reçoit un e-mail pour choisir son mot de passe, puis se connecte à son espace avec les services que vous activez ici.</p>
+                <div class="adm-form">
+                    <input type="text" id="nc-first" placeholder="Prénom">
+                    <input type="text" id="nc-last" placeholder="Nom">
+                    <input type="email" id="nc-email" placeholder="E-mail du client">
+                    <input type="text" id="nc-phone" placeholder="Téléphone">
+                    <select id="nc-plan">
+                        <option value="offert">Accès offert</option>
+                        <option value="mensuel">Abonnement mensuel</option>
+                        <option value="annuel">Abonnement annuel</option>
+                    </select>
+                    <div class="adm-svc" id="nc-services"></div>
+                </div>
+                <button class="btn btn-primary" id="nc-btn" onclick="admCreate()">✓ Créer le compte et envoyer l'invitation</button>
+                <span id="nc-msg" style="margin-left:12px;font-weight:600;"></span>
+            </div>
             <div class="form-section">
                 <h3>🛠️ Droits des clients</h3>
                 <p style="color:#666;margin-bottom:16px;">Choisissez les services auxquels chaque client a accès. Un service non activé reste visible dans son espace avec une présentation et un bouton « Ça m'intéresse ».</p>
@@ -1815,12 +1837,16 @@
             document.getElementById('account-phone').value = userData.phone || '';
             
             // Charger abonnement
-            document.getElementById('sub-plan').textContent = `Formule : ${userData.plan === 'mensuel' ? 'Mensuelle (8€/mois)' : 'Annuelle (75€/an)'}`;
+            document.getElementById('sub-plan').textContent = `Formule : ${userData.plan === 'mensuel' ? 'Mensuelle (8€/mois)' : userData.plan === 'offert' ? 'Accès offert par QR Guide' : userData.plan === 'annuel' ? 'Annuelle (75€/an)' : 'Accès géré par QR Guide'}`;
             
             // Charger les informations de paiement
             console.log('💳 Stripe IDs:', { customerId: userData.stripeCustomerId, subscriptionId: userData.stripeSubscriptionId });
             if (userData.stripeCustomerId && userData.stripeSubscriptionId) {
                 loadPaymentInfo(userData.stripeCustomerId, userData.stripeSubscriptionId);
+            } else if (userData.plan === 'offert' || userData.createdBy) {
+                // Compte ouvert par l'administrateur : pas d'abonnement Stripe à rechercher
+                document.getElementById('card-info').textContent = 'Carte : non applicable';
+                document.getElementById('sub-renewal').textContent = 'Prochain renouvellement : non applicable';
             } else {
                 console.warn('⚠️ stripeCustomerId ou stripeSubscriptionId manquant - tentative récupération automatique');
                 // Appeler l'endpoint pour récupérer et enregistrer les IDs
@@ -4011,6 +4037,7 @@
 
             if (userIsAdmin) {
                 document.getElementById('tab-btn-admin').style.display = '';
+                admFormServices();
                 admLoad();
             }
             if (userServices.logements) loadLogements();
@@ -4073,6 +4100,56 @@
             } catch (e) {
                 btn.disabled = false; msg.style.color = '#c0392b';
                 msg.textContent = 'Envoi impossible pour le moment. Écrivez-nous à contact@qrguide.fr.';
+            }
+        }
+
+
+        // ===== Ouverture d'un compte client par l'admin =====
+        function admFormServices() {
+            document.getElementById('nc-services').innerHTML = Object.keys(SERVICES).map(k =>
+                `<label><input type="checkbox" class="nc-svc" value="${k}" ${k === 'logements' ? 'checked' : ''}> ${SERVICES[k].icon} ${SERVICES[k].label}</label>`).join('');
+        }
+        function admRandomPassword() {
+            const a = new Uint32Array(5); crypto.getRandomValues(a);
+            return 'Qg!' + Array.from(a).map(n => n.toString(36)).join('') + 'Zx9';
+        }
+        async function admCreate() {
+            const msg = document.getElementById('nc-msg'), btn = document.getElementById('nc-btn');
+            const first = document.getElementById('nc-first').value.trim(), last = document.getElementById('nc-last').value.trim();
+            const email = document.getElementById('nc-email').value.trim().toLowerCase(), phone = document.getElementById('nc-phone').value.trim();
+            const plan = document.getElementById('nc-plan').value;
+            const services = { logements: false, restaurant: false };
+            document.querySelectorAll('.nc-svc').forEach(c => { services[c.value] = c.checked; });
+            const fail = t => { msg.style.color = '#c0392b'; msg.textContent = t; btn.disabled = false; };
+            if (!first || !last || !/^\S+@\S+\.\S+$/.test(email)) return fail('Indiquez le prénom, le nom et un e-mail valide.');
+            btn.disabled = true; msg.style.color = '#777'; msg.textContent = 'Création du compte…';
+            // Application secondaire : la création du compte ne déconnecte pas l'administrateur
+            const sec = firebase.initializeApp(firebaseConfig, 'sec-' + Date.now());
+            try {
+                const secAuth = sec.auth(); secAuth.languageCode = 'fr';
+                const cred = await secAuth.createUserWithEmailAndPassword(email, admRandomPassword());
+                const uid = cred.user.uid;
+                await sec.firestore().collection('users').doc(uid).set({
+                    email, firstname: first, lastname: last, displayName: first + ' ' + last, phone,
+                    role: 'client', plan, status: 'active', createdBy: currentUser.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                await db.collection('users').doc(uid).update({ services });
+                await secAuth.sendPasswordResetEmail(email);
+                await secAuth.signOut();
+                msg.style.color = '#2ecc71';
+                msg.textContent = '✓ Compte créé. Un e-mail d\'invitation a été envoyé à ' + email + '.';
+                ['nc-first', 'nc-last', 'nc-email', 'nc-phone'].forEach(i => { document.getElementById(i).value = ''; });
+                admFormServices();
+                await admLoad();
+            } catch (e) {
+                console.error(e);
+                fail(e.code === 'auth/email-already-in-use' ? 'Cet e-mail a déjà un compte : retrouvez-le dans la liste ci-dessous pour gérer ses services.'
+                    : e.code === 'auth/invalid-email' ? 'Adresse e-mail invalide.'
+                    : 'Erreur : ' + (e.message || e.code));
+            } finally {
+                btn.disabled = false;
+                try { await sec.delete(); } catch (e) {}
             }
         }
 
