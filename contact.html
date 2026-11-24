@@ -323,6 +323,14 @@
             }
         });
 
+        // Arrivée depuis la page Restaurants : sujet et message préremplis
+        (function () {
+            if (new URLSearchParams(location.search).get('source') !== 'restaurant') return;
+            const sel = document.getElementById('sujet'), msg = document.getElementById('message');
+            if (sel) sel.value = 'demande-demo';
+            if (msg && !msg.value) msg.value = 'Bonjour, je suis restaurateur et je souhaite une démonstration de QR Guide Restaurant (menu digital, commande à table, liaison avec la caisse jORDERS). Merci de me rappeler.';
+        })();
+
         // Gestion du formulaire de contact
         document.getElementById('helpForm').addEventListener('submit', async function(e) {
             e.preventDefault();
