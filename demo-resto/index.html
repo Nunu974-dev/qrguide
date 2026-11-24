@@ -88,7 +88,7 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
 </head>
 <body>
 <div class="dashbar" id="dashbar"></div>
-<div class="top"><a href="../restaurants.html" id="back">← Retour au site</a><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button></div></div>
+<div class="top"><span></span><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button></div></div>
 <header>
   <div class="stars">★★★★★</div>
   <h1 id="name"></h1><p id="tagline"></p>
@@ -117,7 +117,7 @@ function setLang(l){lang=l;document.getElementById('l-fr').className=l=='fr'?'on
 function L(fr,en){return lang=='en'&&en?en:fr}
 function render(){
   var t=T[lang];
-  document.documentElement.lang=lang;document.getElementById('back').textContent=lang=='en'?'← Back to site':'← Retour au site';document.getElementById('pw').textContent=lang=='en'?'Digital menu powered by':'Menu digital propulsé par';
+  document.documentElement.lang=lang;document.getElementById('pw').textContent=lang=='en'?'Digital menu powered by':'Menu digital propulsé par';
   document.getElementById('name').textContent=D.name;
   if(D.cover)document.querySelector('header').style.backgroundImage='url("'+D.cover.replace(/"/g,'')+'")';
   document.getElementById('tagline').textContent=L(D.tagline,D.tagline_en);
