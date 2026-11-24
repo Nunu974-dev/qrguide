@@ -79,6 +79,11 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 .hid{display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;color:#555;margin:0!important;cursor:pointer;white-space:nowrap}
 .solo .optf{display:none}
 .cat.ishid,.dish.ishid{opacity:.6}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbg[hidden]{display:none}
+.mbox{background:#fff;border-radius:18px;padding:24px;max-width:440px;width:100%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mbox h3{margin:0 0 8px}.mbox p{line-height:1.5;color:#444;margin:0 0 6px}
+.mx{position:absolute;top:12px;right:12px;border:0;background:#eee;border-radius:50%;width:32px;height:32px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -97,7 +102,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 
   <main>
     <section class="pane on" id="p-menu">
-      <div class="card" id="lk" hidden><h3>🔗 Carte gérée par votre caisse jORDERS</h3><p class="sub" style="margin:0">Produits, prix, options, ruptures, produits masqués et promotions se gèrent dans jORDERS et arrivent automatiquement sur le QR. Rien à saisir ici.</p></div>
+      <div class="card" id="lk" hidden><h3>🔗 Carte gérée par votre caisse jORDERS</h3><p class="sub" style="margin:0">Produits, prix, options, ruptures, produits masqués et promotions se gèrent dans jORDERS et arrivent automatiquement sur le QR. Rien à saisir ici.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers jORDERS →</button></div>
       <div class="card" id="menu-card">
         <h3>Ma carte</h3><p class="sub">À modifier chaque jour ou chaque semaine. Décochez « Disponible » en cas de rupture.</p>
         <div id="cats" style="margin-top:16px"></div>
@@ -113,7 +118,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </section>
 
     <section class="pane" id="p-promo">
-      <div class="card" id="lk2" hidden><h3>🔗 Promotions gérées par votre caisse jORDERS</h3><p class="sub" style="margin:0">Créez vos promotions dans jORDERS : elles s'appliquent automatiquement sur le QR.</p></div>
+      <div class="card" id="lk2" hidden><h3>🔗 Promotions gérées par votre caisse jORDERS</h3><p class="sub" style="margin:0">Créez vos promotions dans jORDERS : elles s'appliquent automatiquement sur le QR.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers jORDERS →</button></div>
       <div class="card" id="promocard">
         <h3>Promotions</h3><p class="sub">Appliquées automatiquement dans le panier du client.</p>
         <label class="dispo"><input type="checkbox" id="pr-on"> Activer la promotion</label>
@@ -184,14 +189,25 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="phone"><iframe id="pv" src="index.html?v=9" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></aside>
+  <aside><div class="phone"><iframe id="pv" src="index.html?v=11" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></aside>
+</div>
+<div class="mbg" id="jo" hidden onclick="if(event.target===this)closeJo()">
+  <div class="mbox">
+    <button class="mx" onclick="closeJo()" aria-label="Fermer">✕</button>
+    <h3>🔗 Ceci est une démo</h3>
+    <p>Vous n'avez donc pas accès à votre caisse <b>jORDERS</b> ici. Mais vous pouvez avoir une <b>vraie démonstration</b>, avec votre carte et votre caisse.</p>
+    <label>Votre nom ou celui de votre restaurant</label><input type="text" id="jo-nom">
+    <label>Téléphone <small class="hint">Pour que nous vous rappelions</small></label><input type="text" id="jo-tel">
+    <button class="btn p" style="width:100%;margin-top:14px" onclick="joSend()">📞 Nous contacter</button>
+    <p id="jo-msg" style="font-size:.88rem;margin:10px 0 0"></p>
+  </div>
 </div>
 <div class="toast" id="toast">✓ Menu publié</div>
 
 <script src="data.js?v=8"></script>
 <script>
 var D=demoLoad(),$=function(i){return document.getElementById(i)};
-document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){document.querySelectorAll('.side a,.pane').forEach(function(e){e.classList.remove('on')});a.classList.add('on');$('p-'+a.dataset.p).classList.add('on');$('pubcard').style.display=a.dataset.p==='orders'?'none':'';if(a.dataset.p==='orders')ordRender();}});
+document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){document.querySelectorAll('.side a,.pane').forEach(function(e){e.classList.remove('on')});a.classList.add('on');$('p-'+a.dataset.p).classList.add('on');updPub();if(a.dataset.p==='orders')ordRender();}});
 function fill(){
   $('who').textContent=D.name;$('title').value=D.title;
   $('sp-on').checked=!!D.special.on;$('sp-note').value=D.special.note;$('sp-text').value=D.special.text;$('sp-price').value=D.special.price;
@@ -223,6 +239,7 @@ function lockCats(){
   document.querySelectorAll('#cats input:not(.keep)').forEach(function(e){e.disabled=true});
   document.querySelectorAll('#cats button').forEach(function(b){b.style.display='none'});
 }
+function updPub(){var cur=(document.querySelector('.side a.on')||{dataset:{}}).dataset.p,jo=D.mode!=='solo';$('pubcard').style.display=(cur==='orders'||(jo&&(cur==='menu'||cur==='promo')))?'none':'';}
 function applyMode(){
   var jo=D.mode!=='solo';
   document.body.classList.toggle('solo',!jo);
@@ -230,7 +247,17 @@ function applyMode(){
   $('lk').hidden=!jo;$('lk2').hidden=!jo;$('menu-card').hidden=jo;$('promocard').hidden=jo;
   document.querySelector('[data-p=orders]').style.display=jo?'':'none';
   if(!jo&&$('p-orders').classList.contains('on'))document.querySelector('[data-p=menu]').click();
-  cats();
+  cats();updPub();
+}
+function openJo(){$('jo-msg').textContent='';$('jo').hidden=false}
+function closeJo(){$('jo').hidden=true}
+function joSend(){
+  var nom=$('jo-nom').value.trim(),tel=$('jo-tel').value.trim(),m=$('jo-msg');
+  if(!nom||!tel){m.style.color='#c0392b';m.textContent='Indiquez votre nom et votre téléphone pour que nous puissions vous rappeler.';return}
+  m.style.color='#777';m.textContent='Envoi en cours…';
+  fetch('../send-contact.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nom:nom,email:'contact@qrguide.fr',telephone:tel,sujet:'Intéressé par QR Guide + jORDERS',message:'Je suis intéressé par QR Guide + jORDERS.\n\nNom / restaurant : '+nom+'\nTéléphone : '+tel+'\n\nDemande envoyée depuis la démo restaurant.'})}).then(function(r){return r.json()}).then(function(j){
+    if(j&&j.success){m.style.color='#1e7a45';m.textContent='✓ Merci ! Votre demande est envoyée, nous vous rappelons très vite.'}else throw 0;
+  }).catch(function(){m.style.color='#c0392b';m.textContent='Envoi impossible pour le moment. Écrivez-nous à contact@qrguide.fr.'});
 }
 function pvReload(){try{$('pv').contentWindow.location.reload()}catch(e){$('pv').src=$('pv').src}}
 function setMode(m){var st=demoLoad();st.mode=m;demoSave(st);D.mode=m;applyMode();pvReload();}
