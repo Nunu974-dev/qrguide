@@ -1,0 +1,6 @@
+# Démo : toujours servir la dernière version (évite les anciennes pages en cache)
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>

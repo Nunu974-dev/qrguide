@@ -193,7 +193,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 </div>
 <div class="toast" id="toast">✓ Menu publié</div>
 
-<script src="data.js?v=4"></script>
+<script src="data.js?v=5"></script>
 <script>
 var D=demoLoad(),$=function(i){return document.getElementById(i)};
 document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){document.querySelectorAll('.side a,.pane').forEach(function(e){e.classList.remove('on')});a.classList.add('on');$('p-'+a.dataset.p).classList.add('on');$('pubcard').style.display=a.dataset.p==='orders'?'none':'';if(a.dataset.p==='orders')ordRender();}});

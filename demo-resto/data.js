@@ -41,20 +41,21 @@ function demoLoad() {
 // Complète une ancienne version enregistrée avec les champs ajoutés depuis (anglais, options, promo...)
 function demoMigrate(d) {
   var def = DEMO_DEFAULT;
-  ['tagline_en', 'title_en', 'hours_en'].forEach(function (k) { if (d[k] === undefined && def[k] !== undefined && d[k.replace('_en', '')] === def[k.replace('_en', '')]) d[k] = def[k]; });
+  ['tagline_en', 'title_en', 'hours_en'].forEach(function (k) { if (!d[k] && def[k] !== undefined && d[k.replace('_en', '')] === def[k.replace('_en', '')]) d[k] = def[k]; });
   if (d.mode === undefined) d.mode = def.mode;
   if (d.orderOn === undefined) d.orderOn = def.orderOn;
   if (d.promo === undefined) d.promo = JSON.parse(JSON.stringify(def.promo));
-  else if (d.promo.label_en === undefined && d.promo.label === def.promo.label) d.promo.label_en = def.promo.label_en;
-  if (d.special) ['text_en', 'note_en'].forEach(function (k) { if (d.special[k] === undefined && d.special[k.replace('_en', '')] === def.special[k.replace('_en', '')]) d.special[k] = def.special[k]; });
+  else if (!d.promo.label_en && d.promo.label === def.promo.label) d.promo.label_en = def.promo.label_en;
+  if (d.special) ['text_en', 'note_en'].forEach(function (k) { if (!d.special[k] && d.special[k.replace('_en', '')] === def.special[k.replace('_en', '')]) d.special[k] = def.special[k]; });
   (d.categories || []).forEach(function (c) {
     def.categories.forEach(function (dc) {
       if (dc.name !== c.name) return;
-      if (c.en === undefined) c.en = dc.en;
+      if (!c.en) c.en = dc.en;
       (c.items || []).forEach(function (it) {
         dc.items.forEach(function (di) {
           if (di.nom !== it.nom) return;
-          ['en', 'descEn', 'choix', 'choixEn', 'supp', 'suppEn'].forEach(function (k) { if (it[k] === undefined && di[k] !== undefined) it[k] = di[k]; });
+          ['choix', 'supp'].forEach(function (k) { if (it[k] === undefined && di[k] !== undefined) it[k] = di[k]; });
+          ['en', 'descEn', 'choixEn', 'suppEn'].forEach(function (k) { if (!it[k] && di[k] && it[k.replace('En', '').replace(/^en$/, 'nom')] === di[k.replace('En', '').replace(/^en$/, 'nom')]) it[k] = di[k]; });
         });
       });
     });
