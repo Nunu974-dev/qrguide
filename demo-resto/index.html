@@ -62,6 +62,8 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
 .bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .bg[hidden]{display:none}
 .sheet{background:#fff;width:100%;max-width:680px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px 24px}
+.promo+.special{margin-top:10px}
+.sheet .big:not(.ghost){position:sticky;bottom:-12px;box-shadow:0 -8px 14px #fff}
 .sheet h3{margin:0 0 4px;font-size:1.2rem}
 .grp{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px}
 .grp>b{display:block;margin-bottom:6px;font-size:.9rem}
@@ -108,7 +110,7 @@ h2{color:#cc8800;text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;
 </main>
 <div class="cbar" id="cbar" hidden onclick="openCart()"></div>
 <div class="bg" id="bg" hidden onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
-<script src="data.js?v=5"></script>
+<script src="data.js?v=7"></script>
 <script>
 var T={fr:{soldout:'Épuisé',allergens:'Allergènes',hours:'Horaires',wifi:'WiFi',call:'Appeler',review:'⭐ Laisser un avis Google',upd:'Mis à jour le ',demo:'Ceci est une <b>démo</b> : le restaurateur modifie ce menu depuis son <a href="admin.html">tableau de bord</a>, et il change ici instantanément.',dash:'<span>👨‍🍳 Vous êtes restaurateur ? <b>Ce menu se modifie en quelques clics</b> depuis un tableau de bord.</span><a href="admin.html">Voir le tableau de bord →</a>'},
        en:{soldout:'Sold out',allergens:'Allergens',hours:'Opening hours',wifi:'WiFi',call:'Call',review:'⭐ Leave a Google review',upd:'Updated ',demo:'This is a <b>demo</b>: the owner edits this menu from the <a href="admin.html">dashboard</a>, and it updates here instantly.',dash:'<span>👨‍🍳 Are you a restaurant owner? <b>You edit this menu in a few clicks</b> from a dashboard.</span><a href="admin.html">See the dashboard →</a>'}};

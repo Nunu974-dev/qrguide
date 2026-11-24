@@ -98,7 +98,8 @@ function placeOrder(table, lines, total) {
   return { no: o.seq, joined: joined, due: tabDue(t) };
 }
 
-function canOrder(d) { return d.mode !== 'solo' && d.orderOn !== false; }
+// La vente à table dépend uniquement du mode choisi (Carte seule / Avec caisse)
+function canOrder(d) { return d.mode !== 'solo'; }
 
 // Traduction automatique des allergènes courants
 var ALL_EN = { 'gluten': 'Gluten', 'lait': 'Milk', 'œuf': 'Egg', 'oeuf': 'Egg', 'œufs': 'Eggs', 'poisson': 'Fish', 'crustacés': 'Shellfish', 'crustaces': 'Shellfish', 'arachides': 'Peanuts', 'soja': 'Soy', 'fruits à coque': 'Tree nuts', 'céleri': 'Celery', 'moutarde': 'Mustard', 'sésame': 'Sesame', 'sulfites': 'Sulphites', 'lupin': 'Lupin', 'mollusques': 'Molluscs' };
