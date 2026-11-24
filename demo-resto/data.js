@@ -12,6 +12,7 @@ var DEMO_DEFAULT = {
   reviewUrl: 'https://www.google.com/maps',
   updated: null,
   mode: 'jorders',
+  theme: 'standard',
   orderOn: true,
   promo: { on: true, cat: 'Boissons', pct: 20, label: 'Happy hour : -20 % sur toutes les boissons', label_en: 'Happy hour: 20% off all drinks' },
   categories: [
@@ -43,6 +44,7 @@ function demoMigrate(d) {
   var def = DEMO_DEFAULT;
   ['tagline_en', 'title_en', 'hours_en'].forEach(function (k) { if (!d[k] && def[k] !== undefined && d[k.replace('_en', '')] === def[k.replace('_en', '')]) d[k] = def[k]; });
   if (d.mode === undefined) d.mode = def.mode;
+  if (!d.theme) d.theme = 'standard';
   if (d.orderOn === undefined) d.orderOn = def.orderOn;
   if (d.promo === undefined) d.promo = JSON.parse(JSON.stringify(def.promo));
   else if (!d.promo.label_en && d.promo.label === def.promo.label) d.promo.label_en = def.promo.label_en;

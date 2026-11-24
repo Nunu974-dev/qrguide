@@ -44,7 +44,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 .cat-h input{font-weight:700}
 .stk{position:sticky;top:16px}
 .phone{width:300px;margin:0 auto;background:#111;border-radius:34px;padding:11px}
-.phone iframe{width:100%;height:min(560px,calc(100vh - 170px));min-height:380px;border:0;border-radius:24px;background:#fff;display:block}
+.phone iframe{width:100%;height:min(560px,calc(100vh - 250px));min-height:360px;border:0;border-radius:24px;background:#fff;display:block}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2ecc71;color:#fff;padding:12px 22px;border-radius:30px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
 .pane{display:none}.pane.on{display:block}
@@ -85,6 +85,12 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 .mbox{background:#fff;border-radius:18px;padding:24px;max-width:440px;width:100%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .mbox h3{margin:0 0 8px}.mbox p{line-height:1.5;color:#444;margin:0 0 6px}
 .mx{position:absolute;top:12px;right:12px;border:0;background:#eee;border-radius:50%;width:32px;height:32px;cursor:pointer}
+.themes{margin-top:12px;text-align:center}
+.themes>span{display:block;font-size:.78rem;font-weight:700;color:#444;margin-bottom:6px}
+.tb{display:flex;gap:6px;justify-content:center}
+.tb button{display:flex;align-items:center;gap:6px;border:2px solid #d9dce1;background:#fff;border-radius:999px;padding:6px 11px;font-weight:700;font-size:.78rem;cursor:pointer;font-family:inherit}
+.tb button.on{border-color:var(--dark);background:var(--dark);color:var(--g)}
+.tb i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.2)}
 </style>
 </head>
 <body>
@@ -190,7 +196,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="stk"><div class="phone"><iframe id="pv" src="index.html?v=16" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></div></aside>
+  <aside><div class="stk"><div class="phone"><iframe id="pv" src="index.html?v=17" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p><div class="themes"><span>🎨 Design du menu</span><div class="tb"><button data-t="standard" onclick="setTheme('standard')"><i style="background:linear-gradient(135deg,#f7971e,#ffd200)"></i>Standard</button><button data-t="luxe" onclick="setTheme('luxe')"><i style="background:linear-gradient(135deg,#121212,#d4af5a)"></i>Luxe</button><button data-t="classique" onclick="setTheme('classique')"><i style="background:linear-gradient(135deg,#8c2f26,#f6efe2)"></i>Classique</button></div></div></div></aside>
 </div>
 <div class="mbg" id="jo" hidden onclick="if(event.target===this)closeJo()">
   <div class="mbox">
@@ -205,7 +211,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 </div>
 <div class="toast" id="toast">✓ Menu publié</div>
 
-<script src="data.js?v=14"></script>
+<script src="data.js?v=17"></script>
 <script>
 var D=demoLoad(),$=function(i){return document.getElementById(i)};
 document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){document.querySelectorAll('.side a,.pane').forEach(function(e){e.classList.remove('on')});a.classList.add('on');$('p-'+a.dataset.p).classList.add('on');updPub();if(a.dataset.p==='orders')ordRender();}});
@@ -260,6 +266,8 @@ function joSend(){
     if(j&&j.success){m.style.color='#1e7a45';m.textContent='✓ Merci ! Votre demande est envoyée, nous vous rappelons très vite.'}else throw 0;
   }).catch(function(){m.style.color='#c0392b';m.textContent='Envoi impossible pour le moment. Écrivez-nous à contact@qrguide.fr.'});
 }
+function markTheme(){document.querySelectorAll('.tb button').forEach(function(b){b.classList.toggle('on',b.dataset.t===(D.theme||'standard'))})}
+function setTheme(th){var st=demoLoad();st.theme=th;demoSave(st);D.theme=th;markTheme();pvReload();}
 function pvReload(){try{$('pv').contentWindow.location.reload()}catch(e){$('pv').src=$('pv').src}}
 function setMode(m){var st=demoLoad();st.mode=m;demoSave(st);D.mode=m;applyMode();pvReload();}
 function addCat(){D.categories.push({name:'Nouvelle catégorie',items:[]});cats();}
@@ -294,7 +302,7 @@ function supSend(){
     if(j&&j.success){m.style.color='#1e7a45';m.textContent='✓ Demande envoyée, nous vous rappelons très vite.'}else throw 0;
   }).catch(function(){m.style.color='#c0392b';m.textContent='Envoi impossible pour le moment. Appelez-nous ou écrivez à contact@qrguide.fr.'});
 }
-fill();applyMode();
+fill();applyMode();markTheme();
 
 // ===== Commandes en direct =====
 var lastSeq=ordLoad().seq;
