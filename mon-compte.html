@@ -715,6 +715,26 @@
                 grid-template-columns: 1fr;
             }
         }
+        /* ===== Services : onglet verrouillé + présentation ===== */
+        .tab.locked { color: #aaa; }
+        .svc-pitch { background: #fff; border-radius: 16px; padding: 36px; box-shadow: 0 4px 20px rgba(0,0,0,.06); max-width: 760px; margin: 0 auto; text-align: center; }
+        .svc-pitch .ic { font-size: 3rem; }
+        .svc-pitch h2 { margin: 8px 0 6px; color: #1a1a1a; }
+        .svc-pitch .lead { color: #666; margin: 0 0 18px; }
+        .svc-pitch ul { list-style: none; padding: 0; margin: 0 auto 22px; max-width: 460px; text-align: left; }
+        .svc-pitch li { padding: 8px 0 8px 30px; position: relative; color: #333; }
+        .svc-pitch li:before { content: '✓'; position: absolute; left: 0; color: #2ecc71; font-weight: 800; }
+        .svc-pitch .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .svc-pitch .msg { margin-top: 14px; font-weight: 600; }
+        .adm-row { display: grid; grid-template-columns: 1.4fr 1.6fr auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid #e9ecef; border-radius: 10px; margin-bottom: 8px; background: #fafafa; }
+        .adm-row b { display: block; }
+        .adm-row small { color: #888; }
+        .adm-svc { display: grid; grid-template-columns: repeat(2, minmax(170px, 1fr)); gap: 8px 16px; }
+        .adm-svc label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .9rem; }
+        .adm-state { font-size: .8rem; min-width: 90px; text-align: right; color: #2ecc71; font-weight: 600; }
+        .adm-state.legacy { color: #e67e22; }
+        .adm-state.err { color: #c0392b; }
+        @media (max-width: 760px) { .adm-row { grid-template-columns: 1fr; } .adm-state { text-align: left; } }
     </style>
 </head>
 <body style="background: #f8f9fa;">
@@ -722,18 +742,20 @@
     <header class="header" id="mon-compte-header">
         <div class="container">
             <nav class="nav">
-                <a href="index.html"><img src="img/logo_blanc.png" alt="QRGUIDE.FR" class="logo"></a>
+                <a href="index.html"><img src="img/logo.png" alt="QRGUIDE.FR" class="logo"></a>
                 <button class="mobile-menu-toggle" aria-label="Menu">
                     <span></span>
                     <span></span>
                     <span></span>
                 </button>
                 <div class="nav-links">
-                    <a href="index.html#fonctionnalites">Fonctionnalités</a>
                     <a href="index.html#comment-ca-marche">Comment ça marche</a>
+                    <a href="location-saisonniere.html">Locations Saisonnières</a>
                     <a href="hotels.html">Hôtels</a>
+                    <a href="location-voitures.html">Location Voitures</a>
+                    <a href="restaurants.html">Restaurants</a>
                     <a href="contact.html">Contact</a>
-                    <span class="user-name" id="user-name-header" style="color: #d4af37; font-weight: 600; margin-right: 12px;">Chargement...</span>
+                    <span class="user-name" id="user-name-header" style="color: #d4af37; font-weight: 600; margin-right: 12px; white-space: nowrap;">Chargement...</span>
                     <a href="javascript:void(0)" onclick="logout()" class="btn-primary">Déconnexion</a>
                 </div>
             </nav>
@@ -748,6 +770,7 @@
             <button class="tab" onclick="showTab('restaurant')">🍽️ Mon Restaurant</button>
             <button class="tab" onclick="showTab('abonnement')">Mon Abonnement</button>
             <button class="tab" onclick="showTab('compte')">Mon Compte</button>
+            <button class="tab" id="tab-btn-admin" onclick="showTab('admin')" style="display:none;">🛠️ Administration</button>
         </div>
 
         <!-- Tab: Mes Logements -->
@@ -791,6 +814,21 @@
                     <button class="btn btn-secondary" onclick="restoDownloadQR()">📥 Télécharger le QR code</button>
                     <button class="btn btn-secondary" onclick="copyToClipboard(restoUrl())">📋 Copier le lien</button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Tab: Administration (admin uniquement) -->
+        <div id="tab-admin" class="tab-content">
+            <div class="form-section">
+                <h3>🛠️ Droits des clients</h3>
+                <p style="color:#666;margin-bottom:16px;">Choisissez les services auxquels chaque client a accès. Un service non activé reste visible dans son espace avec une présentation et un bouton « Ça m'intéresse ».</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
+                    <input type="text" id="adm-search" placeholder="Rechercher un client (nom ou e-mail)" oninput="admRender()" style="flex:1;min-width:240px;padding:10px 12px;border:1px solid #ddd;border-radius:8px;">
+                    <button class="btn btn-secondary" onclick="admLoad()">↻ Actualiser</button>
+                    <button class="btn btn-secondary" onclick="admInitLegacy()" title="Enregistre les droits actuels des clients qui n'en ont pas encore">Initialiser les clients existants</button>
+                </div>
+                <div id="adm-count" style="color:#888;font-size:.85rem;margin-bottom:8px;"></div>
+                <div id="adm-list"><p style="color:#888;">Chargement…</p></div>
             </div>
         </div>
 
@@ -1789,9 +1827,8 @@
                 await syncStripeIds(user.email);
             }
             
-            // Charger logements
-            loadLogements();
-            loadRestaurant();
+            // Droits d'accès aux services (Logements, Restaurant...)
+            await initServices(userData);
         });
 
         // Fonction pour charger et éditer un guide (mode admin)
@@ -3886,13 +3923,14 @@
             <div class="footer-content">
                 <div class="footer-col">
                     <img src="img/logo_blanc.png" alt="QRGUIDE.FR" class="footer-logo">
-                    <p>Le guide numérique nouvelle génération pour locations saisonnières et hôtels</p>
+                    <p>Le guide numérique nouvelle génération pour locations saisonnières, hôtels et véhicules</p>
                 </div>
                 <div class="footer-col">
-                    <h4>Produit</h4>
-                    <a href="index.html#fonctionnalites">Fonctionnalités</a>
-                    <a href="index.html#comment-ca-marche">Comment ça marche</a>
-                    <a href="abonnement.html">Tarifs</a>
+                    <h4>Solutions</h4>
+                    <a href="location-saisonniere.html">Locations Saisonnières</a>
+                    <a href="hotels.html">Hôtels</a>
+                    <a href="location-voitures.html">Location Voitures</a>
+                    <a href="restaurants.html">Restaurants</a>
                     <a href="demo-guide/index.html" target="_blank">Voir la démo</a>
                 </div>
                 <div class="footer-col">
@@ -3913,6 +3951,190 @@
             </div>
         </div>
     </footer>
+
+
+    <!-- ===== Droits par service + administration ===== -->
+    <script>
+        // Services proposés. Pour en ajouter un : une entrée ici + un onglet "tab-<clé>" dans la page.
+        const SERVICES = {
+            logements: {
+                icon: '🏠', label: 'Guides logements & hôtels',
+                title: 'Le guide numérique de votre logement',
+                lead: 'Offrez à vos voyageurs un guide interactif, accessible en un scan.',
+                points: ['Un guide complet : arrivée, Wi‑Fi, règlement, bons plans', 'Un QR code unique, valable à vie', 'Mise à jour en un clic, avis des voyageurs'],
+                demo: 'demo-guide/index.html'
+            },
+            restaurant: {
+                icon: '🍽️', label: 'Restaurant',
+                title: 'Menu digital et commande à table',
+                lead: 'Votre carte toujours à jour, et vos clients commandent depuis leur table.',
+                points: ['Carte en français et en anglais, plat du jour, promotions', 'Commande à table envoyée à votre caisse', 'QR codes par table, affiches, chevalets et stickers'],
+                demo: 'demo-resto/admin.html'
+            }
+        };
+        let userServices = { logements: true, restaurant: false };
+        let userIsAdmin = false;
+        let currentUserData = null;
+
+        // Droits effectifs : admin = tout ; sinon champ "services" ; sinon règle historique (logements + restaurant si une carte existe)
+        function computeServices(userData, hasRestoDoc) {
+            if (userData && userData.role === 'admin') return { logements: true, restaurant: true };
+            const sv = userData && userData.services;
+            if (sv && typeof sv === 'object') return { logements: sv.logements === true, restaurant: sv.restaurant === true };
+            return { logements: true, restaurant: !!hasRestoDoc };
+        }
+
+        async function initServices(userData) {
+            currentUserData = userData;
+            userIsAdmin = userData.role === 'admin';
+            let hasResto = false;
+            if (!userData.services && !userIsAdmin) {
+                try { hasResto = (await db.collection('restaurants').doc(currentUser.uid).get()).exists; } catch (e) {}
+            }
+            userServices = computeServices(userData, hasResto);
+
+            // Chaque onglet de service : contenu d'origine + présentation (si non activé)
+            Object.keys(SERVICES).forEach(key => {
+                const tab = document.getElementById('tab-' + key);
+                if (!tab || tab.dataset.svcReady) return;
+                tab.dataset.svcReady = '1';
+                const body = document.createElement('div');
+                body.className = 'svc-body';
+                while (tab.firstChild) body.appendChild(tab.firstChild);
+                const pitch = document.createElement('div');
+                pitch.className = 'svc-locked';
+                pitch.hidden = true;
+                tab.appendChild(body);
+                tab.appendChild(pitch);
+            });
+            Object.keys(SERVICES).forEach(key => applyService(key));
+
+            if (userIsAdmin) {
+                document.getElementById('tab-btn-admin').style.display = '';
+                admLoad();
+            }
+            if (userServices.logements) loadLogements();
+            if (userServices.restaurant) loadRestaurant();
+        }
+
+        function applyService(key) {
+            const on = userServices[key];
+            const tab = document.getElementById('tab-' + key);
+            if (!tab) return;
+            tab.querySelector('.svc-body').hidden = !on;
+            const pitch = tab.querySelector('.svc-locked');
+            pitch.hidden = !!on;
+            const btn = Array.from(document.querySelectorAll('.tab')).find(t => (t.getAttribute('onclick') || '').includes("'" + key + "'"));
+            if (btn) {
+                btn.classList.toggle('locked', !on);
+                btn.textContent = (on ? '' : '🔒 ') + btn.textContent.replace(/^🔒\s*/, '');
+            }
+            if (!on) renderPitch(key, pitch);
+        }
+
+        function renderPitch(key, el) {
+            const sv = SERVICES[key];
+            let asked = false;
+            try { asked = !!localStorage.getItem('svc_asked_' + key + '_' + currentUser.uid); } catch (e) {}
+            el.innerHTML = `
+                <div class="svc-pitch">
+                    <div class="ic">${sv.icon}</div>
+                    <h2>${sv.title}</h2>
+                    <p class="lead">${sv.lead}</p>
+                    <ul>${sv.points.map(p => `<li>${p}</li>`).join('')}</ul>
+                    <div class="actions">
+                        <a class="btn btn-secondary" href="${sv.demo}" target="_blank" rel="noopener" style="text-decoration:none;">👁️ Voir la démo</a>
+                        <button class="btn btn-primary" id="svc-btn-${key}" onclick="requestService('${key}')" ${asked ? 'disabled' : ''}>${asked ? '✓ Demande envoyée' : '📞 Ça m\'intéresse, contactez-moi'}</button>
+                    </div>
+                    <p class="msg" id="svc-msg-${key}" style="color:#2ecc71;">${asked ? 'Nous avons bien reçu votre demande et reviendrons vers vous très vite.' : ''}</p>
+                </div>`;
+        }
+
+        // Demande d'information : envoyée automatiquement avec les coordonnées du client
+        async function requestService(key) {
+            const sv = SERVICES[key], btn = document.getElementById('svc-btn-' + key), msg = document.getElementById('svc-msg-' + key);
+            const d = currentUserData || {};
+            const nom = (d.firstname && d.lastname) ? d.firstname + ' ' + d.lastname : (d.displayName || currentUser.email);
+            btn.disabled = true; msg.style.color = '#777'; msg.textContent = 'Envoi en cours…';
+            try {
+                const r = await fetch('send-contact.php', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nom, email: currentUser.email, telephone: d.phone || 'Non renseigné',
+                        sujet: 'Client existant intéressé par : ' + sv.label,
+                        message: 'Le client ' + nom + ' (' + currentUser.email + ') souhaite des informations sur le service « ' + sv.label + ' ».\nTéléphone : ' + (d.phone || 'non renseigné') + '\nDemande envoyée depuis son espace client.'
+                    })
+                });
+                const j = await r.json();
+                if (!j.success) throw new Error(j.message || 'Erreur');
+                try { localStorage.setItem('svc_asked_' + key + '_' + currentUser.uid, '1'); } catch (e) {}
+                msg.style.color = '#2ecc71'; msg.textContent = 'Merci ! Votre demande est envoyée, nous vous recontactons très vite.';
+                btn.textContent = '✓ Demande envoyée';
+            } catch (e) {
+                btn.disabled = false; msg.style.color = '#c0392b';
+                msg.textContent = 'Envoi impossible pour le moment. Écrivez-nous à contact@qrguide.fr.';
+            }
+        }
+
+        // ===== Administration : droits des clients =====
+        let admUsers = [];
+        async function admLoad() {
+            const list = document.getElementById('adm-list');
+            list.innerHTML = '<p style="color:#888;">Chargement…</p>';
+            try {
+                const snap = await db.collection('users').get();
+                admUsers = [];
+                snap.forEach(d => admUsers.push(Object.assign({ id: d.id }, d.data())));
+                // Clients sans droits enregistrés : on regarde s'ils ont déjà une carte restaurant (accès historique)
+                await Promise.all(admUsers.filter(u => !u.services && u.role !== 'admin').map(async u => {
+                    try { u._hasResto = (await db.collection('restaurants').doc(u.id).get()).exists; } catch (e) { u._hasResto = false; }
+                }));
+                admUsers.sort((a, b) => String(a.displayName || a.email || '').localeCompare(String(b.displayName || b.email || '')));
+                admRender();
+            } catch (e) {
+                list.innerHTML = '<p style="color:#c0392b;">Impossible de charger les clients : ' + restoEsc(e.message) + '</p>';
+            }
+        }
+        function admRender() {
+            const q = (document.getElementById('adm-search').value || '').toLowerCase().trim();
+            const rows = admUsers.filter(u => !q || (String(u.displayName || '') + ' ' + String(u.email || '')).toLowerCase().includes(q));
+            document.getElementById('adm-count').textContent = rows.length + ' client(s)';
+            document.getElementById('adm-list').innerHTML = rows.map(u => {
+                const sv = computeServices(u, u._hasResto), legacy = !u.services && u.role !== 'admin', isAdm = u.role === 'admin';
+                return `<div class="adm-row">
+                    <div><b>${restoEsc(u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${restoEsc(u.email || '')}${u.plan ? ' · ' + restoEsc(u.plan) : ''}</small></div>
+                    <div class="adm-svc">${Object.keys(SERVICES).map(k => `<label><input type="checkbox" ${sv[k] ? 'checked' : ''} ${isAdm ? 'disabled' : ''} onchange="admToggle('${u.id}','${k}',this)"> ${SERVICES[k].icon} ${SERVICES[k].label}</label>`).join('')}</div>
+                    <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? 'Accès total' : (legacy ? 'Accès historique' : '')}</div>
+                </div>`;
+            }).join('') || '<p style="color:#888;">Aucun client trouvé.</p>';
+        }
+        async function admToggle(uid, key, input) {
+            const u = admUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+            const next = Object.assign({}, computeServices(u, u._hasResto), { [key]: input.checked });
+            st.className = 'adm-state'; st.textContent = 'Enregistrement…';
+            try {
+                await db.collection('users').doc(uid).update({ services: next });
+                u.services = next;
+                st.textContent = '✓ Enregistré';
+                setTimeout(() => { if (st.textContent === '✓ Enregistré') st.textContent = ''; }, 2500);
+            } catch (e) {
+                input.checked = !input.checked;
+                st.className = 'adm-state err'; st.textContent = 'Erreur : droits Firebase ?';
+                console.error(e);
+            }
+        }
+        async function admInitLegacy() {
+            const todo = admUsers.filter(u => !u.services && u.role !== 'admin');
+            if (!todo.length) { alert('Tous les clients ont déjà leurs droits enregistrés.'); return; }
+            if (!confirm('Enregistrer les droits actuels de ' + todo.length + ' client(s) ? (Logements activé, Restaurant activé seulement s\'ils ont déjà une carte.) Rien ne change pour eux.')) return;
+            let ok = 0;
+            for (const u of todo) {
+                try { const sv = computeServices(u, u._hasResto); await db.collection('users').doc(u.id).update({ services: sv }); u.services = sv; ok++; } catch (e) { console.error(e); }
+            }
+            alert(ok + ' client(s) initialisé(s).');
+            admRender();
+        }
+    </script>
 
     <!-- Script menu mobile -->
     <script>

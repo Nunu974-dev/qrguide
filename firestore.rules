@@ -1,38 +1,55 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Collection users - chaque utilisateur peut lire/écrire ses propres données
+
+    // L'utilisateur connecté a le rôle admin (champ "role" de son document users)
+    function isAdmin() {
+      return request.auth != null &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Collection users
     match /users/{userId} {
-      // L'utilisateur peut lire et écrire son propre document
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-      
-      // Les admins peuvent lire tous les utilisateurs
-      allow read: if request.auth != null && 
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-      
+      // Lecture : son propre document, ou tous les documents pour un admin
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
+
+      // Création de son propre compte : uniquement avec le rôle "client" et sans droits de services
+      // (success.html crée le document juste après l'inscription)
+      allow create: if request.auth != null && request.auth.uid == userId
+                    && request.resource.data.role == 'client'
+                    && !('services' in request.resource.data);
+
+      // Modification de son propre document, SAUF le rôle et les droits de services
+      // (un client ne peut ni se donner le rôle admin, ni activer un service lui-même)
+      allow update: if request.auth != null && request.auth.uid == userId
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'services']);
+
+      // L'admin peut modifier n'importe quel client (droits de services, rôle...)
+      allow update: if isAdmin();
+
+      allow delete: if request.auth != null && (request.auth.uid == userId || isAdmin());
+
       // Sous-collection logements - l'utilisateur peut accéder à ses logements
       match /logements/{logementId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
-        
+
         // Les admins peuvent lire tous les logements
-        allow read: if request.auth != null && 
-                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        allow read: if isAdmin();
       }
     }
-    
+
     // Collection guides - publique en lecture, authentifié pour écriture
     match /guides/{guideId} {
       allow read: if true;
       allow write: if request.auth != null;
-      
+
       // Sous-collection reviews (avis) - lecture publique
       match /reviews/{reviewId} {
         allow read: if true;
         allow write: if request.auth != null;
       }
     }
-    
+
     // Menus restaurants - lecture publique, écriture par le propriétaire
     match /restaurants/{uid} {
       allow read: if true;
@@ -43,7 +60,7 @@ service cloud.firestore {
     match /pages/{pageId} {
       allow read: if true;
       allow write: if true;
-      
+
       // Sous-collection entries (entrées du livre d'or)
       match /entries/{entryId} {
         allow read: if true;
