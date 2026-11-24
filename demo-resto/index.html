@@ -141,7 +141,8 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <script>
 var T={fr:{soldout:'Épuisé',allergens:'Allergènes',hours:'Horaires',wifi:'WiFi',call:'Appeler',review:'⭐ Laisser un avis Google',upd:'Mis à jour le ',demo:'Ceci est une <b>démo</b> : le restaurateur modifie ce menu depuis son <a href="admin.html">tableau de bord</a>, et il change ici instantanément.',dash:'<span>👨‍🍳 Vous êtes restaurateur ? <b>Ce menu se modifie en quelques clics</b> depuis un tableau de bord.</span><a href="admin.html">Voir le tableau de bord →</a>'},
        en:{soldout:'Sold out',allergens:'Allergens',hours:'Opening hours',wifi:'WiFi',call:'Call',review:'⭐ Leave a Google review',upd:'Updated ',demo:'This is a <b>demo</b>: the owner edits this menu from the <a href="admin.html">dashboard</a>, and it updates here instantly.',dash:'<span>👨‍🍳 Are you a restaurant owner? <b>You edit this menu in a few clicks</b> from a dashboard.</span><a href="admin.html">See the dashboard →</a>'}};
-var lang='fr',D=demoLoad();
+var QP=new URLSearchParams(location.search),lang=QP.get('lang')==='en'?'en':'fr',D=demoLoad();
+if(['standard','luxe','classique'].indexOf(QP.get('theme'))>-1)D.theme=QP.get('theme');
 function setLang(l){lang=l;document.getElementById('l-fr').className=l=='fr'?'on':'';document.getElementById('l-en').className=l=='en'?'on':'';render();}
 function L(fr,en){return lang=='en'&&en?en:fr}
 function render(){
@@ -241,7 +242,7 @@ function sendOrder(){
   cart=[];saveCart();
   sheet('<div class="ok"><div style="font-size:2.4rem">✅</div><h3>'+tt('done')+'</h3><div class="num">N° '+pad3(r.no)+'</div><b>'+tt('table')+' '+esc(TABLE)+'</b> · '+(r.joined?tt('joined'):tt('fresh'))+'<p class="hint2">'+tt('pay')+'</p><div class="due"><small>'+tt('due')+'</small><b>'+fmt(r.due)+'</b></div><button class="big ghost" onclick="closeSheet()">'+tt('more')+'</button></div>');
 }
-window.addEventListener('storage',function(e){if(e.key===ORD_KEY||e.key===DEMO_KEY){if(e.key===DEMO_KEY)D=demoLoad();render()}});render();
+window.addEventListener('storage',function(e){if(e.key===ORD_KEY||e.key===DEMO_KEY){if(e.key===DEMO_KEY)D=demoLoad();render()}});if(lang==='en')setLang('en');else render();
 </script>
 </body>
 </html>

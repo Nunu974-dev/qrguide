@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Solution pour Restaurants - QRGUIDE.FR | Menu Digital par QR Code</title>
-    <meta name="description" content="QRGUIDE.FR - Menu digital par QR code pour restaurants : vos clients scannent, vous mettez à jour votre carte chaque jour depuis votre back-office.">
-    <meta name="keywords" content="menu QR code restaurant, carte digitale, menu du jour, back-office restaurant">
+    <title>QR Guide Restaurants - Menu digital, commande à table et caisse | QRGUIDE.FR</title>
+    <meta name="description" content="QR Guide pour restaurants : menu digital par QR code en français et anglais, commande à table avec panier et options, plat du jour, promotions, paiement en caisse et liaison avec la caisse jORDERS.">
+    <meta name="keywords" content="menu QR code restaurant, commande à table QR code, carte digitale, menu bilingue, caisse restaurant, plat du jour, QR code table">
     <link rel="icon" type="image/jpeg" href="img/logo_icone.jpg">
     <link rel="stylesheet" href="style.css?v=3">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -34,138 +34,226 @@
             </nav>
         </div>
     </header>
-
-    <style>
+<style>
+section[id]{scroll-margin-top:80px}
+.rs-wrap{max-width:1200px;margin:0 auto;padding:70px 20px}
+.rs-head{text-align:center;margin-bottom:44px}
+.rs-head h2{margin-bottom:14px}
+.rs-head p{font-size:1.1rem;color:#666;max-width:760px;margin:0 auto;line-height:1.6}
+.rs-hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:50px;align-items:center}
+.rs-chips{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 28px}
+.rs-chips span{background:#faf5e6;border:1px solid #e6d9b3;color:#1a1a1a;border-radius:999px;padding:7px 14px;font-weight:600;font-size:.88rem}
+.rs-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+.rs-tier{background:#fff;border-radius:20px;padding:30px 26px;box-shadow:0 6px 28px rgba(0,0,0,.08);border:2px solid transparent;display:flex;flex-direction:column;position:relative}
+.rs-tier.hl{border-color:#f7971e;box-shadow:0 14px 44px rgba(247,151,30,.25)}
+.rs-tier .tag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a1a;font-weight:800;font-size:.78rem;padding:5px 14px;border-radius:999px;white-space:nowrap}
+.rs-tier .ic{font-size:2.2rem}
+.rs-tier h3{margin:8px 0 4px;font-size:1.35rem}
+.rs-tier .sub{color:#777;margin:0 0 16px;font-size:.95rem;line-height:1.5}
+.rs-tier ul{list-style:none;padding:0;margin:0 0 20px;flex:1}
+.rs-tier li{padding:7px 0 7px 28px;position:relative;font-size:.95rem;line-height:1.45;color:#333}
+.rs-tier li:before{content:'✓';position:absolute;left:0;color:#2ecc71;font-weight:800}
+.rs-tier .more{font-size:.85rem;color:#888;border-top:1px solid #eee;padding-top:12px}
+.rs-steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.rs-s{background:#fff;border-radius:16px;padding:26px 22px;box-shadow:0 4px 20px rgba(0,0,0,.07);position:relative}
+.rs-s .n{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a1a;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.rs-s h3{margin:0 0 8px;font-size:1.1rem}
+.rs-s p{margin:0;color:#666;line-height:1.55;font-size:.94rem}
+.rs-note{max-width:820px;margin:34px auto 0;background:#fffbea;border:1px dashed #f7971e;border-radius:14px;padding:18px 22px;text-align:center;color:#555;line-height:1.6}
+.rs-live{display:grid;grid-template-columns:1fr 330px;gap:50px;align-items:center}
+.rs-phone{width:300px;margin:0 auto;background:#111;border-radius:38px;padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.rs-phone iframe{display:block;width:100%;height:560px;border:0;border-radius:27px;background:#fff}
+.rs-ctl{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.rs-ctl b{width:100%;font-size:.82rem;color:#777;text-transform:uppercase;letter-spacing:.06em}
+.rs-ctl button{border:2px solid #ddd;background:#fff;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;font-family:inherit;font-size:.92rem}
+.rs-ctl button.on{background:#1a1a1a;border-color:#1a1a1a;color:#ffd200}
+.rs-try{list-style:none;padding:0;margin:0 0 22px}
+.rs-try li{padding:8px 0 8px 30px;position:relative;color:#444;line-height:1.5}
+.rs-try li:before{content:'👉';position:absolute;left:0}
+.rs-sup{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:26px 0 0}
+.rs-sup div{background:#fff;border-radius:12px;padding:14px;text-align:center;font-weight:600;font-size:.92rem;box-shadow:0 2px 12px rgba(0,0,0,.06)}
 .rs-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
-.rs-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
-.rs-step{background:#fff;border-radius:16px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.08);position:relative}
-.rs-step .n{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a1a;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
-.rs-demo{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start}
-.rs-panel{background:#fff;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.1);overflow:hidden}
-.rs-bar{background:#1a1a1a;color:#fff;padding:12px 18px;font-weight:600;display:flex;justify-content:space-between;align-items:center;font-size:.9rem}
-.rs-bar span.dot{color:#2ecc71;font-size:.8rem}
-.rs-body{padding:20px}
-.rs-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-.rs-tab{border:1px solid #ddd;background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer;font-size:.85rem;font-family:inherit}
-.rs-tab.on{background:#f7971e;color:#fff;border-color:#f7971e}
-.rs-row{display:grid;grid-template-columns:1fr 80px 34px;gap:8px;margin-bottom:8px}
-.rs-row input{border:1px solid #ddd;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:.9rem;min-width:0}
-.rs-row button{border:0;background:#fdecea;color:#c0392b;border-radius:8px;cursor:pointer}
-.rs-add{border:1px dashed #f7971e;background:#fffbea;color:#cc8800;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;font-family:inherit;margin-right:8px}
-.rs-pub{background:linear-gradient(135deg,#f7971e,#ffd200);border:0;border-radius:8px;padding:9px 18px;font-weight:700;cursor:pointer;font-family:inherit;color:#1a1a1a}
-.rs-phone{width:290px;margin:0 auto;background:#111;border-radius:36px;padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-.rs-screen{background:#fffaf0;border-radius:26px;height:540px;overflow-y:auto;position:relative}
-.rs-screen h4{margin:0;padding:22px 18px 4px;font-size:1.15rem;color:#1a1a1a}
-.rs-screen .sub{padding:0 18px 10px;color:#888;font-size:.78rem}
-.rs-sec{padding:6px 18px 4px;font-weight:700;color:#cc8800;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;margin-top:8px}
-.rs-item{display:flex;justify-content:space-between;gap:10px;padding:9px 18px;border-bottom:1px solid #f0e6d0;font-size:.88rem}
-.rs-item b{white-space:nowrap}
-.rs-flash{animation:rsf .9s}
-@keyframes rsf{0%{background:#fff3b0}100%{background:transparent}}
-.rs-qr{background:#fff;padding:14px;border-radius:14px;display:inline-block;box-shadow:0 8px 24px rgba(0,0,0,.15)}
-@media(max-width:860px){.rs-grid,.rs-demo{grid-template-columns:1fr;gap:32px}}
+.rs-faq{max-width:860px;margin:0 auto}
+.rs-faq details{background:#fff;border-radius:14px;padding:18px 22px;margin-bottom:12px;box-shadow:0 2px 14px rgba(0,0,0,.06)}
+.rs-faq summary{font-weight:700;cursor:pointer;font-size:1.05rem}
+.rs-faq p{margin:12px 0 0;color:#555;line-height:1.65}
+@media(max-width:980px){.rs-hero-grid,.rs-live,.rs-grid{grid-template-columns:1fr;gap:34px}.rs-tiers{grid-template-columns:1fr}.rs-steps4{grid-template-columns:1fr 1fr}.rs-live .rs-phone{order:-1}}
+@media(max-width:560px){.rs-steps4{grid-template-columns:1fr}}
 </style>
 
 <section class="hero-gradient">
-  <div class="container" style="max-width:1200px;padding:100px 20px 80px;">
-    <div class="rs-grid">
+  <div class="rs-wrap" style="padding-top:110px;padding-bottom:80px;">
+    <div class="rs-hero-grid">
       <div>
-        <h1 style="font-size:3.2rem;margin-bottom:24px;line-height:1.2;margin-top:40px;">QRGUIDE pour Restaurants</h1>
-        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:32px;">
+        <h1 style="font-size:3.1rem;margin:20px 0 22px;line-height:1.15;">Votre menu, vos commandes à table et votre caisse, par QR code</h1>
+        <p style="font-size:1.25rem;margin:0 0 24px;line-height:1.6;color:#444;">Un QR code sur chaque table. Vos clients voient votre carte en français ou en anglais, composent leur commande et l'envoient en un clic. Vous la recevez en direct, vous encaissez à la caisse.</p>
+        <div class="rs-chips"><span>📱 Sans application</span><span>🌍 Français + anglais</span><span>🛒 Commande à table</span><span>🔔 Commandes en direct</span><span>🔗 Compatible caisse jORDERS</span></div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;">
           <a href="contact.html" class="btn-hero">Demander une démo</a>
-          <a href="demo-resto/admin.html" target="_blank" class="btn-secondary">Voir la démo (tableau de bord + menu)</a>
+          <a href="#essayer" class="btn-secondary">Essayer le menu client</a>
         </div>
-        <p style="font-size:1.3rem;margin-bottom:0;line-height:1.6;color:rgba(255,255,255,.95);">Un QR code sur chaque table : vos clients scannent et voient votre menu du jour. Vous le modifiez en 30 secondes depuis votre back-office.</p>
       </div>
       <div><img src="img/resto-table-grunge.jpg" alt="QR code sur table de restaurant" style="width:100%;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);"></div>
     </div>
   </div>
 </section>
 
-<section class="section-white" id="fonctionnement">
-  <div class="container" style="max-width:1200px;padding:60px 20px;">
-    <div style="text-align:center;margin-bottom:48px;">
-      <h2 style="margin-bottom:16px;">Comment ça fonctionne</h2>
-      <p style="font-size:1.1rem;color:#666;">Trois étapes, aucune application à installer</p>
+<section class="section-white" id="offres">
+  <div class="rs-wrap">
+    <div class="rs-head">
+      <h2>Choisissez ce dont votre restaurant a besoin</h2>
+      <p>Commencez par un simple menu digital, ajoutez la commande à table quand vous êtes prêt, et reliez votre caisse si vous en avez une.</p>
     </div>
-    <div class="rs-steps">
-      <div class="rs-step"><div class="n">1</div><h3>Le QR code sur la table</h3><p style="color:#666;line-height:1.6;">Vous recevez un QR code à votre nom (chevalet, sticker ou plaque). Le même code reste valable à vie.</p></div>
-      <div class="rs-step"><div class="n">2</div><h3>Le client scanne</h3><p style="color:#666;line-height:1.6;">Il ouvre votre menu directement sur son téléphone : entrées, plats, desserts, boissons, allergènes et plat du jour.</p></div>
-      <div class="rs-step"><div class="n">3</div><h3>Vous gérez depuis le back-office</h3><p style="color:#666;line-height:1.6;">Nouveau menu chaque jour ou chaque semaine ? Vous modifiez, vous publiez : le QR code affiche immédiatement la nouvelle carte.</p></div>
+    <div class="rs-tiers">
+      <div class="rs-tier">
+        <div class="ic">📱</div>
+        <h3>Menu digital</h3>
+        <p class="sub">Le QR code qui affiche votre carte, toujours à jour.</p>
+        <ul>
+          <li>Vous modifiez vos plats et vos prix vous-même, quand vous voulez</li>
+          <li>Plat du jour mis en avant en haut du menu</li>
+          <li>Promotions affichées (ex. happy hour)</li>
+          <li>Menu complet en <b>français et en anglais</b></li>
+          <li>Allergènes, horaires, WiFi, lien d'avis Google</li>
+          <li><b>3 designs</b> au choix : Standard, Luxe, Classique</li>
+          <li>Un QR code valable à vie, jamais à réimprimer</li>
+        </ul>
+        <div class="more">Idéal pour commencer</div>
+      </div>
+      <div class="rs-tier hl">
+        <span class="tag">⭐ LE PLUS CHOISI</span>
+        <div class="ic">🛒</div>
+        <h3>Menu + commande à table</h3>
+        <p class="sub">Vos clients commandent depuis leur téléphone.</p>
+        <ul>
+          <li>Tout le menu digital</li>
+          <li>Panier, <b>options</b> (cuisson, piquant…) et <b>suppléments payants</b></li>
+          <li>Plat du jour commandable en un clic</li>
+          <li>Promotions appliquées automatiquement dans le panier</li>
+          <li>Plusieurs commandes sur <b>la même note de table</b>, tant qu'elle n'est pas payée</li>
+          <li>Un <b>numéro de commande</b> pour récupérer son verre au bar</li>
+          <li>Paiement à la caisse, à la fin du service</li>
+          <li>Commandes en direct sur votre tableau de bord, avec sonnerie</li>
+        </ul>
+        <div class="more">Moins d'allers-retours en salle, des tickets plus gros</div>
+      </div>
+      <div class="rs-tier">
+        <div class="ic">🔗</div>
+        <h3>Pack caisse jORDERS + QR</h3>
+        <p class="sub">Une seule carte, une seule caisse.</p>
+        <ul>
+          <li>Tout ce qui précède</li>
+          <li>Votre carte, vos prix, vos options et vos ruptures viennent de <b>votre caisse jORDERS</b></li>
+          <li>Promotions et plat du jour gérés dans la caisse</li>
+          <li>Les commandes arrivent <b>directement en caisse</b>, sur la table concernée</li>
+          <li>Vous masquez seulement ce que vous ne voulez pas montrer sur le QR</li>
+          <li>Une seule saisie : plus de carte à mettre à jour à deux endroits</li>
+        </ul>
+        <div class="more">Sur devis, <a href="contact.html">nous contacter</a></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="section-gray" id="demo">
-  <div class="container" style="max-width:1200px;padding:60px 20px;">
-    <div style="text-align:center;margin-bottom:48px;">
-      <h2 style="margin-bottom:16px;">Essayez : modifiez le menu, le téléphone se met à jour</h2>
-      <p style="font-size:1.1rem;color:#666;max-width:720px;margin:0 auto 24px;">À gauche, le back-office du restaurateur. À droite, ce que voit le client après avoir scanné le QR code.</p>
-      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
-        <a href="demo-resto/admin.html" target="_blank" class="btn-hero">⚙️ Démo : tableau de bord restaurateur</a>
-        <a href="demo-resto/index.html" target="_blank" class="btn-hero" style="background:#1a1a1a;color:#fff;">📱 Voir ce que voient vos clients</a>
-      </div>
+<section class="section-gray" id="parcours">
+  <div class="rs-wrap">
+    <div class="rs-head">
+      <h2>Ce que vit votre client</h2>
+      <p>Aucune application, aucun compte à créer : il scanne, il choisit, il commande.</p>
     </div>
-    <div class="rs-demo">
-      <div class="rs-panel">
-        <div class="rs-bar"><span>⚙️ Back-office – Mon menu</span><span class="dot">● En ligne</span></div>
-        <div class="rs-body">
-          <label style="font-size:.8rem;color:#888;">Nom du menu</label>
-          <input id="rs-title" style="width:100%;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:4px 0 14px;font-family:inherit;box-sizing:border-box;" value="Menu de la semaine">
-          <div class="rs-tabs" id="rs-tabs"></div>
-          <div id="rs-rows"></div>
-          <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <button class="rs-add" id="rs-add">+ Ajouter un plat</button>
-            <button class="rs-pub" id="rs-pub">✓ Publier</button>
-            <span id="rs-msg" style="font-size:.85rem;color:#2ecc71;"></span>
-          </div>
-          <p style="margin:16px 0 0;font-size:.85rem;color:#888;line-height:1.5;">💡 Chaque jour ou chaque semaine : changez les plats et les prix, cliquez sur « Publier ». Pas de réimpression, le QR code reste le même.</p>
-        </div>
-      </div>
+    <div class="rs-steps4">
+      <div class="rs-s"><div class="n">1</div><h3>Il scanne le QR de sa table</h3><p>Le menu s'ouvre sur son téléphone, avec le numéro de sa table déjà reconnu.</p></div>
+      <div class="rs-s"><div class="n">2</div><h3>Il choisit, en français ou en anglais</h3><p>Descriptions, allergènes, plat du jour, promotions. Un bouton de langue reste toujours visible.</p></div>
+      <div class="rs-s"><div class="n">3</div><h3>Il compose son panier</h3><p>Il choisit la cuisson, le piquant, les suppléments, ajoute une précision, puis envoie la commande.</p></div>
+      <div class="rs-s"><div class="n">4</div><h3>Il reçoit son numéro</h3><p>Le montant « reste à régler pour la table » s'affiche. Il paie à la caisse, ou au bar en récupérant sa commande.</p></div>
+    </div>
+    <div class="rs-note">💡 Le client peut recommander autant de fois qu'il veut : apéritif, puis plat, puis dessert. Tout s'ajoute à <b>la même note</b> tant qu'elle n'est pas payée. Une fois la table encaissée, la commande suivante ouvre une nouvelle note.</div>
+  </div>
+</section>
+
+<section class="section-white" id="essayer">
+  <div class="rs-wrap">
+    <div class="rs-head">
+      <h2>Essayez-le vous-même</h2>
+      <p>Voici le vrai menu d'un restaurant de démonstration. Changez le design, la langue, et passez une commande.</p>
+    </div>
+    <div class="rs-live">
       <div>
-        <div class="rs-phone"><div class="rs-screen" id="rs-screen"></div></div>
-        <div style="text-align:center;margin-top:28px;">
-          <div class="rs-qr"><svg id="rs-qr" width="120" height="120" viewBox="0 0 25 25" shape-rendering="crispEdges"></svg></div>
-          <p style="color:#666;font-size:.9rem;margin-top:10px;">Le QR code affiché sur vos tables (exemple)</p>
+        <div class="rs-ctl"><b>Design du menu</b>
+          <button class="on" data-theme="standard">Standard</button>
+          <button data-theme="luxe">Luxe</button>
+          <button data-theme="classique">Classique</button>
         </div>
+        <div class="rs-ctl"><b>Langue</b>
+          <button class="on" data-lang="fr">🇫🇷 Français</button>
+          <button data-lang="en">🇬🇧 English</button>
+        </div>
+        <ul class="rs-try">
+          <li>Appuyez sur <b>+</b> à côté d'un plat : choisissez les options et les suppléments.</li>
+          <li>Ouvrez le panier, envoyez la commande, puis recommandez : tout s'ajoute à la même note.</li>
+          <li>Repérez le <b>happy hour</b> : le prix des boissons est remisé automatiquement.</li>
+        </ul>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <a href="demo-resto/admin.html" target="_blank" class="btn-hero">⚙️ Voir le tableau de bord du restaurateur</a>
+        </div>
+        <p style="color:#888;font-size:.9rem;margin-top:14px;line-height:1.5;">Dans le tableau de bord, vous voyez arriver les commandes en direct (avec la sonnerie), vous encaissez les notes, et vous modifiez la carte.</p>
       </div>
+      <div class="rs-phone"><iframe id="rs-frame" src="demo-resto/index.html?table=12" title="Démo du menu client" loading="lazy"></iframe></div>
     </div>
   </div>
 </section>
 
-<section class="section-gray" id="supports">
-  <div class="container" style="max-width:1200px;padding:60px 20px;">
-    <div style="text-align:center;margin-bottom:40px;">
-      <h2 style="margin-bottom:16px;">Un support QR code pour chaque établissement</h2>
-      <p style="font-size:1.1rem;color:#666;max-width:720px;margin:0 auto;">Affiche murale, chevalet, mini-tente, sticker, bloc bois, présentoir de comptoir ou écran numérique : choisissez ce qui correspond à votre salle.</p>
+<section class="section-gray" id="dashboard">
+  <div class="rs-wrap">
+    <div class="rs-head">
+      <h2>Côté restaurateur : tout est dans votre espace</h2>
+      <p>Une fois connecté, vous gérez votre établissement sans rien demander à personne.</p>
+    </div>
+    <div class="features-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));">
+      <div class="feature-card"><div class="feature-icon">📋</div><h3>Votre carte en autonomie</h3><p>Plats, prix, descriptions, allergènes, ruptures : vous modifiez, vous publiez, le QR affiche la nouvelle version tout de suite.</p></div>
+      <div class="feature-card"><div class="feature-icon">⭐</div><h3>Plat du jour & promotions</h3><p>Mettez en avant votre suggestion du jour et lancez un happy hour : la remise s'applique seule dans le panier.</p></div>
+      <div class="feature-card"><div class="feature-icon">🔔</div><h3>Commandes en direct</h3><p>Une sonnerie et un bandeau à chaque nouvelle commande, avec la table, le numéro et le montant.</p></div>
+      <div class="feature-card"><div class="feature-icon">🧾</div><h3>Une note par table</h3><p>Chaque table a sa note qui se remplit commande après commande. Un clic pour l'encaisser et repartir à zéro.</p></div>
+      <div class="feature-card"><div class="feature-icon">🎨</div><h3>Votre ambiance</h3><p>Standard, Luxe ou Classique : changez le design du menu en un clic, ajoutez votre photo de fond.</p></div>
+      <div class="feature-card"><div class="feature-icon">🙈</div><h3>Masquer sur le QR</h3><p>Une catégorie ou un produit à ne pas montrer à table ? Cachez-le sur le QR sans le supprimer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-white" id="supports">
+  <div class="rs-wrap">
+    <div class="rs-head">
+      <h2>Un support pour chaque salle</h2>
+      <p>Affiches, chevalets, stickers : vous les commandez directement depuis votre espace, avec un QR code par table.</p>
     </div>
     <img src="img/resto-supports.jpg" alt="Supports QR code pour restaurants" loading="lazy" style="width:100%;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.15);">
+    <div class="rs-sup"><div>🖼️ Affiche murale</div><div>🍽️ Chevalet de table</div><div>⛺ Mini-tente</div><div>⭕ Sticker rond</div><div>🪵 Bloc bois</div><div>🧾 Présentoir de comptoir</div><div>🖥️ Écran numérique</div></div>
   </div>
 </section>
 
-<section class="section-white">
-  <div class="container" style="max-width:1200px;padding:60px 20px;">
-    <div class="rs-grid" style="margin-bottom:60px;">
+<section class="section-gray">
+  <div class="rs-wrap">
+    <div class="rs-grid" style="margin-bottom:56px;">
       <div>
-        <span style="display:inline-block;background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a1a;padding:8px 20px;border-radius:20px;font-weight:700;font-size:.9rem;margin-bottom:24px;">🍔 FAST-FOOD & SNACKS</span>
-        <h2 style="font-size:2.3rem;margin-bottom:20px;line-height:1.2;">Sur la table, le client scanne et choisit</h2>
-        <p style="font-size:1.1rem;color:#666;line-height:1.7;">Burgers, boissons, accompagnements, desserts : la carte s'affiche en un scan, toujours à jour.</p>
+        <span style="display:inline-block;background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a1a;padding:8px 20px;border-radius:20px;font-weight:700;font-size:.9rem;margin-bottom:22px;">🍔 FAST-FOOD & SNACKS</span>
+        <h2 style="font-size:2.2rem;margin-bottom:18px;line-height:1.2;">Le client commande depuis la table, sans faire la queue</h2>
+        <p style="font-size:1.1rem;color:#666;line-height:1.7;">Burgers, boissons, accompagnements : il compose sa commande, reçoit un numéro et vient la récupérer au comptoir en payant.</p>
       </div>
       <div><img src="img/resto-burger-grunge.jpg" alt="Support QR code table fast-food" loading="lazy" style="width:100%;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.15);"></div>
     </div>
-    <div class="rs-grid" style="margin-bottom:60px;">
+    <div class="rs-grid" style="margin-bottom:56px;">
       <div><img src="img/resto-chevalet-buffet.jpg" alt="Chevalet QR code buffet" loading="lazy" style="width:100%;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.15);"></div>
       <div>
-        <span style="display:inline-block;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:8px 20px;border-radius:20px;font-weight:700;font-size:.9rem;margin-bottom:24px;">🍽️ BUFFETS & RESTAURANTS</span>
-        <h2 style="font-size:2.3rem;margin-bottom:20px;line-height:1.2;">Un chevalet élégant sur chaque comptoir</h2>
-        <p style="font-size:1.1rem;color:#666;line-height:1.7;">Formule buffet, entrées, plats, desserts : vos clients retrouvent tout sur leur téléphone.</p>
+        <span style="display:inline-block;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:8px 20px;border-radius:20px;font-weight:700;font-size:.9rem;margin-bottom:22px;">🍽️ RESTAURANTS & BUFFETS</span>
+        <h2 style="font-size:2.2rem;margin-bottom:18px;line-height:1.2;">Un service plus fluide, une salle plus sereine</h2>
+        <p style="font-size:1.1rem;color:#666;line-height:1.7;">Vos clients recommandent à leur rythme, vos serveurs se concentrent sur l'accueil et le service. La note de chaque table se construit toute seule.</p>
       </div>
     </div>
     <div class="rs-grid">
       <div>
-        <span style="display:inline-block;background:#1a1a1a;color:#ffd200;padding:8px 20px;border-radius:20px;font-weight:700;font-size:.9rem;margin-bottom:24px;">✨ ÉLÉGANCE</span>
-        <h2 style="font-size:2.3rem;margin-bottom:20px;line-height:1.2;">Un sticker rond ou une affiche murale</h2>
-        <p style="font-size:1.1rem;color:#666;line-height:1.7;">Résistants et discrets, ils s'intègrent à votre décoration et accueillent vos clients dès l'entrée.</p>
+        <span style="display:inline-block;background:#1a1a1a;color:#ffd200;padding:8px 20px;border-radius:20px;font-weight:700;font-size:.9rem;margin-bottom:22px;">✨ ÉLÉGANCE</span>
+        <h2 style="font-size:2.2rem;margin-bottom:18px;line-height:1.2;">Un design à l'image de votre maison</h2>
+        <p style="font-size:1.1rem;color:#666;line-height:1.7;">Le menu s'habille aux couleurs de votre établissement : sobre, luxueux ou classique, avec votre photo de fond et vos supports sur mesure.</p>
       </div>
       <div style="display:grid;gap:20px;">
         <img src="img/resto-sticker-rond.jpg" alt="Sticker rond QR code" loading="lazy" style="width:100%;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.15);">
@@ -175,26 +263,31 @@
   </div>
 </section>
 
-<section class="section-white">
-  <div class="container" style="max-width:1200px;padding:60px 20px;">
-    <div class="features-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));">
-      <div class="feature-card"><div class="feature-icon">📅</div><h3>Menu du jour & de la semaine</h3><p>Programmez ou modifiez votre carte en quelques clics, à tout moment.</p></div>
-      <div class="feature-card"><div class="feature-icon">🥜</div><h3>Allergènes</h3><p>Indiquez les allergènes de chaque plat pour rassurer vos clients.</p></div>
-      <div class="feature-card"><div class="feature-icon">🌍</div><h3>Multilingue</h3><p>Le menu s'adapte à la langue du téléphone de vos clients.</p></div>
-      <div class="feature-card"><div class="feature-icon">⭐</div><h3>Avis Google</h3><p>Un lien direct pour récolter plus d'avis après le repas.</p></div>
-      <div class="feature-card"><div class="feature-icon">🌱</div><h3>Zéro impression</h3><p>Fini les cartes plastifiées à refaire à chaque changement de prix.</p></div>
-      <div class="feature-card"><div class="feature-icon">📈</div><h3>Toujours à jour</h3><p>Rupture de stock ? Retirez le plat, c'est visible immédiatement.</p></div>
+<section class="section-white" id="faq">
+  <div class="rs-wrap">
+    <div class="rs-head"><h2>Questions fréquentes</h2></div>
+    <div class="rs-faq">
+      <details><summary>Mes clients doivent-ils installer une application ?</summary><p>Non. Ils scannent le QR code avec l'appareil photo de leur téléphone et le menu s'ouvre dans le navigateur. Pas d'application, pas de compte.</p></details>
+      <details><summary>Les clients paient-ils depuis leur téléphone ?</summary><p>Non, et c'est volontaire : la commande est envoyée, puis le client paie à la caisse à la fin du service, ou au bar en récupérant sa commande, en donnant son numéro. Vos habitudes d'encaissement ne changent pas.</p></details>
+      <details><summary>Que se passe-t-il si une table commande plusieurs fois ?</summary><p>Toutes ses commandes s'ajoutent à la même note, et le client voit à tout moment le « reste à régler pour la table ». Quand vous encaissez, la note est clôturée et la commande suivante ouvre une nouvelle note.</p></details>
+      <details><summary>Puis-je modifier ma carte moi-même ?</summary><p>Oui, à tout moment depuis votre espace : plats, prix, options, ruptures, plat du jour, promotions, traductions anglaises. Le QR code affiche immédiatement la nouvelle version. Avec une caisse jORDERS, c'est votre caisse qui fait foi : vous ne saisissez la carte qu'une seule fois.</p></details>
+      <details><summary>Est-ce compatible avec ma caisse ?</summary><p>QR Guide fonctionne avec la caisse jORDERS : la carte et les commandes circulent entre les deux. Sans jORDERS, les commandes arrivent sur votre tableau de bord, que vous gardez ouvert sur une tablette ou un écran en cuisine ou au comptoir.</p></details>
+      <details><summary>Le menu est-il disponible en plusieurs langues ?</summary><p>Oui, en français et en anglais, avec un bouton de langue toujours visible. Vous saisissez vos traductions, et les mots de votre terroir (cari, rougail, chouchou…) restent tels quels.</p></details>
+      <details><summary>Combien ça coûte ?</summary><p>Le tarif dépend de ce dont vous avez besoin (menu seul, commande à table, pack avec caisse). <a href="contact.html">Contactez-nous</a> : nous vous répondons avec une proposition adaptée à votre établissement.</p></details>
     </div>
   </div>
 </section>
 
 <section class="section-gray">
-  <div class="container" style="max-width:1200px;padding:60px 20px;">
+  <div class="rs-wrap" style="padding-top:20px;">
     <div style="text-align:center;max-width:900px;margin:0 auto;padding:60px 40px;background:linear-gradient(135deg,#f7971e 0%,#ffd200 100%);border-radius:20px;color:#1a1a1a;box-shadow:0 20px 60px rgba(247,151,30,.3);">
-      <h2 style="color:#1a1a1a;font-size:2.5rem;margin-bottom:24px;">Prêt à digitaliser votre carte ?</h2>
-      <p style="font-size:1.2rem;margin-bottom:32px;">Demandez une démo : on configure votre menu et votre QR code avec vous.</p>
-      <a href="contact.html" class="btn-hero" style="background:#1a1a1a;color:#fff;">Demander une démo gratuite</a>
-      <p style="margin-top:24px;font-size:.9rem;">✓ Sans engagement • ✓ Support en français</p>
+      <h2 style="color:#1a1a1a;font-size:2.4rem;margin-bottom:20px;">Prêt à faire commander vos clients depuis leur table ?</h2>
+      <p style="font-size:1.2rem;margin-bottom:30px;">Demandez une démo : nous configurons votre menu et vos QR codes avec vous.</p>
+      <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+        <a href="contact.html" class="btn-hero" style="background:#1a1a1a;color:#fff;">Demander une démo gratuite</a>
+        <a href="demo-resto/admin.html" target="_blank" class="btn-secondary" style="background:#fff;color:#1a1a1a;border-color:#fff;">Voir le tableau de bord</a>
+      </div>
+      <p style="margin-top:22px;font-size:.9rem;">✓ Sans engagement • ✓ Support en français</p>
     </div>
   </div>
 </section>
@@ -237,51 +330,18 @@
 <script>
 const mt=document.querySelector('.mobile-menu-toggle'),nl=document.querySelector('.nav-links');
 if(mt){mt.addEventListener('click',function(){this.classList.toggle('active');nl.classList.toggle('active');document.body.classList.toggle('menu-open');});}
+// Démo intégrée : design et langue
 (function(){
-  var cats=['Entrées','Plats','Desserts','Boissons'];
-  var data={
-    'Entrées':[['Salade de chou palmiste','9'],['Accras de morue','8']],
-    'Plats':[['Cari poulet, riz, grains','16'],['Poisson du jour grillé','19']],
-    'Desserts':[['Gâteau patate','6'],['Salade de fruits frais','5']],
-    'Boissons':[['Jus de fruits pressés','4'],['Café','2']]
-  };
-  var cur='Entrées',pub=JSON.parse(JSON.stringify(data)),pubTitle='Menu de la semaine';
-  var $=function(i){return document.getElementById(i)};
-  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function tabs(){$('rs-tabs').innerHTML=cats.map(function(c){return '<button class="rs-tab'+(c===cur?' on':'')+'" data-c="'+c+'">'+c+'</button>'}).join('');}
-  function rows(){
-    $('rs-rows').innerHTML=data[cur].map(function(it,i){return '<div class="rs-row"><input value="'+esc(it[0])+'" data-i="'+i+'" data-k="0" placeholder="Plat"><input value="'+esc(it[1])+'" data-i="'+i+'" data-k="1" placeholder="Prix €"><button data-del="'+i+'" aria-label="Supprimer">✕</button></div>'}).join('');
-  }
-  function phone(flash){
-    var s=$('rs-screen');
-    s.innerHTML='<h4>🍽️ '+esc(pubTitle)+'</h4><div class="sub">Mis à jour aujourd\'hui</div>'+cats.map(function(c){
-      if(!pub[c].length)return '';
-      return '<div class="rs-sec">'+c+'</div>'+pub[c].map(function(it){return '<div class="rs-item"><span>'+esc(it[0])+'</span><b>'+esc(it[1])+' €</b></div>'}).join('');
-    }).join('');
-    if(flash){s.classList.remove('rs-flash');void s.offsetWidth;s.classList.add('rs-flash');}
-  }
-  $('rs-tabs').addEventListener('click',function(e){if(e.target.dataset.c){cur=e.target.dataset.c;tabs();rows();}});
-  $('rs-rows').addEventListener('input',function(e){var t=e.target;if(t.dataset.i!==undefined)data[cur][t.dataset.i][t.dataset.k]=t.value;});
-  $('rs-rows').addEventListener('click',function(e){if(e.target.dataset.del!==undefined){data[cur].splice(e.target.dataset.del,1);rows();}});
-  $('rs-add').addEventListener('click',function(){data[cur].push(['','']);rows();});
-  $('rs-pub').addEventListener('click',function(){
-    pub=JSON.parse(JSON.stringify(data));
-    cats.forEach(function(c){pub[c]=pub[c].filter(function(x){return x[0].trim()})});
-    pubTitle=$('rs-title').value||'Menu';phone(true);
-    $('rs-msg').textContent='Publié ! Le client voit le nouveau menu.';
-    setTimeout(function(){$('rs-msg').textContent=''},3000);
+  var f=document.getElementById('rs-frame'),st={theme:'standard',lang:'fr'};
+  function go(){f.src='demo-resto/index.html?table=12&theme='+st.theme+'&lang='+st.lang;}
+  document.querySelectorAll('.rs-ctl button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var k=b.dataset.theme?'theme':'lang';
+      st[k]=b.dataset.theme||b.dataset.lang;
+      b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+      go();
+    });
   });
-  // faux QR code décoratif
-  var q='',seed=7;function r(){seed=(seed*9301+49297)%233280;return seed/233280}
-  function finder(x,y){return (x<7&&y<7)||(x>17&&y<7)||(x<7&&y>17)}
-  for(var y=0;y<25;y++)for(var x=0;x<25;x++){
-    var on;
-    if(finder(x,y)){var fx=x%18,fy=y%18;if(x>17)fx=x-18;if(y>17)fy=y-18;on=(fx==0||fx==6||fy==0||fy==6||(fx>=2&&fx<=4&&fy>=2&&fy<=4));}
-    else on=r()>.52;
-    if(on)q+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';
-  }
-  $('rs-qr').innerHTML=q;
-  tabs();rows();phone(false);
 })();
 </script>
 </body>
