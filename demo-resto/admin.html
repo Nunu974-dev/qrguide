@@ -42,8 +42,9 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 .cat{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:#fafbfc}
 .cat-h{display:flex;gap:8px;margin-bottom:10px}
 .cat-h input{font-weight:700}
-.phone{width:300px;margin:0 auto;background:#111;border-radius:34px;padding:11px;position:sticky;top:16px}
-.phone iframe{width:100%;height:560px;border:0;border-radius:24px;background:#fff;display:block}
+.stk{position:sticky;top:16px}
+.phone{width:300px;margin:0 auto;background:#111;border-radius:34px;padding:11px}
+.phone iframe{width:100%;height:min(560px,calc(100vh - 170px));min-height:380px;border:0;border-radius:24px;background:#fff;display:block}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2ecc71;color:#fff;padding:12px 22px;border-radius:30px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
 .pane{display:none}.pane.on{display:block}
@@ -54,7 +55,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 .chart div{flex:1;text-align:center;font-size:.75rem;color:#777}
 .chart i{display:block;background:linear-gradient(180deg,var(--g),var(--y));border-radius:6px 6px 0 0;margin-bottom:4px}
 @media(max-width:600px){.row{grid-template-columns:1fr}}
-@media(max-width:1000px){.wrap{grid-template-columns:1fr}.side{display:flex;gap:6px;overflow-x:auto}.side a{white-space:nowrap}.phone{position:static}}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}.side{display:flex;gap:6px;overflow-x:auto}.side a{white-space:nowrap}.stk{position:static}}
 .alert{position:fixed;top:0;left:0;right:0;z-index:60;background:linear-gradient(135deg,#e74c3c,#f39c12);color:#fff;padding:16px 20px;font-weight:800;font-size:1.1rem;display:flex;justify-content:space-between;align-items:center;gap:12px;transform:translateY(-110%);transition:.35s;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .alert.on{transform:none}
 .alert button{background:#fff;color:#c0392b;border:0;border-radius:8px;padding:8px 14px;font-weight:800;cursor:pointer;font-family:inherit}
@@ -189,7 +190,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="phone"><iframe id="pv" src="index.html?v=14" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></aside>
+  <aside><div class="stk"><div class="phone"><iframe id="pv" src="index.html?v=15" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></div></aside>
 </div>
 <div class="mbg" id="jo" hidden onclick="if(event.target===this)closeJo()">
   <div class="mbox">
