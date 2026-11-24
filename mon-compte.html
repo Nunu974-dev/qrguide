@@ -824,6 +824,7 @@
         <!-- Tab: Administration (admin uniquement) -->
         <div id="tab-admin" class="tab-content">
             <div class="form-section">
+                <a href="demo-guide/admin.html" style="float:right;font-size:.85rem;color:#888;text-decoration:none;">↩ Dashboard admin (guides)</a>
                 <h3>➕ Ouvrir un compte client</h3>
                 <p style="color:#666;margin-bottom:16px;">Le client reçoit un e-mail pour choisir son mot de passe, puis se connecte à son espace avec les services que vous activez ici.</p>
                 <div class="adm-form">
@@ -4039,6 +4040,7 @@
                 document.getElementById('tab-btn-admin').style.display = '';
                 admFormServices();
                 admLoad();
+                if (location.hash === '#admin') showTab('admin');
             }
             if (userServices.logements) loadLogements();
             if (userServices.restaurant) loadRestaurant();
