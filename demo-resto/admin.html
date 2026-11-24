@@ -97,11 +97,9 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 
   <main>
     <section class="pane on" id="p-menu">
-      <div class="link" id="lk" hidden>🔗 Carte gérée depuis votre caisse jORDERS : vous pouvez seulement masquer un produit ou une catégorie sur le QR.</div>
-      <div class="card">
+      <div class="card" id="lk" hidden><h3>🔗 Carte gérée par votre caisse jORDERS</h3><p class="sub" style="margin:0">Produits, prix, options, ruptures, produits masqués et promotions se gèrent dans jORDERS et arrivent automatiquement sur le QR. Rien à saisir ici.</p></div>
+      <div class="card" id="menu-card">
         <h3>Ma carte</h3><p class="sub">À modifier chaque jour ou chaque semaine. Décochez « Disponible » en cas de rupture.</p>
-        <label>Titre du menu <small class="hint">Le grand titre affiché en haut de votre menu</small></label><input type="text" id="title">
-        <label>🇬🇧 Titre en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><input type="text" id="title-en">
         <div id="cats" style="margin-top:16px"></div>
         <button class="btn s" onclick="addCat()">+ Ajouter une catégorie</button>
       </div>
@@ -115,7 +113,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </section>
 
     <section class="pane" id="p-promo">
-      <div class="link" id="lk2" hidden>🔗 Promotions gérées depuis votre caisse jORDERS.</div>
+      <div class="card" id="lk2" hidden><h3>🔗 Promotions gérées par votre caisse jORDERS</h3><p class="sub" style="margin:0">Créez vos promotions dans jORDERS : elles s'appliquent automatiquement sur le QR.</p></div>
       <div class="card" id="promocard">
         <h3>Promotions</h3><p class="sub">Appliquées automatiquement dans le panier du client.</p>
         <label class="dispo"><input type="checkbox" id="pr-on"> Activer la promotion</label>
@@ -140,6 +138,8 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     <section class="pane" id="p-infos">
       <div class="card">
         <h3>Infos & horaires</h3><p class="sub">Affichés en bas du menu.</p>
+        <label>Titre du menu <small class="hint">Le grand titre affiché en haut de votre menu</small></label><input type="text" id="title">
+        <label>🇬🇧 Titre en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><input type="text" id="title-en">
         <label>Nom du restaurant <small class="hint">Affiché en haut du menu</small></label><input type="text" id="in-name">
         <label>Slogan <small class="hint">Une phrase courte sous le nom</small></label><input type="text" id="in-tag">
         <label>🇬🇧 Slogan en anglais <small class="hint">Facultatif</small></label><input type="text" id="in-tag-en">
@@ -184,7 +184,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="phone"><iframe id="pv" src="index.html?v=8" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></aside>
+  <aside><div class="phone"><iframe id="pv" src="index.html?v=9" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p></aside>
 </div>
 <div class="toast" id="toast">✓ Menu publié</div>
 
@@ -227,13 +227,13 @@ function applyMode(){
   var jo=D.mode!=='solo';
   document.body.classList.toggle('solo',!jo);
   $('m-solo').classList.toggle('on',!jo);$('m-jorders').classList.toggle('on',jo);
-  $('lk').hidden=!jo;$('lk2').hidden=!jo;
+  $('lk').hidden=!jo;$('lk2').hidden=!jo;$('menu-card').hidden=jo;$('promocard').hidden=jo;
   document.querySelector('[data-p=orders]').style.display=jo?'':'none';
-  var pc=$('promocard');pc.style.opacity=jo?.6:1;pc.querySelectorAll('input,select').forEach(function(e){e.disabled=jo});
   if(!jo&&$('p-orders').classList.contains('on'))document.querySelector('[data-p=menu]').click();
   cats();
 }
-function setMode(m){var st=demoLoad();st.mode=m;demoSave(st);D.mode=m;applyMode();$('pv').contentWindow.location.reload();}
+function pvReload(){try{$('pv').contentWindow.location.reload()}catch(e){$('pv').src=$('pv').src}}
+function setMode(m){var st=demoLoad();st.mode=m;demoSave(st);D.mode=m;applyMode();pvReload();}
 function addCat(){D.categories.push({name:'Nouvelle catégorie',items:[]});cats();}
 function delCat(i){if(confirm('Supprimer cette catégorie ?')){D.categories.splice(i,1);cats();}}
 function addItem(c){D.categories[c].items.push({nom:'',desc:'',prix:'',all:'',dispo:true});cats();}
@@ -250,7 +250,7 @@ D.promo={on:$('pr-on').checked,cat:$('pr-cat').value,pct:pnum($('pr-pct').value)
   D.name=$('in-name').value;D.tagline=$('in-tag').value;D.cover=$('in-cover').value;D.hours=$('in-hours').value;D.phone=$('in-phone').value;D.wifi=$('in-wifi').value;D.reviewUrl=$('in-review').value;
   D.categories.forEach(function(c){c.items=c.items.filter(function(i){return (i.nom||'').trim()})});
   D.updated=new Date().toISOString();demoSave(D);
-  $('who').textContent=D.name;$('pv').contentWindow.location.reload();cats();last();
+  $('who').textContent=D.name;pvReload();cats();last();
   $('toast').classList.add('on');setTimeout(function(){$('toast').classList.remove('on')},2200);
 }
 // ===== Supports : demande de rappel (envoyée par e-mail à QR Guide) =====
