@@ -774,7 +774,7 @@
             <div id="add-logement-btn" class="btn-add-logement" onclick="openNewLogementModal()">
                 <div class="icon">➕</div>
                 <h3>Créer un nouveau logement</h3>
-                <p>Vous pouvez créer jusqu'à 3 logements</p>
+                <p id="add-logement-hint">Vous pouvez créer jusqu'à 3 logements</p>
             </div>
         </div>
 
@@ -1875,9 +1875,11 @@
             logementsList.innerHTML = '';
             
             const count = logementsSnap.size;
-            document.getElementById('sub-logements').textContent = `Logements : ${count}/3`;
+            logementsCount = count;
+            document.getElementById('sub-logements').textContent = `Logements : ${count}/${maxLogements}`;
+            document.getElementById('add-logement-hint').textContent = `Vous pouvez créer jusqu'à ${maxLogements} logements`;
             
-            if (count >= 3) {
+            if (count >= maxLogements) {
                 document.getElementById('add-logement-btn').style.display = 'none';
             } else {
                 document.getElementById('add-logement-btn').style.display = 'block';
@@ -2230,6 +2232,7 @@
 
         // Modal
         function openNewLogementModal() {
+            if (logementsCount >= maxLogements) { alert('Vous avez atteint la limite de ' + maxLogements + ' guides. Contactez-nous pour en ajouter.'); return; }
             currentLogementId = null;
             currentFormStep = 1;
             isEditingActiveGuide = false;
@@ -3936,6 +3939,8 @@
     <script src="js/services.js?v=3.0.0"></script>
     <script>
         let userServices = { logements: true, restaurant: false };
+        let maxLogements = 3;        // limite de guides du compte (réglable par l'administrateur)
+        let logementsCount = 0;
         let userIsAdmin = false;
         let currentUserData = null;
 
@@ -3947,6 +3952,7 @@
                 try { hasResto = (await db.collection('restaurants').doc(currentUser.uid).get()).exists; } catch (e) {}
             }
             userServices = computeServices(userData, hasResto);
+            maxLogements = Number(userData.maxLogements) > 0 ? Math.floor(Number(userData.maxLogements)) : 3;
             if (userData.status === 'suspendu' && !userIsAdmin) {
                 const warn = document.createElement('div');
                 warn.style.cssText = 'background:#fdecea;color:#c0392b;border:1px solid #f5c6cb;border-radius:10px;padding:14px 18px;margin-bottom:18px;font-weight:600;';
