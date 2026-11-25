@@ -11,7 +11,7 @@ var DEMO_DEFAULT = {
   wifi: 'FOURNIL-GUEST / bonappetit974',
   reviewUrl: 'https://www.google.com/maps',
   updated: null,
-  mode: 'jorders',
+  mode: 'solo',
   theme: 'standard',
   orderOn: true,
   promo: { on: true, cat: 'Boissons', pct: 20, label: 'Happy hour : -20 % sur toutes les boissons', label_en: 'Happy hour: 20% off all drinks' },
