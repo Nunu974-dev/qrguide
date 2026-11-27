@@ -94,7 +94,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 </style>
 </head>
 <body>
-<div class="bar"><div style="display:flex;align-items:center;gap:14px"><span class="lg"><img src="../img/logo_blanc.png" alt="QRGUIDE.FR"></span><span style="opacity:.7">Tableau de bord restaurateur<span id="who" style="margin-left:8px;color:var(--g)"></span></span></div><div class="bar-r"><span class="seg" title="Démo : choisissez le mode du restaurant"><button id="m-solo" onclick="setMode('solo')">Carte seule</button><button id="m-jorders" onclick="setMode('jorders')">Avec caisse jORDERS</button></span><a href="index.html" target="_blank">👁️ Voir mon menu</a><a href="#" onclick="if(confirm('Remettre le menu de démonstration ?')){demoReset();location.reload()}return false">↺ Réinitialiser</a><a href="../restaurants.html">← Retour au site</a></div></div>
+<div class="bar"><div style="display:flex;align-items:center;gap:14px"><span class="lg"><img src="../img/logo_blanc.png" alt="QRGUIDE.FR"></span><span style="opacity:.7">Tableau de bord restaurateur<span id="who" style="margin-left:8px;color:var(--g)"></span></span></div><div class="bar-r"><span class="seg" title="Démo : choisissez le mode du restaurant"><button id="m-solo" onclick="setMode('solo')">Carte seule</button><button id="m-jorders" onclick="setMode('jorders')">Avec caisse JORDERS©</button></span><a href="index.html" target="_blank">👁️ Voir mon menu</a><a href="#" onclick="if(confirm('Remettre le menu de démonstration ?')){demoReset();location.reload()}return false">↺ Réinitialiser</a><a href="../restaurants.html">← Retour au site</a></div></div>
 <div class="alert" id="alert"><span id="alert-t"></span><button onclick="$('alert').classList.remove('on')">OK</button></div>
 <div class="wrap">
   <nav class="side">
@@ -109,7 +109,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 
   <main>
     <section class="pane on" id="p-menu">
-      <div class="card" id="lk" hidden><h3>🔗 Carte gérée par votre caisse jORDERS</h3><p class="sub" style="margin:0">Produits, prix, options, ruptures, produits masqués et promotions se gèrent dans jORDERS et arrivent automatiquement sur le QR. Rien à saisir ici.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers jORDERS →</button></div>
+      <div class="card" id="lk" hidden><h3>🔗 Carte gérée par votre caisse JORDERS©</h3><p class="sub" style="margin:0">Produits, prix, options, ruptures, produits masqués et promotions se gèrent dans JORDERS© et arrivent automatiquement sur le QR. Rien à saisir ici.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers JORDERS© →</button></div>
       <div class="card" id="menu-card">
         <h3>Ma carte</h3><p class="sub">À modifier chaque jour ou chaque semaine. Décochez « Disponible » en cas de rupture.</p>
         <div id="cats" style="margin-top:16px"></div>
@@ -125,7 +125,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </section>
 
     <section class="pane" id="p-promo">
-      <div class="card" id="lk2" hidden><h3>🔗 Promotions gérées par votre caisse jORDERS</h3><p class="sub" style="margin:0">Créez vos promotions dans jORDERS : elles s'appliquent automatiquement sur le QR.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers jORDERS →</button></div>
+      <div class="card" id="lk2" hidden><h3>🔗 Promotions gérées par votre caisse JORDERS©</h3><p class="sub" style="margin:0">Créez vos promotions dans JORDERS© : elles s'appliquent automatiquement sur le QR.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers JORDERS© →</button></div>
       <div class="card" id="promocard">
         <h3>Promotions</h3><p class="sub">Appliquées automatiquement dans le panier du client.</p>
         <label class="dispo"><input type="checkbox" id="pr-on"> Activer la promotion</label>
@@ -137,7 +137,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </section>
 
     <section class="pane" id="p-special">
-      <div class="card" id="lk3" hidden><h3>🔗 Plat du jour géré par votre caisse jORDERS</h3><p class="sub" style="margin:0">Le plat du jour se définit dans jORDERS et s'affiche automatiquement en haut du menu, avec son prix et la possibilité de le commander.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers jORDERS →</button></div>
+      <div class="card" id="lk3" hidden><h3>🔗 Plat du jour géré par votre caisse JORDERS©</h3><p class="sub" style="margin:0">Le plat du jour se définit dans JORDERS© et s'affiche automatiquement en haut du menu, avec son prix et la possibilité de le commander.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers JORDERS© →</button></div>
       <div class="card" id="spcard">
         <h3>Plat du jour</h3><p class="sub">Mis en avant tout en haut du menu client.</p>
         <label class="dispo"><input type="checkbox" id="sp-on"> Afficher le plat du jour sur le menu</label>
@@ -203,7 +203,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
   <div class="mbox">
     <button class="mx" onclick="closeJo()" aria-label="Fermer">✕</button>
     <h3>🔗 Ceci est une démo</h3>
-    <p>Vous n'avez donc pas accès à votre caisse <b>jORDERS</b> ici. Mais vous pouvez avoir une <b>vraie démonstration</b>, avec votre carte et votre caisse.</p>
+    <p>Vous n'avez donc pas accès à votre caisse <b>JORDERS©</b> ici. Mais vous pouvez avoir une <b>vraie démonstration</b>, avec votre carte et votre caisse.</p>
     <label>Votre nom ou celui de votre restaurant</label><input type="text" id="jo-nom">
     <label>Téléphone <small class="hint">Pour que nous vous rappelions</small></label><input type="text" id="jo-tel">
     <button class="btn p" style="width:100%;margin-top:14px" onclick="joSend()">📞 Nous contacter</button>
@@ -263,7 +263,7 @@ function joSend(){
   var nom=$('jo-nom').value.trim(),tel=$('jo-tel').value.trim(),m=$('jo-msg');
   if(!nom||!tel){m.style.color='#c0392b';m.textContent='Indiquez votre nom et votre téléphone pour que nous puissions vous rappeler.';return}
   m.style.color='#777';m.textContent='Envoi en cours…';
-  fetch('../send-contact.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nom:nom,email:'contact@qrguide.fr',telephone:tel,sujet:'Intéressé par QR Guide + jORDERS',message:'Je suis intéressé par QR Guide + jORDERS.\n\nNom / restaurant : '+nom+'\nTéléphone : '+tel+'\n\nDemande envoyée depuis la démo restaurant.'})}).then(function(r){return r.json()}).then(function(j){
+  fetch('../send-contact.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nom:nom,email:'contact@qrguide.fr',telephone:tel,sujet:'Intéressé par QR Guide + JORDERS©',message:'Je suis intéressé par QR Guide + JORDERS©.\n\nNom / restaurant : '+nom+'\nTéléphone : '+tel+'\n\nDemande envoyée depuis la démo restaurant.'})}).then(function(r){return r.json()}).then(function(j){
     if(j&&j.success){m.style.color='#1e7a45';m.textContent='✓ Merci ! Votre demande est envoyée, nous vous rappelons très vite.'}else throw 0;
   }).catch(function(){m.style.color='#c0392b';m.textContent='Envoi impossible pour le moment. Écrivez-nous à contact@qrguide.fr.'});
 }

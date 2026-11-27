@@ -2523,3 +2523,11 @@ input:checked + .slider:before {
     .header .nav-links a { border-bottom-color: #333; }
 }
 body.menu-open { overflow: hidden; }
+
+/* Menu : 8 entrées sur toutes les pages — resserré entre 1181 et 1400 px pour tenir sur une ligne (burger en dessous de 1180 px) */
+@media (min-width: 1181px) and (max-width: 1400px) {
+    .header .nav { gap: 14px; }
+    .header .nav-links { gap: 14px; }
+    .header .nav-links a { font-size: 13.5px; }
+    .header .nav-links .btn-primary { padding: 8px 14px; font-size: 13.5px; }
+}
