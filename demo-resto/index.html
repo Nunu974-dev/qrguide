@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Démo menu restaurant - QRGUIDE.FR</title>
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="light only">
 <link rel="icon" type="image/jpeg" href="logo_icone.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--y:#f7971e;--g:#ffd200;--dark:#1a1a1a;--bg:#fffaf0;--line:#f0e6d0;--ink:#1a1a1a;--paper:#fff;--muted:#777;--warm:#fffbea;--h2:#cc8800;--on-bg:#1a1a1a;--on-fg:#ffd200;--ff:Inter,sans-serif}
+:root{--y:#f7971e;--g:#ffd200;--dark:#1a1a1a;--bg:#fffaf0;--line:#f0e6d0;--ink:#1a1a1a;--paper:#fff;--muted:#5c5c5c;--warm:#fff1cf;--h2:#a35c00;--on-bg:#1a1a1a;--on-fg:#ffd200;--ff:Inter,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,sans-serif;background:var(--bg);color:var(--ink)}
 h1,h2,.n,.special b,.sheet h3,.due b{font-family:var(--ff)}
@@ -32,7 +33,7 @@ header p{margin:0;opacity:.85}
 .upd{font-size:.75rem;opacity:.9;margin-top:8px}
 main{max-width:680px;margin:0 auto;padding:0 16px 110px}
 .special{margin:-18px 0 8px;background:var(--paper);border:2px solid var(--y);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(247,151,30,.2);display:flex;justify-content:space-between;gap:12px;align-items:center}
-.special small{color:var(--y);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
+.special small{color:var(--h2);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
 .special b{font-size:1.3rem;white-space:nowrap}
 .tabs{position:sticky;top:56px;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:12px 0;z-index:10}
 .stuck .top:before{content:'';position:fixed;left:0;right:0;top:0;height:56px;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.08);z-index:-1}
@@ -40,13 +41,12 @@ main{max-width:680px;margin:0 auto;padding:0 16px 110px}
 .tabs a.on{background:var(--on-bg);color:var(--on-fg);border-color:var(--on-bg)}
 h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;margin:26px 0 6px;border-bottom:2px solid var(--line);padding-bottom:6px;scroll-margin-top:120px}
 .item{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
-.item.off{opacity:.45}.item.off .n{text-decoration:line-through}
+.item.off{opacity:.55}.item.off .n{text-decoration:line-through}
 .n{font-weight:600}.d{color:var(--muted);font-size:.88rem;margin-top:2px}
 .badges{margin-top:5px;display:flex;gap:5px;flex-wrap:wrap}
 .badge{font-size:.7rem;background:#fdecea;color:#c0392b;border-radius:10px;padding:2px 8px}
 .soldout{font-size:.7rem;background:#eee;color:#666;border-radius:10px;padding:2px 8px}
 .item b{white-space:nowrap}
-.info{margin-top:30px;background:var(--paper);border-radius:16px;padding:18px;border:1px solid var(--line);font-size:.9rem;line-height:1.8}
 .btn{display:block;text-align:center;margin-top:14px;background:var(--on-bg);color:var(--on-fg);text-decoration:none;padding:13px;border-radius:12px;font-weight:700}
 .btn.alt{background:linear-gradient(135deg,var(--y),var(--g));color:var(--dark)}
 .demo{margin-top:26px;background:#fffbea;border:1px dashed var(--y);border-radius:12px;padding:14px;font-size:.85rem;text-align:center}
@@ -56,7 +56,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 .dashbar[hidden]{display:none}
 .right{display:flex;align-items:center;flex:none}
 .add{width:36px;height:36px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--y),var(--g));font-size:1.4rem;font-weight:800;cursor:pointer;color:var(--dark);margin-left:12px;line-height:1}
-.old{text-decoration:line-through;color:#999;font-weight:400;font-size:.8rem;margin-right:5px}
+.old{text-decoration:line-through;color:var(--muted);font-weight:400;font-size:.8rem;margin-right:5px}
 .promo{background:#e8f8ee;border:1px solid #9bdcb4;color:#1e7a45;border-radius:12px;padding:10px 14px;font-weight:700;font-size:.88rem;margin:14px 0 32px;text-align:center}
 .tbl{display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);color:#fff;border-radius:20px;padding:5px 14px;font-weight:700;font-size:.85rem;cursor:pointer;backdrop-filter:blur(6px)}
 .cbar{position:fixed;left:12px;right:12px;bottom:12px;max-width:656px;margin:auto;background:var(--on-bg);color:var(--on-fg);border-radius:16px;padding:15px 20px;display:flex;justify-content:space-between;font-weight:800;cursor:pointer;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -112,7 +112,6 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 .th-classique h2:before,.th-classique h2:after{content:'';flex:1;height:1px;background:#cdb894}
 .th-classique .item{border-bottom:1px dotted #cdb894}
 .th-classique .special{border-color:var(--h2)}
-.th-classique .special small{color:var(--h2)}
 </style>
 </head>
 <body>
@@ -130,21 +129,24 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
   <div id="special"></div>
   <nav class="tabs" id="tabs"></nav>
   <div id="menu"></div>
-  <div class="info" id="info"></div>
+  <div id="info"></div>
   <a class="btn alt" id="review" target="_blank" rel="noopener"></a>
   <div class="demo" id="demo"></div>
   <div class="powered"><span id="pw">Menu digital propulsé par</span><span class="lg"><img src="../img/logo.png" alt="QRGUIDE.FR"></span></div>
 </main>
 <div class="cbar" id="cbar" hidden onclick="openCart()"></div>
 <div class="bg" id="bg" hidden onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
-<script src="data.js?v=18"></script>
+<script src="data.js?v=19"></script>
+<script src="../js/resto-common.js?v=2"></script>
 <script>
 var T={fr:{soldout:'Épuisé',allergens:'Allergènes',hours:'Horaires',wifi:'WiFi',call:'Appeler',review:'⭐ Laisser un avis Google',upd:'Mis à jour le ',demo:'Ceci est une <b>démo</b> : le restaurateur modifie ce menu depuis son <a href="admin.html">tableau de bord</a>, et il change ici instantanément.',dash:'<span>👨‍🍳 Vous êtes restaurateur ? <b>Ce menu se modifie en quelques clics</b> depuis un tableau de bord.</span><a href="admin.html">Voir le tableau de bord →</a>'},
        en:{soldout:'Sold out',allergens:'Allergens',hours:'Opening hours',wifi:'WiFi',call:'Call',review:'⭐ Leave a Google review',upd:'Updated ',demo:'This is a <b>demo</b>: the owner edits this menu from the <a href="admin.html">dashboard</a>, and it updates here instantly.',dash:'<span>👨‍🍳 Are you a restaurant owner? <b>You edit this menu in a few clicks</b> from a dashboard.</span><a href="admin.html">See the dashboard →</a>'}};
+RC.injectCss(RC.INFO_CSS);
 var QP=new URLSearchParams(location.search),lang=QP.get('lang')==='en'?'en':'fr',D=demoLoad();
 if(['standard','luxe','classique'].indexOf(QP.get('theme'))>-1)D.theme=QP.get('theme');
 function setLang(l){lang=l;document.getElementById('l-fr').className=l=='fr'?'on':'';document.getElementById('l-en').className=l=='en'?'on':'';render();}
 function L(fr,en){return lang=='en'&&en?en:fr}
+function spNote(){var n=D.special.note,p=RC.SPECIAL_PRESETS.filter(function(x){return x.fr===n})[0];return L(n,D.special.note_en||(p&&p.en)||n)}
 function render(){
   var t=T[lang];
   document.body.classList.remove('th-standard','th-luxe','th-classique');document.body.classList.add('th-'+(D.theme||'standard'));
@@ -155,7 +157,7 @@ function render(){
   document.getElementById('title').textContent=L(D.title,D.title_en);
   var u=D.updated?new Date(D.updated):new Date();
   document.getElementById('upd').textContent=t.upd+u.toLocaleDateString(lang=='fr'?'fr-FR':'en-GB',{weekday:'long',day:'numeric',month:'long'});
-  document.getElementById('special').innerHTML=D.special&&D.special.on?'<div class="special"><div><small>'+esc(L(D.special.note,D.special.note_en||'Dish of the day'))+'</small><div style="font-weight:600;margin-top:4px">'+esc(L(D.special.text,D.special.text_en))+'</div></div><div class="right"><b>'+esc(D.special.price)+' €</b>'+(canOrder(D)?'<button class="add" aria-label="'+tt('add')+'" onclick="addSpecial()">+</button>':'')+'</div></div>':'';
+  document.getElementById('special').innerHTML=D.special&&D.special.on?'<div class="special"><div>'+(D.special.note?'<small>'+esc(spNote())+'</small>':'')+'<div style="font-weight:600;margin-top:4px">'+esc(L(D.special.text,D.special.text_en))+'</div></div><div class="right"><b>'+esc(D.special.price)+' €</b>'+(canOrder(D)?'<button class="add" aria-label="'+tt('add')+'" onclick="addSpecial()">+</button>':'')+'</div></div>':'';
   var cats=D.categories.filter(function(c){return !c.hide&&c.items.some(function(i){return !i.hide})});
   document.getElementById('tabs').innerHTML=cats.map(function(c,i){return '<a href="#c'+i+'">'+esc(lang=='en'&&c.en?c.en:c.name)+'</a>'}).join('');
   document.getElementById('menu').innerHTML=cats.map(function(c,i){
@@ -164,7 +166,7 @@ function render(){
       return '<div class="item'+(off?' off':'')+'"><div><div class="n">'+esc(lang=='en'&&it.en?it.en:it.nom)+'</div>'+(it.desc?'<div class="d">'+esc(L(it.desc,it.descEn))+'</div>':'')+
       '<div class="badges">'+(off?'<span class="soldout">'+t.soldout+'</span>':'')+(it.all?it.all.split(',').map(function(a){return '<span class="badge">'+esc(lang=='en'?allEn(a):a.trim())+'</span>'}).join(''):'')+'</div></div><div class="right"><b>'+priceHtml(c,it)+'</b>'+(canOrder(D)&&!off?'<button class="add" aria-label="'+tt('add')+'" onclick="openItem('+D.categories.indexOf(c)+','+c.items.indexOf(it)+')">+</button>':'')+'</div></div>';}).join('');
   }).join('');
-  document.getElementById('info').innerHTML='<b>🕒 '+t.hours+'</b><br>'+esc(L(D.hours,D.hours_en))+'<br><b>📶 '+t.wifi+'</b> : '+esc(D.wifi)+'<br><b>📞</b> <a href="tel:'+esc(D.phone.replace(/\s/g,''))+'">'+esc(D.phone)+'</a>';
+  document.getElementById('info').innerHTML=RC.infoHtml(D,lang);
   var r=document.getElementById('review');r.textContent=t.review;r.href=D.reviewUrl||'#';
   document.getElementById('demo').innerHTML=t.demo;
   var db=document.getElementById('dashbar');db.innerHTML=t.dash;
@@ -221,7 +223,7 @@ function addLine(ci,ii,opts,supp,note,q){
   saveCart();renderExtra();
 }
 function addSpecial(){
-  var sp=D.special,note=L(sp.note,sp.note_en||'Dish of the day'),k='special|'+sp.text,l=cart.filter(function(x){return x.k===k})[0];
+  var sp=D.special,note=spNote(),k='special|'+sp.text,l=cart.filter(function(x){return x.k===k})[0];
   if(l)l.qty++;else cart.push({k:k,nom:sp.text,en:sp.text_en||'',qty:1,unit:pnum(sp.price),opts:[note],note:'',promo:''});
   saveCart();renderExtra();
 }

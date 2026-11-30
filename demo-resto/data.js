@@ -5,10 +5,13 @@ var DEMO_DEFAULT = {
   tagline: 'Cuisine réunionnaise & produits locaux', tagline_en: 'Reunion Island cuisine & local produce',
   title: 'Menu de la semaine', title_en: 'Menu of the week',
   special: { on: true, text: 'Cari de poulet fermier, riz, grains, rougail', text_en: 'Free-range chicken cari, rice, grains, tomato rougail', price: '14', note: 'Plat du jour', note_en: 'Dish of the day' },
-  hours: 'Midi 11h30–14h30 · Soir 18h30–22h · Fermé le dimanche', hours_en: 'Lunch 11:30am–2:30pm · Dinner 6:30pm–10pm · Closed on Sundays',
+  hours: 'Dernier service à 21h30', hours_en: 'Last orders at 9:30pm',
+  hoursWeek: [0,1,2,3,4,5].map(function () { return { o: true, s: [['11:30', '14:30'], ['18:30', '22:00']] }; }).concat([{ o: false, s: [] }]),
+  address: '12 rue de la Gare, 97400 Saint-Denis', instagram: '@lefournilcreole', facebook: '',
+  wifi_ssid: 'FOURNIL-GUEST', wifi_pass: 'bonappetit974',
   cover: '../img/resto-fond.jpg',
   phone: '0262 00 00 00',
-  wifi: 'FOURNIL-GUEST / bonappetit974',
+  wifi: '',
   reviewUrl: 'https://www.google.com/maps',
   updated: null,
   mode: 'solo',
@@ -44,6 +47,10 @@ function demoMigrate(d) {
   var def = DEMO_DEFAULT;
   ['tagline_en', 'title_en', 'hours_en'].forEach(function (k) { if (!d[k] && def[k] !== undefined && d[k.replace('_en', '')] === def[k.replace('_en', '')]) d[k] = def[k]; });
   if (d.mode === undefined) d.mode = def.mode;
+  // Horaires jour par jour, contact et WiFi séparés (ajoutés après la première version de la démo)
+  if (!d.hoursWeek) { d.hoursWeek = JSON.parse(JSON.stringify(def.hoursWeek)); d.hours = def.hours; d.hours_en = def.hours_en; }
+  ['address', 'instagram', 'facebook'].forEach(function (k) { if (d[k] === undefined) d[k] = def[k]; });
+  if (d.wifi_ssid === undefined) { d.wifi_ssid = def.wifi_ssid; d.wifi_pass = def.wifi_pass; d.wifi = ''; }
   if (!d.theme) d.theme = 'standard';
   if (d.orderOn === undefined) d.orderOn = def.orderOn;
   if (d.promo === undefined) d.promo = JSON.parse(JSON.stringify(def.promo));

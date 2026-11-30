@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Menu du restaurant - QRGUIDE.FR</title>
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="light only">
 <link rel="icon" type="image/jpeg" href="img/logo_icone.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--y:#f7971e;--g:#ffd200;--dark:#1a1a1a;--bg:#fffaf0;--line:#f0e6d0;--ink:#1a1a1a;--paper:#fff;--muted:#777;--warm:#fffbea;--h2:#cc8800;--on-bg:#1a1a1a;--on-fg:#ffd200;--ff:Inter,sans-serif}
+:root{--y:#f7971e;--g:#ffd200;--dark:#1a1a1a;--bg:#fffaf0;--line:#f0e6d0;--ink:#1a1a1a;--paper:#fff;--muted:#5c5c5c;--warm:#fff1cf;--h2:#a35c00;--on-bg:#1a1a1a;--on-fg:#ffd200;--ff:Inter,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font-family:Inter,sans-serif;background:var(--bg);color:var(--ink)}
@@ -33,7 +34,7 @@ header p{margin:0;opacity:.85}
 .upd{font-size:.75rem;opacity:.9;margin-top:8px}
 main{max-width:680px;margin:0 auto;padding:0 16px 110px}
 .special{margin:-18px 0 8px;background:var(--paper);border:2px solid var(--y);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(247,151,30,.2);display:flex;justify-content:space-between;gap:12px;align-items:center}
-.special small{color:var(--y);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
+.special small{color:var(--h2);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
 .special b{font-size:1.3rem;white-space:nowrap}
 .tabs,.jm-tabs{position:sticky;top:56px!important;background:var(--bg)!important;display:flex;gap:8px;overflow-x:auto;padding:12px 0;z-index:10}
 .stuck .top:before{content:'';position:fixed;left:0;right:0;top:0;height:56px;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.08);z-index:-1}
@@ -41,7 +42,7 @@ main{max-width:680px;margin:0 auto;padding:0 16px 110px}
 .tabs a.on{background:var(--on-bg);color:var(--on-fg);border-color:var(--on-bg)}
 h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95rem;margin:26px 0 6px;border-bottom:2px solid var(--line);padding-bottom:6px;scroll-margin-top:120px}
 .item{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
-.item.off{opacity:.45}.item.off .n{text-decoration:line-through}
+.item.off{opacity:.55}.item.off .n{text-decoration:line-through}
 .n{font-weight:600}.d{color:var(--muted);font-size:.88rem;margin-top:2px}
 .opt{color:var(--muted);font-size:.8rem;margin-top:3px}
 .badges{margin-top:5px;display:flex;gap:5px;flex-wrap:wrap}
@@ -49,13 +50,10 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 .badge{font-size:.7rem;background:#fdecea;color:#c0392b;border-radius:10px;padding:2px 8px}
 .soldout{font-size:.7rem;background:#eee;color:#666;border-radius:10px;padding:2px 8px}
 .item b{white-space:nowrap}
-.info{margin-top:30px;background:var(--paper);border-radius:16px;padding:18px;border:1px solid var(--line);font-size:.9rem;line-height:1.8}
-.info:empty{display:none}
-.info a{color:var(--h2);font-weight:600}
 .btn{display:block;text-align:center;margin-top:14px;background:var(--on-bg);color:var(--on-fg);text-decoration:none;padding:13px;border-radius:12px;font-weight:700}
 .btn.alt{background:linear-gradient(135deg,var(--y),var(--g));color:var(--dark)}
 .right{display:flex;align-items:center;flex:none}
-.old{text-decoration:line-through;color:#999;font-weight:400;font-size:.8rem;margin-right:5px}
+.old{text-decoration:line-through;color:var(--muted);font-weight:400;font-size:.8rem;margin-right:5px}
 .promo{background:#e8f8ee;border:1px solid #9bdcb4;color:#1e7a45;border-radius:12px;padding:10px 14px;font-weight:700;font-size:.88rem;margin:14px 0 32px;text-align:center}
 .tbl{display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);color:#fff;border-radius:20px;padding:5px 14px;font-weight:700;font-size:.85rem;backdrop-filter:blur(6px)}
 .tbl:empty{display:none}
@@ -77,7 +75,6 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 .th-classique h2:before,.th-classique h2:after{content:'';flex:1;height:1px;background:#cdb894}
 .th-classique .item{border-bottom:1px dotted #cdb894}
 .th-classique .special{border-color:var(--h2)}
-.th-classique .special small{color:var(--h2)}
 
 /* Carte reliée à la caisse JORDERS© : mêmes couleurs que le design choisi */
 .jm-tabs button{background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important}
@@ -106,7 +103,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
   <div id="special"></div>
   <nav class="tabs" id="tabs"></nav>
   <div id="menu"></div>
-  <div class="info" id="info"></div>
+  <div id="info"></div>
   <a class="btn alt" id="review" target="_blank" rel="noopener" hidden></a>
   <div class="powered"><span id="pw">Menu digital propulsé par</span><a href="https://qrguide.fr" class="lg"><img src="img/logo.png" alt="QRGUIDE.FR"></a></div>
 </main>
@@ -114,9 +111,10 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="js/resto-common.js?v=1"></script>
-<script src="js/jorders-menu.js?v=1"></script>
+<script src="js/jorders-menu.js?v=2"></script>
 <script>
 const esc = RC.esc, $ = id => document.getElementById(id);
+RC.injectCss(RC.INFO_CSS);
 const QP = new URLSearchParams(location.search);
 const T = {
   fr: { soldout: 'Épuisé', hours: 'Horaires', wifi: 'WiFi', review: '⭐ Laisser un avis Google', upd: 'Mis à jour le ', pw: 'Menu digital propulsé par', notfound: 'Menu introuvable.', error: 'Impossible de charger le menu.', choix: '', supp: 'Suppléments : ', dish: 'Plat du jour' },
@@ -151,18 +149,14 @@ function render() {
   $('title').textContent = L(D.title, D.title_en);
   const u = D.updated ? new Date(D.updated) : null;
   $('upd').textContent = u ? t.upd + u.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-  $('info').innerHTML = [
-    D.hours ? '<b>🕒 ' + t.hours + '</b><br>' + esc(L(D.hours, D.hours_en)) : '',
-    D.wifi ? '<b>📶 ' + t.wifi + '</b> : ' + esc(D.wifi) : '',
-    D.phone ? '<b>📞</b> <a href="tel:' + esc(D.phone.replace(/\s/g, '')) + '">' + esc(D.phone) + '</a>' : ''
-  ].filter(Boolean).join('<br>');
+  $('info').innerHTML = RC.infoHtml(D, lang);
   const r = $('review');
   if (/^https?:\/\//.test(D.reviewUrl)) { r.hidden = false; r.textContent = t.review; r.href = D.reviewUrl; } else r.hidden = true;
   if (linked) { $('promo').innerHTML = ''; $('special').innerHTML = ''; $('tabs').innerHTML = ''; $('tabs').hidden = true; return; }
 
   $('promo').innerHTML = D.promo.on && D.promo.label ? '<div class="promo">🏷️ ' + esc(L(D.promo.label, D.promo.label_en)) + '</div>' : '';
   const sp = D.special;
-  $('special').innerHTML = sp.on && sp.text ? '<div class="special"><div><small>' + esc(L(sp.note, sp.note_en || t.dish)) + '</small><div style="font-weight:600;margin-top:4px">' + esc(L(sp.text, sp.text_en)) + '</div></div>' + (sp.price ? '<div class="right"><b>' + esc(sp.price) + ' €</b></div>' : '') + '</div>' : '';
+  $('special').innerHTML = sp.on && sp.text ? '<div class="special"><div>' + (sp.note ? '<small>' + esc(L(sp.note, sp.note_en || ((RC.SPECIAL_PRESETS.find(x => x.fr === sp.note) || {}).en))) + '</small>' : '') + '<div style="font-weight:600;margin-top:4px">' + esc(L(sp.text, sp.text_en)) + '</div></div>' + (sp.price ? '<div class="right"><b>' + esc(sp.price) + ' €</b></div>' : '') + '</div>' : '';
   const cats = D.categories.filter(c => !c.hide && c.items.some(i => !i.hide));
   $('tabs').hidden = !cats.length;
   $('tabs').innerHTML = cats.map((c, i) => '<a href="#c' + i + '">' + esc(lang === 'en' && c.en ? c.en : c.name) + '</a>').join('');
@@ -210,7 +204,7 @@ function countScan(id) {
       const tp = (QP.get('table') || '').trim();
       table = /^[A-Za-z0-9 _-]{1,20}$/.test(tp) ? tp : '';
       const box = document.createElement('div'); $('menu').appendChild(box);
-      linked = await JordersMenu.mount({ el: box, slug: D.jorders, table, onTitle: h => { $('tbl').innerHTML = h; } });
+      linked = await JordersMenu.mount({ el: box, slug: D.jorders, table, onTitle: h => { $('tbl').innerHTML = h; }, onRestaurant: r => { if (!D.name && r && r.name) { D.name = r.name; } } });
       if (!linked) $('menu').innerHTML = '';   // commande à table non activée dans JORDERS© : carte simple ci-dessous
     }
     if (QP.get('lang') === 'en') setLang('en'); else render();

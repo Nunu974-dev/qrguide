@@ -91,6 +91,9 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 .tb button{display:flex;align-items:center;gap:6px;border:2px solid #d9dce1;background:#fff;border-radius:999px;padding:6px 11px;font-weight:700;font-size:.78rem;cursor:pointer;font-family:inherit}
 .tb button.on{border-color:var(--dark);background:var(--dark);color:var(--g)}
 .tb i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.2)}
+.phone{width:312px;padding:12px 12px 14px}
+.pvbox{position:relative;width:288px;height:min(600px,calc(100vh - 230px));min-height:420px;border-radius:24px;overflow:hidden;background:#fff}
+.pvbox iframe{position:absolute;left:0;top:0;width:390px;height:calc(min(600px,calc(100vh - 230px)) / .7385);min-height:calc(420px / .7385);border:0;transform:scale(.7385);transform-origin:0 0;background:#fff}
 </style>
 </head>
 <body>
@@ -101,7 +104,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     <a class="on" data-p="menu">📋 Ma carte</a>
     <a data-p="orders">🧾 Commandes<span class="nb" id="nb" hidden></span></a>
     <a data-p="promo">🏷️ Promotions</a>
-    <a data-p="special">⭐ Plat du jour</a>
+    <a data-p="special">⭐ Mise en avant</a>
     <a data-p="infos">ℹ️ Infos & horaires</a>
     <a data-p="qr">📱 Mon QR code</a>
     <a data-p="stats">📈 Statistiques</a>
@@ -137,30 +140,57 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </section>
 
     <section class="pane" id="p-special">
-      <div class="card" id="lk3" hidden><h3>🔗 Plat du jour géré par votre caisse JORDERS©</h3><p class="sub" style="margin:0">Le plat du jour se définit dans JORDERS© et s'affiche automatiquement en haut du menu, avec son prix et la possibilité de le commander.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers JORDERS© →</button></div>
+      <div class="card" id="lk3" hidden><h3>🔗 Mise en avant gérée par votre caisse JORDERS©</h3><p class="sub" style="margin:0">Le plat du jour se définit dans JORDERS© et s'affiche automatiquement en haut du menu, avec son prix et la possibilité de le commander.</p><button class="btn p" style="margin-top:14px" onclick="openJo()">Aller vers JORDERS© →</button></div>
       <div class="card" id="spcard">
-        <h3>Plat du jour</h3><p class="sub">Mis en avant tout en haut du menu client.</p>
-        <label class="dispo"><input type="checkbox" id="sp-on"> Afficher le plat du jour sur le menu</label>
-        <label>Intitulé <small class="hint">Ex : Plat du jour, Suggestion du chef</small></label><input type="text" id="sp-note">
-        <label>Nom et description du plat <small class="hint">Ex : Filet de dorade, riz parfumé</small></label><input type="text" id="sp-text">
-        <label>🇬🇧 Plat du jour en anglais <small class="hint">Facultatif</small></label><input type="text" id="sp-text-en">
-        <label>Prix (€)</label><input type="text" id="sp-price" style="max-width:120px">
+        <h3>Mise en avant</h3><p class="sub">Plat du jour, glace ou pâtisserie du moment, suggestion du chef, offre spéciale… Mis en avant tout en haut du menu.</p>
+        <label class="dispo"><input type="checkbox" id="sp-on"> Afficher cette mise en avant sur le menu</label>
+        <label>Titre de l'encadré <small class="hint">Choisissez un titre ci-dessous ou écrivez le vôtre</small></label>
+        <div id="sp-presets" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+        <input type="text" id="sp-note" placeholder="Ex : Glace du moment">
+        <label>🇬🇧 Titre en anglais <small class="hint">Rempli automatiquement avec les titres proposés</small></label><input type="text" id="sp-note-en">
+        <label>Nom et description <small class="hint">Ex : Filet de dorade, riz parfumé · ou : Coupe mangue-passion, chantilly</small></label><input type="text" id="sp-text">
+        <label>🇬🇧 Nom et description en anglais <small class="hint">Facultatif</small></label><input type="text" id="sp-text-en">
+        <label>Prix (€) <small class="hint">Facultatif</small></label><input type="text" id="sp-price" style="max-width:120px">
       </div>
     </section>
 
     <section class="pane" id="p-infos">
       <div class="card">
-        <h3>Infos & horaires</h3><p class="sub">Affichés en bas du menu.</p>
-        <label>Titre du menu <small class="hint">Le grand titre affiché en haut de votre menu</small></label><input type="text" id="title">
-        <label>🇬🇧 Titre en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><input type="text" id="title-en">
+        <h3>Votre établissement</h3><p class="sub">Les informations affichées en haut et en bas de votre menu.</p>
         <label>Nom du restaurant <small class="hint">Affiché en haut du menu</small></label><input type="text" id="in-name">
         <label>Slogan <small class="hint">Une phrase courte sous le nom</small></label><input type="text" id="in-tag">
         <label>🇬🇧 Slogan en anglais <small class="hint">Facultatif</small></label><input type="text" id="in-tag-en">
-        <label>Photo de fond du menu <small class="hint">Collez le lien (adresse web) d'une image</small></label><input type="text" id="in-cover">
-        <label>Horaires d'ouverture <small class="hint">Ex : Mar-Dim 12h-14h30 / 19h-22h30</small></label><input type="text" id="in-hours">
-        <label>🇬🇧 Horaires en anglais <small class="hint">Facultatif</small></label><input type="text" id="in-hours-en">
+        <label>Titre du menu <small class="hint">Le titre affiché dans la pastille, sous le nom (ex : Menu de la semaine)</small></label><input type="text" id="title">
+        <label>🇬🇧 Titre en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><input type="text" id="title-en">
+        <label>Photo de fond du menu <small class="hint">Importez une photo depuis votre ordinateur ou votre téléphone (elle est redimensionnée automatiquement)</small></label>
+        <div id="cover-box" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <div id="cover-prev" style="width:150px;height:84px;border-radius:10px;background:#eee center/cover no-repeat;border:1px solid #d9dce1"></div>
+          <div><input type="file" id="cover-file" accept="image/*" hidden>
+            <button type="button" class="btn s" onclick="$('cover-file').click()">📷 Importer une photo</button>
+            <button type="button" class="btn d" id="cover-del" onclick="coverRemove()">Retirer</button>
+            <div class="hint" id="cover-msg"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🕒 Horaires d'ouverture</h3><p class="sub">Cliquez sur un jour pour l'ouvrir ou le fermer, puis ajoutez vos créneaux (midi, soir…). Le menu affiche « Ouvert maintenant » automatiquement.</p>
+        <div id="hours-ed"></div>
+        <label>Remarque sur les horaires <small class="hint">Facultatif. Ex : Fermé les jours fériés · Dernier service 21h30</small></label><input type="text" id="in-hours">
+        <label>🇬🇧 Remarque en anglais <small class="hint">Facultatif</small></label><input type="text" id="in-hours-en">
+      </div>
+      <div class="card">
+        <h3>📞 Contact et accès</h3><p class="sub">Des boutons « Appeler » et « Itinéraire » s'affichent en bas du menu.</p>
         <label>Téléphone <small class="hint">Pour réserver ou appeler le restaurant</small></label><input type="text" id="in-phone">
-        <label>Code WiFi pour les clients <small class="hint">Ex : Réseau Resto / mot de passe 1234</small></label><input type="text" id="in-wifi">
+        <label>Adresse <small class="hint">Ex : 12 rue de la Gare, 97400 Saint-Denis</small></label><input type="text" id="in-address">
+        <label>Instagram <small class="hint">Facultatif. Votre @identifiant ou le lien de la page</small></label><input type="text" id="in-insta">
+        <label>Facebook <small class="hint">Facultatif. Le nom de la page ou son lien</small></label><input type="text" id="in-fb">
+      </div>
+      <div class="card">
+        <h3>📶 WiFi pour les clients</h3><p class="sub">Un bouton « Copier » permet au client de récupérer le mot de passe.</p>
+        <label>Nom du réseau</label><input type="text" id="in-wifi-ssid">
+        <label>Mot de passe</label><input type="text" id="in-wifi-pass">
+      </div>
+      <div class="card">
+        <h3>⭐ Avis Google</h3>
         <label>Lien pour laisser un avis Google <small class="hint">Les clients seront invités à vous noter</small></label><input type="text" id="in-review">
       </div>
     </section>
@@ -197,7 +227,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="stk"><div class="phone"><iframe id="pv" src="index.html?v=18" title="Aperçu client"></iframe></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p><div class="themes"><span>🎨 Design du menu</span><div class="tb"><button data-t="standard" onclick="setTheme('standard')"><i style="background:linear-gradient(135deg,#f7971e,#ffd200)"></i>Standard</button><button data-t="luxe" onclick="setTheme('luxe')"><i style="background:linear-gradient(135deg,#121212,#d4af5a)"></i>Luxe</button><button data-t="classique" onclick="setTheme('classique')"><i style="background:linear-gradient(135deg,#8c2f26,#f6efe2)"></i>Classique</button></div></div></div></aside>
+  <aside><div class="stk"><div class="phone"><div class="pvbox"><iframe id="pv" src="index.html?v=19" title="Aperçu client"></iframe></div></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour en direct</span></p><div class="themes"><span>🎨 Design du menu</span><div class="tb"><button data-t="standard" onclick="setTheme('standard')"><i style="background:linear-gradient(135deg,#f7971e,#ffd200)"></i>Standard</button><button data-t="luxe" onclick="setTheme('luxe')"><i style="background:linear-gradient(135deg,#121212,#d4af5a)"></i>Luxe</button><button data-t="classique" onclick="setTheme('classique')"><i style="background:linear-gradient(135deg,#8c2f26,#f6efe2)"></i>Classique</button></div></div></div></aside>
 </div>
 <div class="mbg" id="jo" hidden onclick="if(event.target===this)closeJo()">
   <div class="mbox">
@@ -212,14 +242,15 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 </div>
 <div class="toast" id="toast">✓ Menu publié</div>
 
-<script src="data.js?v=18"></script>
+<script src="data.js?v=19"></script>
+<script src="../js/resto-common.js?v=2"></script>
 <script>
 var D=demoLoad(),$=function(i){return document.getElementById(i)};
 document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){document.querySelectorAll('.side a,.pane').forEach(function(e){e.classList.remove('on')});a.classList.add('on');$('p-'+a.dataset.p).classList.add('on');updPub();if(a.dataset.p==='orders')ordRender();}});
 function fill(){
   $('who').textContent=D.name;$('title').value=D.title;
-  $('sp-on').checked=!!D.special.on;$('sp-note').value=D.special.note;$('sp-text').value=D.special.text;$('sp-price').value=D.special.price;
-  $('in-name').value=D.name;$('in-tag').value=D.tagline;$('in-cover').value=D.cover||'';$('in-hours').value=D.hours;$('in-phone').value=D.phone;$('in-wifi').value=D.wifi;$('in-review').value=D.reviewUrl;
+  $('sp-on').checked=!!D.special.on;$('sp-note').value=D.special.note;$('sp-note-en').value=D.special.note_en||'';$('sp-text').value=D.special.text;$('sp-price').value=D.special.price;
+  $('in-name').value=D.name;$('in-tag').value=D.tagline;$('in-hours').value=D.hours;$('in-phone').value=D.phone;$('in-address').value=D.address||'';$('in-insta').value=D.instagram||'';$('in-fb').value=D.facebook||'';$('in-wifi-ssid').value=D.wifi_ssid||'';$('in-wifi-pass').value=D.wifi_pass||'';$('in-review').value=D.reviewUrl;coverShow();
   $('title-en').value=D.title_en||'';$('sp-text-en').value=D.special.text_en||'';$('in-hours-en').value=D.hours_en||'';$('in-tag-en').value=D.tagline_en||'';
   D.promo=D.promo||{on:false,cat:'',pct:20,label:''};
   $('pr-on').checked=!!D.promo.on;$('pr-pct').value=D.promo.pct;$('pr-label').value=D.promo.label;$('pr-label-en').value=D.promo.label_en||'';
@@ -278,13 +309,29 @@ function delItem(c,i){D.categories[c].items.splice(i,1);cats();}
 function stats(){var s=D.stats,m=Math.max.apply(null,s.scans);$('k1').textContent=s.scans.reduce(function(a,b){return a+b},0);$('chart').innerHTML=s.scans.map(function(v,i){return '<div><i style="height:'+Math.round(v/m*120)+'px"></i>'+s.days[i]+'<br><b>'+v+'</b></div>'}).join('');}
 function demoUrl(){return new URL('index.html',location.href).href}
 function qr(){var u=demoUrl(),src='https://api.qrserver.com/v1/create-qr-code/?size=400x400&data='+encodeURIComponent(u);$('qrimg').src=src;$('qrurl').textContent=u;$('qrdl').href=src;}
+function presets(){
+  $('sp-presets').innerHTML=RC.SPECIAL_PRESETS.map(function(x,i){return '<button type="button" class="btn s" style="padding:5px 11px;font-size:.78rem" data-i="'+i+'">'+esc(x.fr)+'</button>'}).join('');
+  $('sp-presets').onclick=function(e){var b=e.target.closest('button');if(!b)return;var x=RC.SPECIAL_PRESETS[+b.dataset.i];$('sp-note').value=x.fr;$('sp-note-en').value=x.en};
+}
+// Photo de fond importée depuis l'appareil (démo : redimensionnée et gardée dans le navigateur ; en vrai : stockée en ligne)
+function coverShow(){
+  var has=!!D.cover;$('cover-prev').style.backgroundImage=has?'url("'+D.cover.replace(/"/g,'')+'")':'none';$('cover-del').hidden=!has;
+  $('cover-msg').textContent=has?'':'Aucune photo : une photo par défaut est affichée. Format paysage conseillé.';
+}
+$('cover-file').onchange=async function(){
+  var f=this.files[0];this.value='';if(!f)return;
+  var m=$('cover-msg');m.style.color='#777';m.textContent='Traitement de la photo…';
+  try{D.cover=await RC.blobToDataUrl(await RC.resizeImage(f,1000,.7));coverShow();m.style.color='#1e7a45';m.textContent='✓ Photo importée : cliquez sur « Publier » pour l\'afficher.'}
+  catch(e){m.style.color='#c0392b';m.textContent='Impossible : '+(e.message||e)}
+};
+function coverRemove(){D.cover='';coverShow();$('cover-msg').textContent='Photo retirée : cliquez sur « Publier ».'}
 function last(){$('last').textContent=D.updated?'Dernière publication : '+new Date(D.updated).toLocaleString('fr-FR'):'Menu de démonstration';}
 function publish(){
   D.title=$('title').value;
-  D.special={on:$('sp-on').checked,note:$('sp-note').value,note_en:D.special.note_en,text:$('sp-text').value,text_en:$('sp-text-en').value,price:$('sp-price').value};
+  D.special={on:$('sp-on').checked,note:$('sp-note').value.trim(),note_en:$('sp-note-en').value.trim(),text:$('sp-text').value,text_en:$('sp-text-en').value,price:$('sp-price').value};
   D.title_en=$('title-en').value;D.tagline_en=$('in-tag-en').value;D.hours_en=$('in-hours-en').value;
 D.promo={on:$('pr-on').checked,cat:$('pr-cat').value,pct:pnum($('pr-pct').value),label:$('pr-label').value,label_en:$('pr-label-en').value};
-  D.name=$('in-name').value;D.tagline=$('in-tag').value;D.cover=$('in-cover').value;D.hours=$('in-hours').value;D.phone=$('in-phone').value;D.wifi=$('in-wifi').value;D.reviewUrl=$('in-review').value;
+  D.name=$('in-name').value;D.tagline=$('in-tag').value;D.hours=$('in-hours').value;D.phone=$('in-phone').value;D.address=$('in-address').value.trim();D.instagram=$('in-insta').value.trim();D.facebook=$('in-fb').value.trim();D.wifi_ssid=$('in-wifi-ssid').value.trim();D.wifi_pass=$('in-wifi-pass').value.trim();D.wifi='';D.reviewUrl=$('in-review').value;
   D.categories.forEach(function(c){c.items=c.items.filter(function(i){return (i.nom||'').trim()})});
   D.updated=new Date().toISOString();demoSave(D);
   $('who').textContent=D.name;pvReload();cats();last();
@@ -304,6 +351,7 @@ function supSend(){
   }).catch(function(){m.style.color='#c0392b';m.textContent='Envoi impossible pour le moment. Appelez-nous ou écrivez à contact@qrguide.fr.'});
 }
 try{if(!sessionStorage.getItem('qgModeInit')){sessionStorage.setItem('qgModeInit','1');if(D.mode!=='solo'){var st0=demoLoad();st0.mode='solo';demoSave(st0);D.mode='solo';}}}catch(e){}
+RC.injectCss(RC.HED_CSS);D.hoursWeek=RC.normWeek(D.hoursWeek);RC.hoursEditor($('hours-ed'),D);presets();
 fill();applyMode();markTheme();
 
 // ===== Commandes en direct =====

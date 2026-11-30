@@ -21,7 +21,7 @@ const RC = (() => {
         const r = raw || {};
         const sp = r.special;
         const special = (sp && typeof sp === 'object')
-            ? { on: !!sp.on, note: str(sp.note) || 'Plat du jour', note_en: str(sp.note_en), text: str(sp.text), text_en: str(sp.text_en), price: str(sp.price) }
+            ? { on: !!sp.on, note: sp.note == null ? 'Plat du jour' : str(sp.note), note_en: str(sp.note_en), text: str(sp.text), text_en: str(sp.text_en), price: str(sp.price) }
             : { on: !!str(sp).trim(), note: 'Plat du jour', note_en: '', text: str(sp), text_en: '', price: '' };
         const pr = r.promo && typeof r.promo === 'object' ? r.promo : {};
         let updated = null;
@@ -31,7 +31,9 @@ const RC = (() => {
             name: str(r.name), tagline: str(r.tagline), tagline_en: str(r.tagline_en),
             title: str(r.title), title_en: str(r.title_en),
             special,
-            hours: str(r.hours), hours_en: str(r.hours_en), phone: str(r.phone), wifi: str(r.wifi),
+            hours: str(r.hours), hours_en: str(r.hours_en), hoursWeek: normWeek(r.hoursWeek),
+            phone: str(r.phone), wifi: str(r.wifi), wifi_ssid: str(r.wifi_ssid), wifi_pass: str(r.wifi_pass),
+            address: str(r.address), instagram: str(r.instagram), facebook: str(r.facebook),
             cover: str(r.cover), reviewUrl: str(r.reviewUrl),
             theme: THEMES.includes(r.theme) ? r.theme : 'standard',
             promo: { on: !!pr.on, cat: str(pr.cat), pct: pnum(pr.pct) || 20, label: str(pr.label), label_en: str(pr.label_en) },
@@ -58,7 +60,8 @@ const RC = (() => {
         const o = JSON.parse(JSON.stringify({
             ownerUid: uid,
             name: d.name, tagline: d.tagline, tagline_en: d.tagline_en, title: d.title, title_en: d.title_en,
-            special: d.special, hours: d.hours, hours_en: d.hours_en, phone: d.phone, wifi: d.wifi,
+            special: d.special, hours: d.hours, hours_en: d.hours_en, hoursWeek: d.hoursWeek, phone: d.phone, wifi: d.wifi,
+            wifi_ssid: d.wifi_ssid, wifi_pass: d.wifi_pass, address: d.address, instagram: d.instagram, facebook: d.facebook,
             cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn,
             categories: d.categories.map(c => ({
                 name: c.name, en: c.en, hide: c.hide,
@@ -71,8 +74,180 @@ const RC = (() => {
         return o;
     }
 
+
+    // ===================== Horaires jour par jour (plusieurs créneaux : midi, soir…) =====================
+    // hoursWeek : 7 jours (lundi → dimanche) { o: ouvert, s: [["12:00","14:30"], ["19:00","22:30"]] }
+    const DAYS_FR = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    const DAYS_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const SHORT_FR = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const emptyWeek = () => Array.from({ length: 7 }, () => ({ o: false, s: [] }));
+    function normWeek(w) {
+        const out = emptyWeek();
+        if (!Array.isArray(w)) return out;
+        for (let i = 0; i < 7; i++) {
+            const d = w[i] || {};
+            out[i].s = (Array.isArray(d.s) ? d.s : []).filter(x => Array.isArray(x) && TIME_RE.test(x[0]) && TIME_RE.test(x[1])).map(x => [x[0], x[1]]);
+            out[i].o = !!d.o && out[i].s.length > 0;
+        }
+        return out;
+    }
+    const hasHours = w => Array.isArray(w) && w.some(d => d.o && d.s.length);
+    const mins = t => parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3), 10);
+    function fmtT(t, lang) {
+        const h = parseInt(t.slice(0, 2), 10), m = t.slice(3);
+        if (lang === 'en') return ((h % 12) || 12) + (m === '00' ? '' : ':' + m) + (h < 12 ? 'am' : 'pm');
+        return h + 'h' + (m === '00' ? '' : m);
+    }
+    const slotsText = (d, lang) => d.o && d.s.length ? d.s.map(x => fmtT(x[0], lang) + ' – ' + fmtT(x[1], lang)).join('  ·  ') : (lang === 'en' ? 'Closed' : 'Fermé');
+    // Ouvert maintenant ? Sinon : prochaine ouverture
+    function openStatus(w, lang, now) {
+        if (!hasHours(w)) return null;
+        now = now || new Date();
+        const di = (now.getDay() + 6) % 7, cur = now.getHours() * 60 + now.getMinutes(), en = lang === 'en';
+        const today = w[di];
+        if (today.o) for (const [a, b] of today.s) {
+            const s = mins(a), e = mins(b);
+            if (e > s ? (cur >= s && cur < e) : cur >= s) return { open: true, text: (en ? 'Open · until ' : 'Ouvert · jusqu\'à ') + fmtT(b, lang) };
+        }
+        if (today.o) for (const [a] of today.s) if (mins(a) > cur) return { open: false, text: (en ? 'Closed · opens at ' : 'Fermé · ouvre à ') + fmtT(a, lang) };
+        for (let k = 1; k <= 7; k++) {
+            const d = w[(di + k) % 7];
+            if (d.o && d.s.length) return { open: false, text: (en ? 'Closed · opens ' : 'Fermé · ouvre ') + (k === 1 ? (en ? 'tomorrow' : 'demain') : (en ? DAYS_EN : DAYS_FR)[(di + k) % 7].toLowerCase()) + (en ? ' at ' : ' à ') + fmtT(d.s[0][0], lang) };
+        }
+        return { open: false, text: en ? 'Closed' : 'Fermé' };
+    }
+
+    // ===================== Bas de page du menu : horaires, contact, WiFi =====================
+    const socialUrl = (v, base) => { v = String(v || '').trim(); if (!v) return ''; if (/^https?:\/\//i.test(v)) return v; return base + v.replace(/^@/, '').replace(/^\/+/, ''); };
+    const copyText = (btn, text) => {
+        const done = () => { const o = btn.dataset.o || btn.textContent; btn.dataset.o = o; btn.textContent = '✓ ' + (document.documentElement.lang === 'en' ? 'Copied' : 'Copié'); setTimeout(() => { btn.textContent = o; }, 1800); };
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => { prompt('', text); });
+    };
+    function infoHtml(d, lang) {
+        const en = lang === 'en', days = en ? DAYS_EN : DAYS_FR, parts = [];
+        const st = openStatus(d.hoursWeek, lang);
+        const note = en && d.hours_en ? d.hours_en : d.hours;
+        if (hasHours(d.hoursWeek)) {
+            const ti = (new Date().getDay() + 6) % 7;
+            parts.push('<div class="rcard"><h3>🕒 ' + (en ? 'Opening hours' : 'Horaires') + (st ? ' <span class="ropen' + (st.open ? '' : ' off') + '"><i></i>' + esc(st.text) + '</span>' : '') + '</h3>' +
+                d.hoursWeek.map((x, i) => '<div class="hrow' + (i === ti ? ' today' : '') + (x.o ? '' : ' closed') + '"><span>' + days[i] + '</span><span>' + esc(slotsText(x, lang)) + '</span></div>').join('') +
+                (note ? '<p class="hnote">' + esc(note) + '</p>' : '') + '</div>');
+        } else if (note) parts.push('<div class="rcard"><h3>🕒 ' + (en ? 'Opening hours' : 'Horaires') + '</h3><p class="hnote" style="margin:0">' + esc(note) + '</p></div>');
+        const acts = [];
+        if (d.phone) acts.push('<a class="ract" href="tel:' + esc(d.phone.replace(/[^\d+]/g, '')) + '">📞 ' + (en ? 'Call' : 'Appeler') + '</a>');
+        if (d.address) acts.push('<a class="ract alt" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.address) + '">📍 ' + (en ? 'Directions' : 'Itinéraire') + '</a>');
+        const ig = socialUrl(d.instagram, 'https://instagram.com/'), fb = socialUrl(d.facebook, 'https://facebook.com/');
+        if (ig) acts.push('<a class="ract alt" target="_blank" rel="noopener" href="' + esc(ig) + '">📷 Instagram</a>');
+        if (fb) acts.push('<a class="ract alt" target="_blank" rel="noopener" href="' + esc(fb) + '">👍 Facebook</a>');
+        if (acts.length || d.address) {
+            parts.push('<div class="rcard">' + (d.address ? '<h3>📍 ' + (en ? 'Find us' : 'Nous trouver') + '</h3><p class="hnote" style="margin:0 0 12px;font-size:.92rem;color:var(--ink)">' + esc(d.address) + '</p>' : '<h3>📞 Contact</h3>') +
+                '<div class="racts">' + acts.join('') + '</div>' + (d.phone ? '<p class="hnote" style="margin:10px 0 0;text-align:center">' + esc(d.phone) + '</p>' : '') + '</div>');
+        }
+        if (d.wifi_ssid || d.wifi_pass) {
+            parts.push('<div class="rcard wifi"><div><h3 style="margin:0 0 6px">📶 WiFi</h3>' + (d.wifi_ssid ? '<small>' + (en ? 'Network' : 'Réseau') + '</small><b>' + esc(d.wifi_ssid) + '</b>' : '') +
+                (d.wifi_pass ? '<small style="margin-top:6px">' + (en ? 'Password' : 'Mot de passe') + '</small><b>' + esc(d.wifi_pass) + '</b>' : '') + '</div>' +
+                (d.wifi_pass ? '<button class="rcopy" type="button" onclick="RC.copy(this,' + esc(JSON.stringify(d.wifi_pass)).replace(/'/g, '&#39;') + ')">' + (en ? 'Copy' : 'Copier') + '</button>' : '') + '</div>');
+        } else if (d.wifi) parts.push('<div class="rcard"><h3>📶 WiFi</h3><p class="hnote" style="margin:0;color:var(--ink)">' + esc(d.wifi) + '</p></div>');
+        return parts.length ? '<div class="rinfo">' + parts.join('') + '</div>' : '';
+    }
+    const INFO_CSS = `
+.rinfo{margin-top:30px;display:grid;gap:12px}
+.rcard{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.rcard h3{margin:0 0 10px;font-family:var(--ff);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--h2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ropen{display:inline-flex;align-items:center;gap:6px;font-family:Inter,sans-serif;font-weight:700;font-size:.74rem;text-transform:none;letter-spacing:0;border-radius:999px;padding:4px 10px;background:#e3f6ea;color:#17683a}
+.ropen.off{background:#fbe6e3;color:#a8352a}
+.ropen i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.hrow{display:flex;justify-content:space-between;gap:14px;padding:8px 10px;margin:0 -10px;border-radius:8px;font-size:.9rem;color:var(--ink)}
+.hrow span:last-child{text-align:right}
+.hrow.closed{color:var(--muted)}
+.hrow.today{background:var(--warm);font-weight:700}
+.hnote{margin:10px 0 0;font-size:.82rem;color:var(--muted);line-height:1.5}
+.racts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.racts>*:last-child:nth-child(odd){grid-column:1/-1}
+.ract{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 10px;border-radius:12px;background:var(--on-bg);color:var(--on-fg)!important;text-decoration:none;font-weight:700;font-size:.9rem;border:1px solid var(--on-bg)}
+.ract.alt{background:var(--paper);color:var(--ink)!important;border-color:var(--line)}
+.rcard.wifi{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wifi small{display:block;color:var(--muted);font-size:.74rem}
+.wifi b{font-size:1rem;color:var(--ink);word-break:break-all}
+.rcopy{flex:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:700;font-size:.82rem;cursor:pointer;font-family:inherit}
+`;
+
+    // ===================== Éditeur d'horaires (pastilles par jour, créneaux midi / soir) =====================
+    const HED_CSS = `
+.hed .hrw{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #eceef1}
+.hed .hrw:last-of-type{border:0}
+.hed .pas{flex:none;width:64px;border:2px solid #d9dce1;background:#f4f5f7;color:#777;border-radius:999px;padding:7px 0;font-weight:800;font-size:.82rem;cursor:pointer;font-family:inherit}
+.hed .pas.on{background:#2ecc71;border-color:#2ecc71;color:#fff}
+.hed .slots{display:flex;gap:6px 14px;flex-wrap:wrap;margin-bottom:6px}
+.hed .sl{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.hed .sl input[type=time]{border:1px solid #d9dce1;border-radius:8px;padding:7px 8px;font-family:inherit;font-size:.9rem;width:auto}
+.hed .sl button,.hed .qa button,.hed .tools button{border:1px solid #d9dce1;background:#fff;border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:600;cursor:pointer;font-family:inherit;color:#333}
+.hed .sl .x{background:#fdecea;border-color:#f5c6cb;color:#c0392b;padding:5px 9px}
+.hed .qa{display:flex;gap:6px;flex-wrap:wrap}
+.hed .closedtxt{color:#999;font-size:.85rem;padding-top:8px}
+.hed .tools{margin-top:10px}
+`;
+    function hoursEditor(el, d) {
+        d.hoursWeek = normWeek(d.hoursWeek);
+        const w = () => d.hoursWeek;
+        const draw = () => {
+            el.classList.add('hed');
+            el.innerHTML = w().map((x, i) => '<div class="hrw"><button type="button" class="pas' + (x.o ? ' on' : '') + '" data-t="' + i + '" title="' + DAYS_FR[i] + '">' + SHORT_FR[i] + '</button><div style="flex:1;min-width:0">' +
+                (x.o ? '<div class="slots">' + x.s.map((s, k) => '<div class="sl"><input type="time" value="' + s[0] + '" data-i="' + i + '" data-k="' + k + '" data-e="0"> – <input type="time" value="' + s[1] + '" data-i="' + i + '" data-k="' + k + '" data-e="1"><button type="button" class="x" data-rm="' + i + ':' + k + '" title="Supprimer ce créneau">✕</button></div>').join('') + '</div>' +
+                    '<div class="qa"><button type="button" data-add="' + i + ':12:00:14:30">☀️ + Midi</button><button type="button" data-add="' + i + ':19:00:22:30">🌙 + Soir</button><button type="button" data-add="' + i + ':09:00:12:00">+ Autre créneau</button><button type="button" data-cp="' + i + '">⧉ Copier sur tous les jours</button></div>'
+                    : '<div class="closedtxt">Fermé — cliquez sur la pastille pour ouvrir ce jour</div>') + '</div></div>').join('') +
+                '<div class="tools"><button type="button" data-all="1">☀️🌙 Midi + soir tous les jours</button> <button type="button" data-all="0">Tout fermer</button></div>';
+        };
+        const sort = i => w()[i].s.sort((a, b) => a[0].localeCompare(b[0]));
+        el.addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            if (b.dataset.t != null) { const x = w()[+b.dataset.t]; x.o = !x.o; if (x.o && !x.s.length) x.s = [['12:00', '14:30'], ['19:00', '22:30']]; draw(); }
+            else if (b.dataset.add) { const [i, a1, a2, b1, b2] = b.dataset.add.split(':'); const x = w()[+i]; x.s.push([a1 + ':' + a2, b1 + ':' + b2]); sort(+i); draw(); }
+            else if (b.dataset.rm) { const [i, k] = b.dataset.rm.split(':'); const x = w()[+i]; x.s.splice(+k, 1); if (!x.s.length) x.o = false; draw(); }
+            else if (b.dataset.cp) { const src = w()[+b.dataset.cp]; w().forEach((x, i) => { x.o = true; x.s = src.s.map(s => s.slice()); }); draw(); }
+            else if (b.dataset.all) { if (b.dataset.all === '1') w().forEach(x => { x.o = true; x.s = [['12:00', '14:30'], ['19:00', '22:30']]; }); else w().forEach(x => { x.o = false; x.s = []; }); draw(); }
+        });
+        el.addEventListener('change', e => {
+            const t = e.target; if (t.dataset.i == null) return;
+            if (!TIME_RE.test(t.value)) return;
+            w()[+t.dataset.i].s[+t.dataset.k][+t.dataset.e] = t.value;
+        });
+        draw();
+    }
+
+    // ===================== Images : redimensionnement avant envoi (photo de fond) =====================
+    function resizeImage(file, maxW, quality) {
+        return new Promise((resolve, reject) => {
+            if (!file || !/^image\//.test(file.type)) { reject(new Error('Choisissez une image (JPG ou PNG).')); return; }
+            const img = new Image(), url = URL.createObjectURL(file);
+            img.onload = () => {
+                const k = Math.min(1, (maxW || 1600) / img.width), c = document.createElement('canvas');
+                c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                URL.revokeObjectURL(url);
+                c.toBlob(b => b ? resolve(b) : reject(new Error('Image illisible.')), 'image/jpeg', quality || 0.82);
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image illisible.')); };
+            img.src = url;
+        });
+    }
+    const blobToDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+
+    // ===================== Mise en avant (plat du jour, glace du moment, pâtisserie…) =====================
+    const SPECIAL_PRESETS = [
+        { fr: 'Plat du jour', en: 'Dish of the day' }, { fr: 'Suggestion du chef', en: "Chef's suggestion" }, { fr: 'Formule du midi', en: 'Lunch deal' },
+        { fr: 'Glace du moment', en: 'Ice cream of the moment' }, { fr: 'Parfum du jour', en: 'Flavour of the day' }, { fr: 'Pâtisserie du jour', en: 'Pastry of the day' },
+        { fr: 'Dessert du jour', en: 'Dessert of the day' }, { fr: 'Coup de cœur', en: 'Our favourite' }, { fr: 'Nouveauté', en: 'New' }, { fr: 'Offre du moment', en: 'Special offer' }
+    ];
+
+    // Injecte les styles du bas de page (menu public) et de l'éditeur d'horaires (tableaux de bord)
+    function injectCss(css) { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); }
+
     const menuUrl = uid => 'https://qrguide.fr/menu.html?id=' + encodeURIComponent(uid);
     const qrImg = (url, size) => 'https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 300) + 'x' + (size || 300) + '&data=' + encodeURIComponent(url);
 
-    return { esc, pnum, fmt, allEn, normalize, caisseOn, serialize, menuUrl, qrImg, THEMES, JORDERS_RE };
+    return { esc, pnum, fmt, allEn, normalize, caisseOn, serialize, menuUrl, qrImg, THEMES, JORDERS_RE,
+        DAYS_FR, DAYS_EN, SHORT_FR, normWeek, emptyWeek, hasHours, openStatus, infoHtml, INFO_CSS, HED_CSS, hoursEditor, copy: copyText,
+        resizeImage, blobToDataUrl, SPECIAL_PRESETS, injectCss };
 })();
