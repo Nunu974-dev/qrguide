@@ -14,16 +14,59 @@ function accRandomPassword() {
     return 'Qg!' + Array.from(a).map(n => n.toString(36)).join('') + 'Zx9';
 }
 
+// Recherche d'établissement dans la base officielle (API publique recherche-entreprises.api.gouv.fr), par nom ou SIRET/SIREN
+let accCoTimer = null, accCoList = [];
+function accCompanySearch() {
+    clearTimeout(accCoTimer);
+    const q = document.getElementById('nc-search').value.trim(), box = document.getElementById('nc-results');
+    if (q.length < 3) { box.style.display = 'none'; return; }
+    accCoTimer = setTimeout(async () => {
+        box.style.display = 'block'; box.innerHTML = '<div style="padding:12px;color:#888;">Recherche…</div>';
+        try {
+            const r = await fetch('https://recherche-entreprises.api.gouv.fr/search?per_page=8&q=' + encodeURIComponent(q.replace(/\s/g, '').match(/^\d{9,14}$/) ? q.replace(/\s/g, '') : q));
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const d = await r.json();
+            accCoList = [];
+            (d.results || []).forEach(c => {
+                const ets = (c.matching_etablissements && c.matching_etablissements.length ? c.matching_etablissements : [c.siege]).filter(Boolean).slice(0, 3);
+                ets.forEach(e => accCoList.push({
+                    name: (e.nom_commercial || (e.liste_enseignes || [])[0] || c.nom_complet || '').toString(),
+                    legal: c.nom_complet || '', siret: e.siret || '', address: e.adresse || [e.code_postal, e.libelle_commune].filter(Boolean).join(' '),
+                    open: e.etat_administratif !== 'F'
+                }));
+            });
+            box.innerHTML = accCoList.length ? accCoList.map((c, i) => `<div onclick="accCompanyPick(${i})" style="padding:10px 12px;border-bottom:1px solid #eee;cursor:pointer;">
+                <b>${accEsc(c.name)}</b>${c.open ? '' : ' <span style="color:#c0392b;font-size:.8rem;">(fermé)</span>'}<br>
+                <small style="color:#666;">SIRET ${accEsc(c.siret)} · ${accEsc(c.address)}${c.legal && c.legal !== c.name ? '<br>' + accEsc(c.legal) : ''}</small></div>`).join('')
+                : '<div style="padding:12px;color:#888;">Aucun résultat. Saisissez les informations à la main ci-dessous.</div>';
+        } catch (e) {
+            box.innerHTML = '<div style="padding:12px;color:#c0392b;">Recherche indisponible : saisissez les informations à la main.</div>';
+        }
+    }, 350);
+}
+function accCompanyPick(i) {
+    const c = accCoList[i]; if (!c) return;
+    document.getElementById('nc-company').value = c.name;
+    document.getElementById('nc-siret').value = c.siret;
+    document.getElementById('nc-address').value = c.address;
+    document.getElementById('nc-search').value = '';
+    document.getElementById('nc-results').style.display = 'none';
+}
+
 // Ouvre un compte client : l'administrateur reste connecté, le client reçoit un e-mail pour choisir son mot de passe
 async function accCreate() {
     const msg = document.getElementById('nc-msg'), btn = document.getElementById('nc-btn');
     const first = document.getElementById('nc-first').value.trim(), last = document.getElementById('nc-last').value.trim();
     const email = document.getElementById('nc-email').value.trim().toLowerCase(), phone = document.getElementById('nc-phone').value.trim();
     const plan = document.getElementById('nc-plan').value;
+    const company = document.getElementById('nc-company').value.trim(), address = document.getElementById('nc-address').value.trim();
+    const siret = document.getElementById('nc-siret').value.replace(/\s/g, '');
     const services = {}; Object.keys(SERVICES).forEach(k => { services[k] = false; });
     document.querySelectorAll('.nc-svc').forEach(c => { services[c.value] = c.checked; });
     const fail = t => { msg.style.color = '#c0392b'; msg.textContent = t; btn.disabled = false; };
     if (!first || !last || !/^\S+@\S+\.\S+$/.test(email)) return fail('Indiquez le prénom, le nom et un e-mail valide.');
+    if (!company) return fail('Indiquez le nom de l\'établissement (recherche par nom ou SIRET).');
+    if (siret && !/^\d{14}$/.test(siret)) return fail('Le SIRET doit comporter 14 chiffres.');
     btn.disabled = true; msg.style.color = '#777'; msg.textContent = 'Création du compte…';
     const sec = firebase.initializeApp(firebaseConfig, 'sec-' + Date.now());
     try {
@@ -31,7 +74,7 @@ async function accCreate() {
         const cred = await secAuth.createUserWithEmailAndPassword(email, accRandomPassword());
         const uid = cred.user.uid;
         await sec.firestore().collection('users').doc(uid).set({
-            email, firstname: first, lastname: last, displayName: first + ' ' + last, phone,
+            email, firstname: first, lastname: last, displayName: first + ' ' + last, phone, company, siret, address,
             role: 'client', plan, status: 'active', createdBy: auth.currentUser.uid,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
@@ -40,7 +83,7 @@ async function accCreate() {
         await secAuth.signOut();
         msg.style.color = '#2ecc71';
         msg.textContent = '✓ Compte créé. Un e-mail d\'invitation a été envoyé à ' + email + '.';
-        ['nc-first', 'nc-last', 'nc-email', 'nc-phone'].forEach(i => { document.getElementById(i).value = ''; });
+        ['nc-search', 'nc-company', 'nc-siret', 'nc-address', 'nc-first', 'nc-last', 'nc-email', 'nc-phone'].forEach(i => { document.getElementById(i).value = ''; });
         accFormServices();
         await accLoad();
     } catch (e) {
@@ -80,7 +123,7 @@ function accRender() {
     const q = (document.getElementById('adm-search').value || '').toLowerCase().trim();
     const f = document.getElementById('adm-filter').value;
     const rows = accUsers.filter(u => {
-        if (q && !(String(u.displayName || '') + ' ' + String(u.email || '')).toLowerCase().includes(q)) return false;
+        if (q && !(String(u.displayName || '') + ' ' + String(u.email || '') + ' ' + String(u.company || '') + ' ' + String(u.siret || '')).toLowerCase().includes(q)) return false;
         if (f === 'suspendu') return u.status === 'suspendu';
         if (f && f !== 'all') return grantedServices(u, u._hasResto)[f];
         return true;
@@ -91,12 +134,13 @@ function accRender() {
         const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate().toLocaleDateString('fr-FR') : '';
         const stripe = u.stripeSubscriptionId ? '<span class="adm-tag ok">Stripe lié</span>' : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Stripe non lié</span>');
         return `<div class="adm-row${u.status === 'suspendu' ? ' off' : ''}">
-            <div><b>${accEsc(u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${created ? '<br>Créé le ' + created : ''}</small></div>
+            <div><b>${accEsc(u.company || u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${u.company ? accEsc(u.displayName || '') + '<br>' : ''}${u.siret ? 'SIRET ' + accEsc(u.siret) + '<br>' : ''}${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${created ? '<br>Créé le ' + created : ''}</small></div>
             <div class="adm-svc">${Object.keys(SERVICES).map(k => `<label><input type="checkbox" ${sv[k] ? 'checked' : ''} ${isAdm ? 'disabled' : ''} onchange="accToggle('${u.id}','${k}',this)"> ${SERVICES[k].icon} ${SERVICES[k].label}</label>`).join('')}</div>
             <div class="adm-sub">${isAdm ? '<span class="adm-tag ok">Administrateur</span>' : `
                 <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
                 <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select>
                 ${sv.logements ? `<label class="adm-max" title="Nombre maximum de guides pour ce compte">Guides max <input type="number" min="1" max="99" value="${Number(u.maxLogements) > 0 ? Number(u.maxLogements) : 3}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||3)))"></label>` : ''}
+                ${sv.restaurant ? `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS© <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc((accResto[u.id] || {}).jorders || '')}" onchange="accSetJorders('${u.id}',this)"></label>` : ''}
                 ${stripe}`}
             </div>
             <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
@@ -119,6 +163,24 @@ async function accSet(uid, field, value) {
         u[field] = prev; accRender();
         const e2 = document.getElementById('adm-st-' + uid); if (e2) { e2.className = 'adm-state err'; e2.textContent = 'Erreur : droits Firebase ?'; }
         console.error(e);
+    }
+}
+
+// Identifiant JORDERS© d'un restaurant (menu.html lit la carte et envoie les commandes à la caisse correspondante)
+async function accSetJorders(uid, input) {
+    const v = input.value.trim().toLowerCase(), st = document.getElementById('adm-st-' + uid);
+    if (v && !/^[a-z0-9][a-z0-9-]{2,38}$/.test(v)) { st.className = 'adm-state err'; st.textContent = 'Identifiant invalide (lettres minuscules, chiffres, tirets)'; return; }
+    if (!v && !accResto[uid]) return;
+    st.className = 'adm-state'; st.textContent = 'Enregistrement…';
+    try {
+        await db.collection('restaurants').doc(uid).set({ jorders: v || firebase.firestore.FieldValue.delete() }, { merge: true });
+        accResto[uid] = Object.assign({}, accResto[uid], v ? { jorders: v } : {});
+        if (!v) delete accResto[uid].jorders;
+        input.value = v;
+        st.textContent = v ? '✓ Relié à la caisse « ' + v + ' »' : '✓ Liaison retirée';
+        setTimeout(() => { const e = document.getElementById('adm-st-' + uid); if (e && e.textContent.startsWith('✓')) e.textContent = ''; }, 3500);
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Erreur : règles Firestore à publier ?'; console.error(e);
     }
 }
 

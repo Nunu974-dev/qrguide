@@ -277,6 +277,13 @@
                     <h3 class="form-section-title">➕ Ouvrir un compte client</h3>
                     <p style="color:#666;margin:0 0 16px;">Le client reçoit un e-mail pour choisir son mot de passe, puis se connecte à son espace avec les services que vous activez ici.</p>
                     <div class="adm-form">
+                        <div style="grid-column:1/-1;position:relative;">
+                            <input type="text" id="nc-search" placeholder="🔍 Rechercher l'établissement par nom ou n° SIRET (données officielles)" autocomplete="off" oninput="accCompanySearch()" style="width:100%;box-sizing:border-box;">
+                            <div id="nc-results" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:320px;overflow:auto;"></div>
+                        </div>
+                        <input type="text" id="nc-company" placeholder="Nom de l'établissement">
+                        <input type="text" id="nc-siret" placeholder="SIRET" inputmode="numeric">
+                        <input type="text" id="nc-address" placeholder="Adresse" style="grid-column:1/-1;">
                         <input type="text" id="nc-first" placeholder="Prénom">
                         <input type="text" id="nc-last" placeholder="Nom">
                         <input type="email" id="nc-email" placeholder="E-mail du client">
