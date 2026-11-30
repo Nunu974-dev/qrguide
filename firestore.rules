@@ -90,6 +90,18 @@ service cloud.firestore {
       // L'administrateur QR Guide relie le restaurant à sa caisse JORDERS© (ce champ uniquement)
       allow create: if isAdmin() && request.resource.data.keys().hasOnly(['jorders']);
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['jorders']);
+
+      // Statistiques de scans (une entrée par jour : { n, d }). Tout visiteur du menu peut ajouter UN scan à la fois
+      // (n passe de n à n+1) ; seuls le restaurateur et l'administrateur peuvent les lire.
+      match /scans/{day} {
+        allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+        allow create: if request.resource.data.keys().hasOnly(['n', 'd'])
+                      && request.resource.data.n == 1
+                      && request.resource.data.d == day;
+        allow update: if request.resource.data.keys().hasOnly(['n', 'd'])
+                      && request.resource.data.n == resource.data.n + 1
+                      && request.resource.data.d == resource.data.d;
+      }
     }
 
     // Collection pages (ancien livre d'or) : désactivée, plus utilisée (le livre d'or est dans guides/{id}/reviews)

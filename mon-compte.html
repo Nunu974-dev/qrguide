@@ -780,37 +780,17 @@
 
         <!-- Tab: Mon Restaurant -->
         <div id="tab-restaurant" class="tab-content">
-            <div class="form-section">
+            <div class="form-section" style="text-align:center;">
                 <h3>🍽️ Mon menu restaurant</h3>
-                <p style="color:#666;margin-bottom:16px;">Modifiez votre carte quand vous voulez (chaque jour, chaque semaine). Cliquez sur « Publier » : vos clients voient immédiatement la nouvelle version en scannant votre QR code.</p>
-                <div class="form-group"><label>Nom du restaurant</label><input type="text" id="resto-name" placeholder="Ex : Chez Marie"></div>
-                <div class="form-group"><label>Titre du menu</label><input type="text" id="resto-title" placeholder="Ex : Menu de la semaine du 20 au 26 octobre"></div>
-                <div class="form-group"><label>Plat du jour / message (facultatif)</label><input type="text" id="resto-special" placeholder="Ex : Plat du jour : cari de poulet – 14 €"></div>
-                <div class="form-group"><label>Photo de fond du menu (lien https d'une image, facultatif)</label><input type="text" id="resto-cover" placeholder="https://..."></div>
-                <div class="form-group"><label>Lien avis Google (facultatif)</label><input type="text" id="resto-review" placeholder="https://g.page/..."></div>
-            </div>
-            <div class="form-section">
-                <h3>📋 Carte</h3>
-                <div id="resto-cats"></div>
-                <button class="btn btn-secondary" onclick="restoAddCat()">+ Ajouter une catégorie</button>
-            </div>
-            <div class="form-section">
-                <button class="btn btn-primary" onclick="restoSave()">✓ Publier le menu</button>
-                <span id="resto-msg" style="margin-left:12px;font-weight:600;"></span>
-                <div id="resto-share" style="display:none;margin-top:24px;text-align:center;">
+                <p style="color:#666;margin-bottom:20px;">Carte en français et en anglais, 3 designs, plat du jour, promotions, horaires, statistiques de scans… Tout se gère dans votre tableau de bord restaurateur.</p>
+                <a class="btn btn-primary" href="mon-restaurant.html" style="display:inline-block;text-decoration:none;font-size:1.05rem;padding:14px 28px;">📋 Ouvrir mon tableau de bord restaurant</a>
+                <div style="margin-top:32px;">
                     <img id="resto-qr" alt="QR code menu" style="max-width:220px;">
                     <p id="resto-url" style="word-break:break-all;color:#666;font-size:.9rem;margin:10px 0;"></p>
+                    <p style="color:#888;font-size:.85rem;margin:0 0 12px;">Ce QR code ne change jamais : vous pouvez modifier votre menu autant que vous voulez.</p>
                     <button class="btn btn-secondary" onclick="window.open(restoUrl(),'_blank')">👁️ Voir mon menu</button>
                     <button class="btn btn-secondary" onclick="restoDownloadQR()">📥 Télécharger le QR code</button>
                     <button class="btn btn-secondary" onclick="copyToClipboard(restoUrl())">📋 Copier le lien</button>
-                </div>
-                <div id="resto-jorders" style="display:none;margin-top:28px;padding:18px;border:2px solid #f7971e;border-radius:14px;background:#fffbea;">
-                    <h3 style="margin:0 0 6px;">🔗 Commande à table · caisse JORDERS©</h3>
-                    <p id="resto-jorders-state" style="margin:0 0 12px;font-size:.92rem;"></p>
-                    <p style="margin:0 0 12px;color:#666;font-size:.9rem;">Votre carte, vos prix et vos ruptures se gèrent dans JORDERS©. Vos clients scannent le QR de leur table et la commande arrive sur votre caisse.</p>
-                    <label style="font-weight:600;">Nombre de tables</label>
-                    <input type="number" id="resto-ntables" min="1" max="200" value="10" style="width:90px;margin:0 10px;padding:8px;border:1px solid #ddd;border-radius:8px;">
-                    <button class="btn btn-primary" onclick="restoTablesQR()">🖨️ QR codes des tables</button>
                 </div>
             </div>
         </div>
@@ -2008,124 +1988,11 @@
             }
         }
 
-        // ===== Restaurant (menu) =====
-        let restoData = { name:'', title:'', special:'', reviewUrl:'', categories:[] };
-        const RESTO_DEFAULT_CATS = ['Entrées','Plats','Desserts','Boissons'];
+        // ===== Restaurant : l'édition se fait dans mon-restaurant.html ; ici, seulement le QR code (lien inchangé) =====
         function restoUrl() { return `https://qrguide.fr/menu.html?id=${currentUser.uid}`; }
-        function restoEsc(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
-
-        async function loadRestaurant() {
-            try {
-                const doc = await db.collection('restaurants').doc(currentUser.uid).get();
-                if (doc.exists) {
-                    restoData = Object.assign(restoData, doc.data());
-                    restoData.categories = restoData.categories || [];
-                    document.getElementById('resto-share').style.display = 'block';
-                } else {
-                    restoData.categories = RESTO_DEFAULT_CATS.map(n => ({ name:n, items:[] }));
-                }
-            } catch (e) { console.error('Erreur chargement restaurant', e); }
-            document.getElementById('resto-name').value = restoData.name || '';
-            document.getElementById('resto-title').value = restoData.title || '';
-            document.getElementById('resto-special').value = restoData.special || '';
-            document.getElementById('resto-review').value = restoData.reviewUrl || '';
-            document.getElementById('resto-cover').value = restoData.cover || '';
-            restoRender();
-            restoShowQR();
-            restoJordersInit();
-        }
-
-        // Caisse JORDERS© : état de la liaison et planche de QR codes par table
-        async function restoJordersInit() {
-            const box = document.getElementById('resto-jorders');
-            if (!restoData.jorders) { box.style.display = 'none'; return; }
-            box.style.display = 'block';
-            const st = document.getElementById('resto-jorders-state');
-            st.textContent = 'Vérification de la liaison…';
-            try {
-                const r = await fetch('https://rswpahmyojgjqxmlpwrq.supabase.co/rest/v1/rpc/public_menu', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_YtomoEk6CYIyJkNLJtYanA_3mBCV8VB' }, body: JSON.stringify({ p_slug: restoData.jorders }) });
-                const m = await r.json();
-                if (m && m.categories) {
-                    const n = m.categories.reduce((a, c) => a + c.products.length, 0);
-                    st.style.color = '#1e7a45'; st.textContent = '✅ Connecté à « ' + m.restaurant.name + ' » : ' + n + ' produits, commande à table activée.';
-                } else {
-                    st.style.color = '#c0392b'; st.textContent = 'Commande à table non activée : dans JORDERS©, ouvrez Administration › Tables & QR et activez la commande par QR code. En attendant, votre carte reste consultable.';
-                }
-            } catch (e) { st.style.color = '#c0392b'; st.textContent = 'Vérification impossible pour le moment.'; }
-        }
-        function restoTablesQR() {
-            const n = Math.max(1, Math.min(200, parseInt(document.getElementById('resto-ntables').value, 10) || 1));
-            const base = restoUrl();
-            const cells = Array.from({ length: n }, (_, i) => {
-                const u = base + '&table=' + (i + 1);
-                return `<div class="c"><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(u)}" alt=""><b>Table ${i + 1}</b><small>Scannez pour commander</small></div>`;
-            }).join('');
-            const w = window.open('', '_blank');
-            if (!w) { alert('Autorisez les fenêtres pop-up pour afficher la planche.'); return; }
-            w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>QR codes des tables</title><style>body{font-family:Inter,Arial,sans-serif;margin:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.c{border:1px dashed #999;border-radius:12px;padding:14px;text-align:center;break-inside:avoid}.c img{width:100%;max-width:200px}.c b{display:block;font-size:1.4rem}.c small{color:#666}@media print{button{display:none}}</style></head><body><button onclick="print()" style="margin-bottom:12px;padding:10px 18px;font-size:1rem">🖨️ Imprimer</button><div class="g">${cells}</div></body></html>`);
-            w.document.close();
-        }
-
-
-        function restoShowQR() {
-            const url = restoUrl();
-            document.getElementById('resto-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url)}`;
-            document.getElementById('resto-url').textContent = url;
-        }
-
-        function restoRender() {
-            document.getElementById('resto-cats').innerHTML = restoData.categories.map((c, ci) => `
-                <div style="border:1px solid #e9ecef;border-radius:12px;padding:16px;margin-bottom:16px;background:#fafafa;">
-                    <div style="display:flex;gap:8px;margin-bottom:12px;">
-                        <input type="text" value="${restoEsc(c.name)}" oninput="restoData.categories[${ci}].name=this.value" style="flex:1;font-weight:700;padding:8px;border:1px solid #ddd;border-radius:8px;">
-                        <button class="btn btn-danger" onclick="restoDelCat(${ci})">Supprimer</button>
-                    </div>
-                    ${(c.items||[]).map((it, ii) => `
-                        <div style="display:grid;grid-template-columns:2fr 3fr 90px;gap:8px;margin-bottom:6px;">
-                            <input type="text" placeholder="Plat" value="${restoEsc(it.nom)}" oninput="restoData.categories[${ci}].items[${ii}].nom=this.value" style="padding:8px;border:1px solid #ddd;border-radius:8px;min-width:0;">
-                            <input type="text" placeholder="Description (facultatif)" value="${restoEsc(it.desc)}" oninput="restoData.categories[${ci}].items[${ii}].desc=this.value" style="padding:8px;border:1px solid #ddd;border-radius:8px;min-width:0;">
-                            <input type="text" placeholder="Prix €" value="${restoEsc(it.prix)}" oninput="restoData.categories[${ci}].items[${ii}].prix=this.value" style="padding:8px;border:1px solid #ddd;border-radius:8px;min-width:0;">
-                        </div>
-                        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:.85rem;">
-                            <input type="text" placeholder="Allergènes (ex : gluten, lait)" value="${restoEsc(it.allergenes)}" oninput="restoData.categories[${ci}].items[${ii}].allergenes=this.value" style="flex:1;padding:6px 8px;border:1px solid #ddd;border-radius:8px;min-width:0;">
-                            <label style="white-space:nowrap;"><input type="checkbox" ${it.dispo===false?'':'checked'} onchange="restoData.categories[${ci}].items[${ii}].dispo=this.checked"> Disponible</label>
-                            <button class="btn btn-danger" style="padding:4px 10px;" onclick="restoDelItem(${ci},${ii})">✕</button>
-                        </div>`).join('')}
-                    <button class="btn btn-secondary" onclick="restoAddItem(${ci})">+ Ajouter un plat</button>
-                </div>`).join('');
-        }
-        function restoAddCat() { restoData.categories.push({ name:'Nouvelle catégorie', items:[] }); restoRender(); }
-        function restoDelCat(ci) { if (confirm('Supprimer cette catégorie et ses plats ?')) { restoData.categories.splice(ci,1); restoRender(); } }
-        function restoAddItem(ci) { restoData.categories[ci].items.push({ nom:'', desc:'', prix:'', allergenes:'', dispo:true }); restoRender(); }
-        function restoDelItem(ci, ii) { restoData.categories[ci].items.splice(ii,1); restoRender(); }
-
-        async function restoSave() {
-            const msg = document.getElementById('resto-msg');
-            const data = {
-                ownerUid: currentUser.uid,
-                ...(restoData.jorders ? { jorders: restoData.jorders } : {}),   // identifiant JORDERS© : réservé à l'administrateur (règles Firestore)
-                name: document.getElementById('resto-name').value.trim(),
-                title: document.getElementById('resto-title').value.trim(),
-                special: document.getElementById('resto-special').value.trim(),
-                reviewUrl: document.getElementById('resto-review').value.trim(),
-                cover: document.getElementById('resto-cover').value.trim(),
-                categories: restoData.categories.map(c => ({
-                    name: c.name,
-                    items: (c.items||[]).filter(i => (i.nom||'').trim()).map(i => ({ nom:i.nom.trim(), desc:i.desc||'', prix:i.prix||'', allergenes:i.allergenes||'', dispo:i.dispo!==false }))
-                })),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            };
-            if (!data.name) { msg.style.color = '#c0392b'; msg.textContent = 'Indiquez le nom du restaurant'; return; }
-            try {
-                await db.collection('restaurants').doc(currentUser.uid).set(data);
-                msg.style.color = '#2ecc71'; msg.textContent = '✓ Menu publié';
-                document.getElementById('resto-share').style.display = 'block';
-                restoShowQR();
-            } catch (e) {
-                console.error(e);
-                msg.style.color = '#c0392b'; msg.textContent = 'Erreur : ' + e.message;
-            }
-            setTimeout(() => { msg.textContent = ''; }, 4000);
+        function loadRestaurant() {
+            document.getElementById('resto-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(restoUrl())}`;
+            document.getElementById('resto-url').textContent = restoUrl();
         }
         async function restoDownloadQR() {
             const r = await fetch(document.getElementById('resto-qr').src);
