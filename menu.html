@@ -37,6 +37,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js"></script>
+    <script src="js/jorders-menu.js?v=1"></script>
     <script>
         const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
         (async () => {
@@ -51,6 +52,21 @@
                 document.getElementById('name').textContent = r.name || 'Menu';
                 if (/^https:\/\//.test(r.cover || '')) document.querySelector('header').style.backgroundImage = 'url("' + r.cover.replace(/"/g, '') + '")';
                 document.getElementById('title').textContent = r.title || '';
+                // Restaurant relié à une caisse JORDERS© : carte de la caisse + commande à table (sinon, carte simple ci-dessous)
+                if (/^[a-z0-9][a-z0-9-]{2,38}$/.test(r.jorders || '')) {
+                    const tp = (new URLSearchParams(location.search).get('table') || '').trim();
+                    const tag = document.createElement('div'); document.getElementById('title').after(tag);
+                    const box = document.createElement('div'); main.innerHTML = ''; main.appendChild(box);
+                    const linked = await JordersMenu.mount({ el: box, slug: r.jorders, table: /^[A-Za-z0-9 _-]{1,20}$/.test(tp) ? tp : '', onTitle: t => { tag.innerHTML = t; } });
+                    if (linked) {
+                        let f = r.special ? `<div class="special">${esc(r.special)}</div>` : '';
+                        if (/^https?:\/\//.test(r.reviewUrl || '')) f += `<a class="btn" href="${esc(r.reviewUrl)}" target="_blank" rel="noopener">⭐ Laisser un avis Google</a>`;
+                        f += '<div class="foot">Menu digital propulsé par<a href="https://qrguide.fr"><span class="lg"><img src="img/logo.png" alt="QRGUIDE.FR"></span></a></div>';
+                        main.insertAdjacentHTML('beforeend', f);
+                        return;
+                    }
+                    main.innerHTML = '';
+                }
                 let h = r.special ? `<div class="special">${esc(r.special)}</div>` : '';
                 (r.categories || []).forEach(c => {
                     if (!(c.items || []).length) return;

@@ -804,6 +804,14 @@
                     <button class="btn btn-secondary" onclick="restoDownloadQR()">📥 Télécharger le QR code</button>
                     <button class="btn btn-secondary" onclick="copyToClipboard(restoUrl())">📋 Copier le lien</button>
                 </div>
+                <div id="resto-jorders" style="display:none;margin-top:28px;padding:18px;border:2px solid #f7971e;border-radius:14px;background:#fffbea;">
+                    <h3 style="margin:0 0 6px;">🔗 Commande à table · caisse JORDERS©</h3>
+                    <p id="resto-jorders-state" style="margin:0 0 12px;font-size:.92rem;"></p>
+                    <p style="margin:0 0 12px;color:#666;font-size:.9rem;">Votre carte, vos prix et vos ruptures se gèrent dans JORDERS©. Vos clients scannent le QR de leur table et la commande arrive sur votre caisse.</p>
+                    <label style="font-weight:600;">Nombre de tables</label>
+                    <input type="number" id="resto-ntables" min="1" max="200" value="10" style="width:90px;margin:0 10px;padding:8px;border:1px solid #ddd;border-radius:8px;">
+                    <button class="btn btn-primary" onclick="restoTablesQR()">🖨️ QR codes des tables</button>
+                </div>
             </div>
         </div>
 
@@ -2024,7 +2032,40 @@
             document.getElementById('resto-cover').value = restoData.cover || '';
             restoRender();
             restoShowQR();
+            restoJordersInit();
         }
+
+        // Caisse JORDERS© : état de la liaison et planche de QR codes par table
+        async function restoJordersInit() {
+            const box = document.getElementById('resto-jorders');
+            if (!restoData.jorders) { box.style.display = 'none'; return; }
+            box.style.display = 'block';
+            const st = document.getElementById('resto-jorders-state');
+            st.textContent = 'Vérification de la liaison…';
+            try {
+                const r = await fetch('https://rswpahmyojgjqxmlpwrq.supabase.co/rest/v1/rpc/public_menu', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_YtomoEk6CYIyJkNLJtYanA_3mBCV8VB' }, body: JSON.stringify({ p_slug: restoData.jorders }) });
+                const m = await r.json();
+                if (m && m.categories) {
+                    const n = m.categories.reduce((a, c) => a + c.products.length, 0);
+                    st.style.color = '#1e7a45'; st.textContent = '✅ Connecté à « ' + m.restaurant.name + ' » : ' + n + ' produits, commande à table activée.';
+                } else {
+                    st.style.color = '#c0392b'; st.textContent = 'Commande à table non activée : dans JORDERS©, ouvrez Administration › Tables & QR et activez la commande par QR code. En attendant, votre carte reste consultable.';
+                }
+            } catch (e) { st.style.color = '#c0392b'; st.textContent = 'Vérification impossible pour le moment.'; }
+        }
+        function restoTablesQR() {
+            const n = Math.max(1, Math.min(200, parseInt(document.getElementById('resto-ntables').value, 10) || 1));
+            const base = restoUrl();
+            const cells = Array.from({ length: n }, (_, i) => {
+                const u = base + '&table=' + (i + 1);
+                return `<div class="c"><img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(u)}" alt=""><b>Table ${i + 1}</b><small>Scannez pour commander</small></div>`;
+            }).join('');
+            const w = window.open('', '_blank');
+            if (!w) { alert('Autorisez les fenêtres pop-up pour afficher la planche.'); return; }
+            w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>QR codes des tables</title><style>body{font-family:Inter,Arial,sans-serif;margin:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.c{border:1px dashed #999;border-radius:12px;padding:14px;text-align:center;break-inside:avoid}.c img{width:100%;max-width:200px}.c b{display:block;font-size:1.4rem}.c small{color:#666}@media print{button{display:none}}</style></head><body><button onclick="print()" style="margin-bottom:12px;padding:10px 18px;font-size:1rem">🖨️ Imprimer</button><div class="g">${cells}</div></body></html>`);
+            w.document.close();
+        }
+
 
         function restoShowQR() {
             const url = restoUrl();
@@ -2062,6 +2103,7 @@
             const msg = document.getElementById('resto-msg');
             const data = {
                 ownerUid: currentUser.uid,
+                ...(restoData.jorders ? { jorders: restoData.jorders } : {}),   // identifiant JORDERS© : réservé à l'administrateur (règles Firestore)
                 name: document.getElementById('resto-name').value.trim(),
                 title: document.getElementById('resto-title').value.trim(),
                 special: document.getElementById('resto-special').value.trim(),
