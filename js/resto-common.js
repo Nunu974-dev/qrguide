@@ -60,7 +60,7 @@ const RC = (() => {
         const o = JSON.parse(JSON.stringify({
             ownerUid: uid,
             name: d.name, tagline: d.tagline, tagline_en: d.tagline_en, title: d.title, title_en: d.title_en,
-            special: d.special, hours: d.hours, hours_en: d.hours_en, hoursWeek: d.hoursWeek, phone: d.phone, wifi: d.wifi,
+            special: d.special, hours: d.hours, hours_en: d.hours_en, hoursWeek: normWeek(d.hoursWeek).map(x => ({ o: x.o, s: x.s.map(p => ({ a: p[0], b: p[1] })) })), phone: d.phone, wifi: d.wifi,
             wifi_ssid: d.wifi_ssid, wifi_pass: d.wifi_pass, address: d.address, instagram: d.instagram, facebook: d.facebook,
             cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn,
             categories: d.categories.map(c => ({
@@ -87,7 +87,8 @@ const RC = (() => {
         if (!Array.isArray(w)) return out;
         for (let i = 0; i < 7; i++) {
             const d = w[i] || {};
-            out[i].s = (Array.isArray(d.s) ? d.s : []).filter(x => Array.isArray(x) && TIME_RE.test(x[0]) && TIME_RE.test(x[1])).map(x => [x[0], x[1]]);
+            // créneaux : [début, fin] en mémoire ; {a, b} dans Firestore (qui refuse les tableaux imbriqués)
+            out[i].s = (Array.isArray(d.s) ? d.s : []).map(x => Array.isArray(x) ? [x[0], x[1]] : (x && typeof x === 'object' ? [x.a, x.b] : [])).filter(x => TIME_RE.test(x[0]) && TIME_RE.test(x[1]));
             out[i].o = !!d.o && out[i].s.length > 0;
         }
         return out;
