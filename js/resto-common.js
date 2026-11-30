@@ -244,10 +244,79 @@ const RC = (() => {
     // Injecte les styles du bas de page (menu public) et de l'éditeur d'horaires (tableaux de bord)
     function injectCss(css) { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); }
 
+
+    // ===================== Carte de présentation du restaurant (espace client, onglet « Mon Restaurant ») =====================
+    const HOME_CSS = `
+.rh{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.09);border:1px solid #eee}
+.rh-cover{position:relative;min-height:230px;background:#1a1a1a center/cover no-repeat;color:#fff;display:flex;align-items:flex-end}
+.rh-cover:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.75) 100%)}
+.rh-id{position:relative;padding:22px 26px;width:100%}
+.rh-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.rh-pill{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.78rem;border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.rh-pill.ok{background:#2ecc71}.rh-pill.warn{background:#f39c12}.rh-pill.off{background:rgba(231,76,60,.9)}
+.rh-id h2{margin:0;font-size:2rem;line-height:1.15;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.rh-id p{margin:6px 0 0;opacity:.95;font-size:1rem;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.rh-body{display:grid;grid-template-columns:1fr 250px;gap:26px;padding:24px 26px 28px}
+.rh-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rh-tile{background:#f7f8fa;border-radius:14px;padding:14px 14px 12px;min-width:0}
+.rh-tile i{font-style:normal;font-size:1.3rem}
+.rh-tile b{display:block;font-size:1.25rem;margin:6px 0 2px;color:#1a1a1a;overflow-wrap:anywhere}
+.rh-tile span{display:block;font-size:.78rem;color:#6b7280;line-height:1.35}
+.rh-tile.wide{grid-column:1/-1}
+.rh-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.rh-actions .rh-main{flex:1 1 58%;display:block;text-align:center;text-decoration:none;font-size:1.05rem;padding:14px 22px;border-radius:12px;font-weight:700;background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a1a}
+.rh-qr{text-align:center;background:#f7f8fa;border-radius:16px;padding:18px 14px}
+.rh-qr img{width:100%;max-width:190px;border-radius:10px;background:#fff;padding:8px}
+.rh-qr small{display:block;color:#6b7280;font-size:.78rem;margin:8px 0 12px;line-height:1.4}
+.rh-qr .rh-url{word-break:break-all;color:#444;font-size:.72rem;margin:8px 0 4px}
+.rh-qr button{display:block;width:100%;margin-top:8px}
+.rh-empty{padding:6px 0 0;color:#555;line-height:1.55}
+@media(max-width:820px){.rh-body{grid-template-columns:1fr}.rh-tiles{grid-template-columns:1fr 1fr}.rh-id h2{font-size:1.6rem}}
+`;
+    // d : données normalisées ; st : { published, scansWeek, scansToday } ; renvoie le HTML de la carte
+    function homeCardHtml(d, uid, st) {
+        const url = menuUrl(uid), jo = caisseOn(d), status = openStatus(d.hoursWeek, 'fr');
+        const nbCats = d.categories.filter(c => c.items.length).length, nbItems = d.categories.reduce((a, c) => a + c.items.length, 0);
+        const bg = /^https?:\/\//.test(d.cover) ? d.cover : 'img/resto-fond.jpg';
+        const when = d.updated ? new Date(d.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        const sp = d.special && d.special.on && d.special.text ? d.special : null;
+        const th = { standard: 'Standard', luxe: 'Luxe', classique: 'Classique' }[d.theme] || 'Standard';
+        const tile = (ic, v, l, cls) => '<div class="rh-tile' + (cls ? ' ' + cls : '') + '"><i>' + ic + '</i><b>' + v + '</b><span>' + l + '</span></div>';
+        const pills = '<div class="rh-pills">' + (st.published ? '<span class="rh-pill ok">✓ Menu publié</span>' : '<span class="rh-pill warn">Pas encore publié</span>') +
+            (jo ? '<span class="rh-pill">🔗 Caisse JORDERS©</span>' : '') +
+            (status ? '<span class="rh-pill ' + (status.open ? 'ok' : 'off') + '">' + esc(status.text) + '</span>' : '') + '</div>';
+        const tiles = st.published ? '<div class="rh-tiles">' +
+            tile('📱', st.scansWeek == null ? '–' : st.scansWeek, st.scansToday == null ? 'scans cette semaine' : 'scans cette semaine<br>dont ' + st.scansToday + ' aujourd\'hui') +
+            tile('📋', jo ? 'JORDERS©' : nbItems + ' plat' + (nbItems > 1 ? 's' : ''), jo ? 'Carte et commandes gérées par votre caisse' : nbCats + ' catégorie' + (nbCats > 1 ? 's' : '') + ' au menu') +
+            tile('🎨', th, 'Design du menu') +
+            tile('🕒', hasHours(d.hoursWeek) ? d.hoursWeek.filter(x => x.o).length + ' j / 7' : '–', hasHours(d.hoursWeek) ? 'jours d\'ouverture renseignés' : 'Horaires à renseigner') +
+            tile('✏️', when || '–', 'Dernière mise à jour') +
+            tile('🛎️', jo ? 'Commande à table' : 'Carte seule', jo ? 'Les clients commandent depuis leur table' : 'Menu à consulter, sans commande') +
+            (sp ? tile('⭐', esc(sp.text), esc(sp.note || 'Mise en avant') + (sp.price ? ' · ' + esc(sp.price) + ' €' : ''), 'wide') : '') + '</div>'
+            : '<p class="rh-empty">Votre menu n\'est pas encore en ligne. Ouvrez votre tableau de bord, remplissez votre carte puis cliquez sur <b>Publier</b> : votre QR code affichera aussitôt votre menu.</p>';
+        return '<div class="rh"><div class="rh-cover" style="background-image:url(\'' + esc(bg).replace(/'/g, '%27') + '\')"><div class="rh-id">' + pills +
+            '<h2>' + esc(d.name || 'Mon restaurant') + '</h2>' + (d.tagline ? '<p>' + esc(d.tagline) + '</p>' : '') + '</div></div>' +
+            '<div class="rh-body"><div>' + tiles + '<div class="rh-actions"><a class="rh-main" href="mon-restaurant.html">' + (st.published ? '📋 Modifier mon menu' : '✨ Créer mon menu') + '</a>' +
+            (st.published ? '<button class="btn btn-secondary" onclick="window.open(restoUrl(),\'_blank\')">👁️ Voir mon menu</button>' : '') + '</div></div>' +
+            '<div class="rh-qr"><img id="resto-qr" alt="QR code du menu" src="' + qrImg(url, 300) + '"><div class="rh-url" id="resto-url">' + esc(url) + '</div>' +
+            '<small>Ce QR code ne change jamais : modifiez votre menu autant que vous voulez.</small>' +
+            '<button class="btn btn-secondary" onclick="restoDownloadQR()">📥 Télécharger le QR code</button><button class="btn btn-secondary" onclick="copyToClipboard(restoUrl())">📋 Copier le lien</button></div></div></div>';
+    }
+    // Scans des 7 derniers jours (lecture par le propriétaire) ; null si indisponible
+    async function scansStats(db, uid) {
+        try {
+            const id = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+            const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(); x.setDate(x.getDate() - i); return id(x); });
+            const snaps = await Promise.all(days.map(k => db.collection('restaurants').doc(uid).collection('scans').doc(k).get()));
+            const v = snaps.map(x => x.exists ? (x.data().n || 0) : 0);
+            return { week: v.reduce((a, b) => a + b, 0), today: v[0] };
+        } catch (e) { return null; }
+    }
+
     const menuUrl = uid => 'https://qrguide.fr/menu.html?id=' + encodeURIComponent(uid);
     const qrImg = (url, size) => 'https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 300) + 'x' + (size || 300) + '&data=' + encodeURIComponent(url);
 
     return { esc, pnum, fmt, allEn, normalize, caisseOn, serialize, menuUrl, qrImg, THEMES, JORDERS_RE,
         DAYS_FR, DAYS_EN, SHORT_FR, normWeek, emptyWeek, hasHours, openStatus, infoHtml, INFO_CSS, HED_CSS, hoursEditor, copy: copyText,
-        resizeImage, blobToDataUrl, SPECIAL_PRESETS, injectCss };
+        resizeImage, blobToDataUrl, SPECIAL_PRESETS, injectCss, HOME_CSS, homeCardHtml, scansStats };
 })();

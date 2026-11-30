@@ -780,19 +780,7 @@
 
         <!-- Tab: Mon Restaurant -->
         <div id="tab-restaurant" class="tab-content">
-            <div class="form-section" style="text-align:center;">
-                <h3>🍽️ Mon menu restaurant</h3>
-                <p style="color:#666;margin-bottom:20px;">Carte en français et en anglais, 3 designs, plat du jour, promotions, horaires, statistiques de scans… Tout se gère dans votre tableau de bord restaurateur.</p>
-                <a class="btn btn-primary" href="mon-restaurant.html" style="display:inline-block;text-decoration:none;font-size:1.05rem;padding:14px 28px;">📋 Ouvrir mon tableau de bord restaurant</a>
-                <div style="margin-top:32px;">
-                    <img id="resto-qr" alt="QR code menu" style="max-width:220px;">
-                    <p id="resto-url" style="word-break:break-all;color:#666;font-size:.9rem;margin:10px 0;"></p>
-                    <p style="color:#888;font-size:.85rem;margin:0 0 12px;">Ce QR code ne change jamais : vous pouvez modifier votre menu autant que vous voulez.</p>
-                    <button class="btn btn-secondary" onclick="window.open(restoUrl(),'_blank')">👁️ Voir mon menu</button>
-                    <button class="btn btn-secondary" onclick="restoDownloadQR()">📥 Télécharger le QR code</button>
-                    <button class="btn btn-secondary" onclick="copyToClipboard(restoUrl())">📋 Copier le lien</button>
-                </div>
-            </div>
+            <div id="resto-home"><p style="color:#888;">Chargement de votre restaurant…</p></div>
         </div>
 
         <!-- Tab: Mon Abonnement -->
@@ -1990,9 +1978,19 @@
 
         // ===== Restaurant : l'édition se fait dans mon-restaurant.html ; ici, seulement le QR code (lien inchangé) =====
         function restoUrl() { return `https://qrguide.fr/menu.html?id=${currentUser.uid}`; }
-        function loadRestaurant() {
-            document.getElementById('resto-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(restoUrl())}`;
-            document.getElementById('resto-url').textContent = restoUrl();
+        async function loadRestaurant() {
+            const box = document.getElementById('resto-home');
+            try {
+                RC.injectCss(RC.HOME_CSS);
+                const doc = await db.collection('restaurants').doc(currentUser.uid).get();
+                const d = RC.normalize(doc.exists ? doc.data() : null);
+                const published = doc.exists && !!d.name;
+                const sc = published ? await RC.scansStats(db, currentUser.uid) : null;
+                box.innerHTML = RC.homeCardHtml(d, currentUser.uid, { published, scansWeek: sc ? sc.week : null, scansToday: sc ? sc.today : null });
+            } catch (e) {
+                console.error('Erreur chargement restaurant', e);
+                box.innerHTML = '<a class="btn btn-primary" href="mon-restaurant.html" style="display:inline-block;text-decoration:none">📋 Ouvrir mon tableau de bord restaurant</a>';
+            }
         }
         async function restoDownloadQR() {
             const r = await fetch(document.getElementById('resto-qr').src);
@@ -3846,6 +3844,7 @@
 
     <!-- ===== Droits par service ===== -->
     <script src="js/services.js?v=3.0.0"></script>
+    <script src="js/resto-common.js?v=4"></script>
     <script>
         let userServices = { logements: true, restaurant: false };
         let maxLogements = 3;        // limite de guides du compte (réglable par l'administrateur)
