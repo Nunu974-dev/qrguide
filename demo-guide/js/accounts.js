@@ -140,7 +140,7 @@ function accRender() {
                 <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
                 <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select>
                 ${sv.logements ? `<label class="adm-max" title="Nombre maximum de guides pour ce compte">Guides max <input type="number" min="1" max="99" value="${Number(u.maxLogements) > 0 ? Number(u.maxLogements) : 3}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||3)))"></label>` : ''}
-                ${sv.restaurant ? `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS© <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc((accResto[u.id] || {}).jorders || '')}" onchange="accSetJorders('${u.id}',this)"></label>` : ''}
+                ${sv.restaurant ? `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS© <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc((accResto[u.id] || {}).jorders || '')}" onchange="accSetJorders('${u.id}',this)"></label>${(accResto[u.id] || {}).jorders ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accTablesQR('${u.id}')" title="Planche de QR codes à imprimer, un par table">🍽️ QR des tables</button>` : ''}` : ''}
                 ${stripe}`}
             </div>
             <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
@@ -182,6 +182,23 @@ async function accSetJorders(uid, input) {
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Erreur : règles Firestore à publier ?'; console.error(e);
     }
+}
+
+// Planche de QR codes (un par table) d'un restaurant, à imprimer ou envoyer au client
+function accTablesQR(uid) {
+    const r = accResto[uid] || {}, u = accUsers.find(x => x.id === uid) || {};
+    const v = prompt('Nombre de tables ? (0 = un seul QR sans numéro de table)', '10');
+    if (v === null) return;
+    const n = Math.max(0, Math.min(200, parseInt(v, 10) || 0));
+    const base = 'https://qrguide.fr/menu.html?id=' + encodeURIComponent(uid);
+    const qr = url => 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(url);
+    const items = n === 0 ? [{ url: base, label: 'Notre carte' }] : Array.from({ length: n }, (_, i) => ({ url: base + '&table=' + (i + 1), label: 'Table ' + (i + 1) }));
+    const name = accEsc(r.name || u.company || u.displayName || 'Restaurant');
+    const w = window.open('', '_blank');
+    if (!w) { alert('Autorisez les fenêtres pop-up pour afficher la planche.'); return; }
+    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>QR codes - ' + name + '</title><style>body{font-family:Inter,Arial,sans-serif;margin:16px}h1{font-size:1.1rem}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.c{border:1px dashed #999;border-radius:12px;padding:14px;text-align:center;break-inside:avoid}.c img{width:100%;max-width:200px}.c b{display:block;font-size:1.4rem}.c small{color:#555}@media print{.np{display:none}}</style></head><body><p class="np"><button onclick="print()">🖨️ Imprimer</button></p><h1>' + name + '</h1><div class="g">' +
+        items.map(i => '<div class="c"><img src="' + qr(i.url) + '" alt=""><b>' + i.label + '</b><small>Scannez pour commander</small></div>').join('') + '</div></body></html>');
+    w.document.close();
 }
 
 async function accToggle(uid, key, input) {

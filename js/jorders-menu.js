@@ -19,6 +19,7 @@ const JordersMenu = (() => {
     .jm-tabs button.on{background:#1a1a1a;color:#ffd200;border-color:#1a1a1a}
     .jm-p{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #f0e6d0;cursor:pointer}
     .jm-p .n{font-weight:600}.jm-p .d{color:#777;font-size:.88rem;margin-top:2px}.jm-p b{white-space:nowrap}
+    .jm-img{width:76px;height:76px;object-fit:cover;border-radius:12px;flex:none}
     .jm-add{width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,#f7971e,#ffd200);font-size:1.3rem;font-weight:800;cursor:pointer;margin-left:10px}
     .jm-tbl{display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);color:#fff;border-radius:20px;padding:5px 14px;font-weight:700;font-size:.85rem}
     .jm-bar{position:fixed;left:12px;right:12px;bottom:12px;max-width:616px;margin:auto;background:#1a1a1a;color:#ffd200;border-radius:16px;padding:15px 18px;display:flex;justify-content:space-between;font-weight:700;cursor:pointer;z-index:20}
@@ -40,12 +41,13 @@ const JordersMenu = (() => {
     .jm-ok{text-align:center}.jm-ok .num{font-size:2.6rem;font-weight:800;background:#1a1a1a;color:#ffd200;border-radius:16px;padding:10px;margin:12px 0}
     `;
 
-    async function mount({ el, slug, table, onTitle }) {
+    async function mount({ el, slug, table, onTitle, onRestaurant }) {
         let menu;
         try { menu = await rpc('public_menu', { p_slug: slug }); } catch (e) { return false; }
         if (!menu || !menu.categories) return false;   // commande par QR non activée : l'appelant affiche la carte simple
         const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
         const tableWord = menu.restaurant.table_word || 'Table';
+        onRestaurant && onRestaurant(menu.restaurant);
         const cats = menu.categories.filter(c => c.products.length);
         let cat = cats[0] && cats[0].id, cart = [];
         if (table) onTitle && onTitle('<span class="jm-tbl">🍽️ ' + esc(tableWord) + ' ' + esc(table) + '</span>');
@@ -53,7 +55,7 @@ const JordersMenu = (() => {
         const from = p => (p.variants.length > 1 ? 'dès ' : '') + eur(Math.min(...p.variants.map(v => v.price_cents)));
         const draw = () => {
             el.innerHTML = '<div class="jm-tabs">' + cats.map(c => `<button data-c="${c.id}" class="${c.id === cat ? 'on' : ''}">${esc(c.name)}</button>`).join('') + '</div>' +
-                ((cats.find(c => c.id === cat) || { products: [] }).products.map(p => `<div class="jm-p" data-p="${p.id}"><div><div class="n">${esc(p.name)}</div>${p.description ? `<div class="d">${esc(p.description)}</div>` : ''}</div><div style="display:flex;align-items:center"><b>${from(p)}</b><button class="jm-add" aria-label="Ajouter">+</button></div></div>`).join('') || '<p>Aucun produit.</p>') +
+                ((cats.find(c => c.id === cat) || { products: [] }).products.map(p => `<div class="jm-p" data-p="${p.id}"><div style="flex:1;min-width:0"><div class="n">${esc(p.name)}</div>${p.description ? `<div class="d">${esc(p.description)}</div>` : ''}</div>${/^https:\/\//.test(p.image_url || '') ? `<img class="jm-img" loading="lazy" alt="" src="${esc(p.image_url)}">` : ''}<div style="display:flex;align-items:center"><b>${from(p)}</b><button class="jm-add" aria-label="Ajouter">+</button></div></div>`).join('') || '<p>Aucun produit.</p>') +
                 '<div style="height:90px"></div>';
             el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cat = b.dataset.c; draw(); window.scrollTo(0, 0); });
             el.querySelectorAll('[data-p]').forEach(d => d.onclick = () => product(d.dataset.p));
