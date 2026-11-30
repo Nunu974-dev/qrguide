@@ -11,3 +11,6 @@ email-config.php
 
 # Identifiants de déploiement FTP
 .env.deploy
+
+# Dernier commit déployé en FTP
+.last-deploy
