@@ -20,6 +20,7 @@ const JordersMenu = (() => {
     .jm-p{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #f0e6d0;cursor:pointer}
     .jm-p .n{font-weight:600}.jm-p .d{color:#777;font-size:.88rem;margin-top:2px}.jm-p b{white-space:nowrap}
     .jm-img{width:76px;height:76px;object-fit:cover;border-radius:12px;flex:none}
+    .jm-note{background:#fff3e0;border:1px solid #ef8a17;color:#7a4a00;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.88rem;font-weight:600}
     .jm-add{width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,#f7971e,#ffd200);font-size:1.3rem;font-weight:800;cursor:pointer;margin-left:10px}
     .jm-tbl{display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);color:#fff;border-radius:20px;padding:5px 14px;font-weight:700;font-size:.85rem}
     .jm-bar{position:fixed;left:12px;right:12px;bottom:12px;max-width:616px;margin:auto;background:#1a1a1a;color:#ffd200;border-radius:16px;padding:15px 18px;display:flex;justify-content:space-between;font-weight:700;cursor:pointer;z-index:20}
@@ -48,7 +49,7 @@ const JordersMenu = (() => {
         const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
         const tableWord = menu.restaurant.table_word || 'Table';
         onRestaurant && onRestaurant(menu.restaurant);
-        const cats = menu.categories.filter(c => c.products.length);
+        let cats = menu.categories.filter(c => c.products.length);
         let cat = cats[0] && cats[0].id, cart = [];
         if (table) onTitle && onTitle('<span class="jm-tbl">🍽️ ' + esc(tableWord) + ' ' + esc(table) + '</span>');
 
@@ -144,6 +145,27 @@ const JordersMenu = (() => {
             };
         }
         draw();
+
+        // Mise à jour automatique : un produit mis en rupture dans la caisse disparaît de la carte déjà ouverte
+        // (toutes les 45 s, et au retour sur la page) ; il est aussi retiré du panier avec un message.
+        let busy = false;
+        const refresh = async () => {
+            if (busy || document.hidden || !bg.hidden) return;   // pas pendant qu'une fenêtre (produit, panier) est ouverte
+            busy = true;
+            try {
+                const m = await rpc('public_menu', { p_slug: slug });
+                if (!m || !m.categories) return;
+                cats = m.categories.filter(c => c.products.length);
+                const ids = new Set(cats.flatMap(c => c.products.map(p => p.id)));
+                const removed = cart.filter(l => !ids.has(l.p.id));
+                cart = cart.filter(l => ids.has(l.p.id));
+                if (!cats.some(c => c.id === cat)) cat = cats[0] && cats[0].id;
+                draw();
+                if (removed.length) el.insertAdjacentHTML('afterbegin', '<div class="jm-note">Plus disponible, retiré de votre commande : ' + removed.map(l => esc(l.label)).join(', ') + '</div>');
+            } catch (e) { /* hors ligne : on garde la carte affichée */ } finally { busy = false; }
+        };
+        setInterval(refresh, 45000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
         return true;
     }
     return { mount };
