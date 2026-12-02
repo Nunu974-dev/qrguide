@@ -550,6 +550,37 @@ app.post('/admin/subscription-link', async (req, res) => {
 });
 
 // ===========================
+// Changer l'e-mail de connexion d'un client — réservé aux administrateurs
+// (Firebase ne le permet pas depuis le navigateur : il faut le SDK admin)
+// ===========================
+app.post('/admin/update-email', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+
+        const uid = (req.body || {}).uid, email = String((req.body || {}).email || '').trim().toLowerCase();
+        if (!uid || !/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'Adresse e-mail invalide' });
+        const target = await fs.collection('users').doc(uid).get();
+        if (!target.exists) return res.status(404).json({ error: 'Client introuvable' });
+        if (target.data().role === 'admin') return res.status(403).json({ error: 'Le compte administrateur ne se change pas ici' });
+
+        await admin.auth().updateUser(uid, { email, emailVerified: false });
+        await fs.collection('users').doc(uid).update({ email });
+        // Garde le client Stripe à la même adresse pour les reçus
+        const cid = target.data().stripeCustomerId;
+        if (cid) { try { await stripe.customers.update(cid, { email }); } catch (e) { console.error('stripe email:', e.message); } }
+        res.json({ ok: true, email });
+    } catch (e) {
+        console.error('❌ update-email:', e.message);
+        res.status(e.code === 'auth/email-already-exists' ? 409 : 500).json({ error: e.code === 'auth/email-already-exists' ? 'Cette adresse est déjà utilisée par un autre compte' : e.message });
+    }
+});
+
+// ===========================
 // Webhook Stripe - AVEC RAWBODY SAUVEGARDÉ
 // ===========================
 app.post('/webhook', async (req, res) => {

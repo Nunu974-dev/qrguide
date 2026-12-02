@@ -144,11 +144,52 @@ function accRender() {
                 ${sv.logements ? `<label class="adm-max" title="Nombre maximum de guides pour ce compte">Guides max <input type="number" min="1" max="99" value="${Number(u.maxLogements) > 0 ? Number(u.maxLogements) : 3}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||3)))"></label>` : ''}
                 ${sv.restaurant ? `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS© <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc((accResto[u.id] || {}).jorders || '')}" onchange="accSetJorders('${u.id}',this)"></label>${(accResto[u.id] || {}).jorders ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accTablesQR('${u.id}')" title="Planche de QR codes à imprimer, un par table">🍽️ QR des tables</button>` : ''}` : ''}
                 ${sv.restaurant && accResto[u.id] ? `<a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Transformer le menu en cours en menu papier imprimable (service à facturer)" style="color:#1a1a1a;font-weight:700;font-size:.8rem;text-decoration:none;border:1px solid #ddd;border-radius:8px;padding:6px 10px;background:#fff;white-space:nowrap">🖨️ Menu papier</a>` : ''}
+                <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accResetMail('${u.id}')" title="Envoie au client un e-mail pour choisir un nouveau mot de passe (sert aussi de nouvelle invitation)">✉️ Mot de passe</button>
+                <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accChangeEmail('${u.id}')" title="Changer l'adresse e-mail de connexion du client">✏️ Changer l'e-mail</button>
                 ${stripe}`}
             </div>
             <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
         </div>`;
     }).join('') || '<p style="color:#888;">Aucun compte trouvé.</p>';
+}
+
+// Renvoie au client un e-mail pour choisir (ou changer) son mot de passe ; sert aussi de nouvelle invitation
+async function accResetMail(uid) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    if (!u || !u.email) return;
+    if (!confirm('Envoyer à ' + u.email + ' un e-mail pour choisir son mot de passe ?')) return;
+    st.className = 'adm-state'; st.textContent = 'Envoi…';
+    try {
+        auth.languageCode = 'fr';
+        await auth.sendPasswordResetEmail(u.email);
+        st.textContent = '✓ E-mail envoyé à ' + u.email;
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Envoi impossible : ' + (e.code || e.message); console.error(e);
+    }
+}
+
+// Change l'e-mail de connexion (via le serveur) puis envoie au client un e-mail pour choisir son mot de passe
+async function accChangeEmail(uid) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    if (!u) return;
+    const v = prompt('Nouvelle adresse e-mail de connexion pour ' + (u.company || u.displayName || u.email) + ' :', u.email || '');
+    if (v === null) return;
+    const email = v.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) { alert('Adresse e-mail invalide.'); return; }
+    if (email === (u.email || '').toLowerCase()) return;
+    st.className = 'adm-state'; st.textContent = 'Changement en cours… (le serveur peut mettre 30 s à se réveiller)';
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/update-email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, email }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        u.email = email;
+        try { auth.languageCode = 'fr'; await auth.sendPasswordResetEmail(email); } catch (e) { console.error(e); }
+        accRender();
+        const e2 = document.getElementById('adm-st-' + uid); if (e2) e2.textContent = '✓ E-mail changé. Un e-mail de mot de passe a été envoyé à ' + email;
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Changement impossible : ' + e.message; console.error(e);
+    }
 }
 
 // Lien Stripe où le client enregistre son IBAN (prélèvement SEPA) ou sa carte ; l'abonnement se lie ensuite tout seul au compte
