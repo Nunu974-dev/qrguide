@@ -512,6 +512,44 @@ app.post('/create-checkout-session', async (req, res) => {
 });
 
 // ===========================
+// Lien de prélèvement (SEPA ou carte) pour un client créé dans l'admin — réservé aux administrateurs
+// ===========================
+app.post('/admin/subscription-link', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+
+        const { uid, plan } = req.body || {};
+        if (!uid || !STRIPE_PRICE_IDS[plan]) return res.status(400).json({ error: 'Client ou formule invalide (mensuel / annuel)' });
+        const cu = await fs.collection('users').doc(uid).get();
+        if (!cu.exists) return res.status(404).json({ error: 'Client introuvable' });
+        const c = cu.data();
+
+        const params = {
+            mode: 'subscription',
+            payment_method_types: (process.env.STRIPE_METHODS || 'sepa_debit,card').split(','),
+            customer_email: c.email,
+            client_reference_id: uid,
+            line_items: [{ price: STRIPE_PRICE_IDS[plan], quantity: 1 }],
+            metadata: { source: 'admin', uid, plan },
+            subscription_data: { metadata: { source: 'admin', uid, plan } },
+            success_url: 'https://qrguide.fr/success.html?prelevement=ok',
+            cancel_url: 'https://qrguide.fr/'
+        };
+        if (process.env.STRIPE_TAX_RATE) params.line_items[0].tax_rates = [process.env.STRIPE_TAX_RATE];
+        const session = await stripe.checkout.sessions.create(params);
+        res.json({ url: session.url, email: c.email });
+    } catch (e) {
+        console.error('❌ subscription-link:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// ===========================
 // Webhook Stripe - AVEC RAWBODY SAUVEGARDÉ
 // ===========================
 app.post('/webhook', async (req, res) => {
@@ -532,6 +570,33 @@ app.post('/webhook', async (req, res) => {
         );
 
         console.log('✅ Webhook vérifié:', event.type);
+
+        // Prélèvement mis en place depuis l'admin (compte déjà créé) : on lie seulement l'abonnement au compte
+        if (event.type === 'checkout.session.completed' && event.data.object.metadata && event.data.object.metadata.source === 'admin') {
+            const s = event.data.object, uid = s.metadata.uid;
+            await admin.firestore().collection('users').doc(uid).update({
+                plan: s.metadata.plan,
+                stripeCustomerId: s.customer,
+                stripeSubscriptionId: s.subscription || null,
+                billingStatus: 'active',
+                billingMethod: 'sepa_ou_carte',
+                billingSince: admin.firestore.FieldValue.serverTimestamp()
+            });
+            console.log('✅ Prélèvement lié au compte', uid);
+            return res.json({ received: true });
+        }
+        // Echec de prélèvement / résiliation : visible dans l'admin
+        if (event.type === 'invoice.payment_failed' || event.type === 'customer.subscription.deleted') {
+            const o = event.data.object, customer = o.customer;
+            const q = await admin.firestore().collection('users').where('stripeCustomerId', '==', customer).limit(1).get();
+            if (!q.empty) await q.docs[0].ref.update({ billingStatus: event.type === 'invoice.payment_failed' ? 'impaye' : 'resilie' });
+            return res.json({ received: true });
+        }
+        if (event.type === 'invoice.paid') {
+            const q = await admin.firestore().collection('users').where('stripeCustomerId', '==', event.data.object.customer).limit(1).get();
+            if (!q.empty) await q.docs[0].ref.update({ billingStatus: 'active' });
+            return res.json({ received: true });
+        }
 
         // Gérer l'événement de paiement réussi
         if (event.type === 'checkout.session.completed') {

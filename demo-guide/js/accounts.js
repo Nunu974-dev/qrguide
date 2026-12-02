@@ -132,7 +132,9 @@ function accRender() {
     document.getElementById('adm-list').innerHTML = rows.map(u => {
         const sv = grantedServices(u, u._hasResto), legacy = !u.services && u.role !== 'admin', isAdm = u.role === 'admin';
         const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate().toLocaleDateString('fr-FR') : '';
-        const stripe = u.stripeSubscriptionId ? '<span class="adm-tag ok">Stripe lié</span>' : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Stripe non lié</span>');
+        const bs = u.billingStatus;
+        const stripe = (u.stripeSubscriptionId ? (bs === 'impaye' ? '<span class="adm-tag warn">⚠️ Prélèvement refusé</span>' : bs === 'resilie' ? '<span class="adm-tag warn">Résilié</span>' : '<span class="adm-tag ok">Prélèvement actif</span>') : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Prélèvement non configuré</span>'))
+            + (u.plan && u.plan !== 'offert' && !isAdm && (!u.stripeSubscriptionId || bs === 'resilie' || bs === 'impaye') ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accPayLink('${u.id}',this)" title="Génère le lien où le client enregistre son IBAN ou sa carte (8 € HT / mois ou formule annuelle)">💳 Lien de prélèvement</button>` : '');
         return `<div class="adm-row${u.status === 'suspendu' ? ' off' : ''}">
             <div><b>${accEsc(u.company || u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${u.company ? accEsc(u.displayName || '') + '<br>' : ''}${u.siret ? 'SIRET ' + accEsc(u.siret) + '<br>' : ''}${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${created ? '<br>Créé le ' + created : ''}</small></div>
             <div class="adm-svc">${Object.keys(SERVICES).map(k => `<label><input type="checkbox" ${sv[k] ? 'checked' : ''} ${isAdm ? 'disabled' : ''} onchange="accToggle('${u.id}','${k}',this)"> ${SERVICES[k].icon} ${SERVICES[k].label}</label>`).join('')}</div>
@@ -147,6 +149,25 @@ function accRender() {
             <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
         </div>`;
     }).join('') || '<p style="color:#888;">Aucun compte trouvé.</p>';
+}
+
+// Lien Stripe où le client enregistre son IBAN (prélèvement SEPA) ou sa carte ; l'abonnement se lie ensuite tout seul au compte
+const ACC_BACKEND = 'https://qrguide-backend.onrender.com';
+async function accPayLink(uid, btn) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    if (!u || !['mensuel', 'annuel'].includes(u.plan)) { alert('Choisissez d\'abord la formule Mensuel ou Annuel.'); return; }
+    const old = btn.textContent; btn.disabled = true; btn.textContent = 'Création du lien… (le serveur peut mettre 30 s à se réveiller)';
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/subscription-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, plan: u.plan }) });
+        const j = await r.json();
+        if (!r.ok || !j.url) throw new Error(j.error || 'Erreur ' + r.status);
+        try { await navigator.clipboard.writeText(j.url); } catch (e) {}
+        const subj = 'Votre abonnement QR Guide', body = 'Bonjour ' + (u.firstname || '') + ',\n\nPour activer votre abonnement QR Guide (' + (u.plan === 'annuel' ? 'formule annuelle' : '8 € HT / mois') + '), enregistrez votre moyen de paiement (prélèvement SEPA ou carte) sur ce lien sécurisé Stripe :\n' + j.url + '\n\nCordialement,\nClub Marketing — QR Guide';
+        st.className = 'adm-state'; st.innerHTML = '✓ Lien copié. <a href="mailto:' + encodeURIComponent(u.email) + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body) + '">Envoyer par e-mail au client</a>';
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Lien impossible : ' + e.message; console.error(e);
+    } finally { btn.disabled = false; btn.textContent = old; }
 }
 
 // Modification d'un champ d'abonnement (formule ou statut)
