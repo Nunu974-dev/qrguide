@@ -141,6 +141,7 @@ function accRender() {
                 <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select>
                 ${sv.logements ? `<label class="adm-max" title="Nombre maximum de guides pour ce compte">Guides max <input type="number" min="1" max="99" value="${Number(u.maxLogements) > 0 ? Number(u.maxLogements) : 3}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||3)))"></label>` : ''}
                 ${sv.restaurant ? `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS© <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc((accResto[u.id] || {}).jorders || '')}" onchange="accSetJorders('${u.id}',this)"></label>${(accResto[u.id] || {}).jorders ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accTablesQR('${u.id}')" title="Planche de QR codes à imprimer, un par table">🍽️ QR des tables</button>` : ''}` : ''}
+                ${sv.restaurant && accResto[u.id] ? `<a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Transformer le menu en cours en menu papier imprimable (service à facturer)" style="color:#1a1a1a;font-weight:700;font-size:.8rem;text-decoration:none;border:1px solid #ddd;border-radius:8px;padding:6px 10px;background:#fff;white-space:nowrap">🖨️ Menu papier</a>` : ''}
                 ${stripe}`}
             </div>
             <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
@@ -270,7 +271,7 @@ async function accServiceView(key) {
             const r = accResto[u.id];
             if (!r) return '<td colspan="4" style="color:#aaa;">Menu pas encore créé</td>';
             const items = (r.categories || []).reduce((n, c) => n + (c.items || []).length, 0);
-            return `<td>${accEsc(r.name || '')}</td><td>${items}</td><td>${accDate(r.updatedAt)}</td><td><a href="../menu.html?id=${u.id}" target="_blank" rel="noopener">Voir le menu ↗</a></td>`;
+            return `<td>${accEsc(r.name || '')}</td><td>${items}</td><td>${accDate(r.updatedAt)}</td><td><a href="../menu.html?id=${u.id}" target="_blank" rel="noopener">Voir le menu ↗</a><br><a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Menu papier imprimable, à proposer en service payant">🖨️ Menu papier ↗</a></td>`;
         };
     } else if (key === 'voitures') {
         note = '<p class="svc-note">Ce service est en préparation : activez-le pour les clients concernés, leur espace sera ouvert à la mise en service.</p>';

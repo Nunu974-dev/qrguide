@@ -119,6 +119,24 @@ const RC = (() => {
         return { open: false, text: en ? 'Closed' : 'Fermé' };
     }
 
+
+    // Horaires résumés pour le papier : « Lun–Sam : 11h30–14h30 · 18h30–22h », jours identiques regroupés ; renvoie une liste de lignes
+    function hoursSummary(w, lang) {
+        if (!hasHours(w)) return [];
+        const en = lang === 'en', names = en ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : SHORT_FR;
+        const key = d => (d.o && d.s.length ? d.s.map(x => fmtT(x[0], lang) + '–' + fmtT(x[1], lang)).join(' · ') : '');
+        const groups = [];
+        w.forEach((d, i) => {
+            const k = key(d); if (!k) return;
+            const last = groups[groups.length - 1];
+            if (last && last.k === k && last.end === i - 1) last.end = i; else groups.push({ k, start: i, end: i });
+        });
+        const lines = groups.map(g => (g.start === g.end ? names[g.start] : names[g.start] + '–' + names[g.end]) + ' : ' + g.k);
+        const closed = w.map((d, i) => (d.o && d.s.length ? null : names[i])).filter(Boolean);
+        if (closed.length) lines.push((en ? 'Closed: ' : 'Fermé : ') + closed.join(', '));
+        return lines;
+    }
+
     // ===================== Bas de page du menu : horaires, contact, WiFi =====================
     const socialUrl = (v, base) => { v = String(v || '').trim(); if (!v) return ''; if (/^https?:\/\//i.test(v)) return v; return base + v.replace(/^@/, '').replace(/^\/+/, ''); };
     const copyText = (btn, text) => {
@@ -318,6 +336,6 @@ const RC = (() => {
     const qrImg = (url, size) => 'https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 300) + 'x' + (size || 300) + '&data=' + encodeURIComponent(url);
 
     return { esc, pnum, fmt, allEn, normalize, caisseOn, serialize, menuUrl, qrImg, THEMES, JORDERS_RE,
-        DAYS_FR, DAYS_EN, SHORT_FR, normWeek, emptyWeek, hasHours, openStatus, infoHtml, INFO_CSS, HED_CSS, hoursEditor, copy: copyText,
+        DAYS_FR, DAYS_EN, SHORT_FR, normWeek, emptyWeek, hasHours, openStatus, hoursSummary, infoHtml, INFO_CSS, HED_CSS, hoursEditor, copy: copyText,
         resizeImage, blobToDataUrl, SPECIAL_PRESETS, injectCss, HOME_CSS, homeCardHtml, scansStats };
 })();
