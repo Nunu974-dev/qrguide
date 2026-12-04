@@ -173,8 +173,9 @@ async function accSendMail(uid, email, kind) {
         return 'qrguide';
     } catch (e) {
         console.error('Envoi QR Guide impossible, e-mail Firebase à la place :', e);
-        auth.languageCode = 'fr'; await auth.sendPasswordResetEmail(email);
         accLastMailError = e.message;
+        try { auth.languageCode = 'fr'; await auth.sendPasswordResetEmail(email); }
+        catch (e2) { throw new Error('serveur QR Guide : ' + e.message + ' ; Firebase : ' + (e2.code || e2.message)); }
         return 'firebase';
     }
 }
@@ -189,7 +190,7 @@ async function accResetMail(uid) {
         const how = await accSendMail(uid, u.email, 'reset');
         st.textContent = '✓ E-mail envoyé à ' + u.email + (how === 'firebase' ? ' (modèle standard Firebase, car : ' + accLastMailError + ')' : '');
     } catch (e) {
-        st.className = 'adm-state err'; st.textContent = 'Envoi impossible : ' + (e.code || e.message); console.error(e);
+        st.className = 'adm-state err'; st.textContent = 'Envoi impossible — ' + (e.message || e.code); console.error(e);
     }
 }
 
