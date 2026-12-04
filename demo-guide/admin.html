@@ -271,9 +271,10 @@
             <section id="section-accounts" class="content-section">
                 <div class="section-header">
                     <h2>👥 Clients &amp; abonnements</h2>
+                    <button type="button" class="btn-primary" id="nc-toggle" onclick="accToggleNew()">➕ Ajouter un client</button>
                 </div>
 
-                <div class="form-card">
+                <div class="form-card" id="nc-card" style="display:none;">
                     <h3 class="form-section-title">➕ Ouvrir un compte client</h3>
                     <p style="color:#666;margin:0 0 16px;">Le client reçoit un e-mail pour choisir son mot de passe, puis se connecte à son espace avec les services que vous activez ici.</p>
                     <div class="adm-form">

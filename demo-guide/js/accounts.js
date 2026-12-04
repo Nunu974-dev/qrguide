@@ -53,6 +53,15 @@ function accCompanyPick(i) {
     document.getElementById('nc-results').style.display = 'none';
 }
 
+// Panneau « nouveau client » : replié, il s'ouvre avec le bouton « Ajouter un client »
+function accToggleNew(force) {
+    const card = document.getElementById('nc-card'), btn = document.getElementById('nc-toggle');
+    const open = typeof force === 'boolean' ? force : card.style.display === 'none';
+    card.style.display = open ? '' : 'none';
+    btn.textContent = open ? '✕ Fermer' : '➕ Ajouter un client';
+    if (open) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = document.getElementById('nc-search'); if (f) f.focus(); }
+}
+
 // Ouvre un compte client : l'administrateur reste connecté, le client reçoit un e-mail pour choisir son mot de passe
 async function accCreate() {
     const msg = document.getElementById('nc-msg'), btn = document.getElementById('nc-btn');
@@ -86,6 +95,7 @@ async function accCreate() {
         ['nc-search', 'nc-company', 'nc-siret', 'nc-address', 'nc-first', 'nc-last', 'nc-email', 'nc-phone'].forEach(i => { document.getElementById(i).value = ''; });
         accFormServices();
         await accLoad();
+        setTimeout(() => { if (document.getElementById('nc-msg').textContent.startsWith('✓')) { accToggleNew(false); document.getElementById('nc-msg').textContent = ''; } }, 5000);
     } catch (e) {
         console.error(e);
         fail(e.code === 'auth/email-already-in-use' ? 'Cet e-mail a déjà un compte : retrouvez-le dans la liste ci-dessous pour gérer ses services.'

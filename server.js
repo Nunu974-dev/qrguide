@@ -606,7 +606,10 @@ app.post('/admin/update-email', async (req, res) => {
 
 // Envoie l'e-mail de choix de mot de passe (modèle QR Guide) ; c = document users/{uid}
 async function sendInviteMail(c, isNew) {
-        const link = await admin.auth().generatePasswordResetLink(c.email, { url: 'https://qrguide.fr/login.html' });
+        // Si qrguide.fr n'est pas dans les domaines autorisés de Firebase, on génère le lien sans adresse de retour
+        let link;
+        try { link = await admin.auth().generatePasswordResetLink(c.email, { url: 'https://qrguide.fr/login.html' }); }
+        catch (e) { console.error('lien avec retour refusé, nouvel essai sans :', e.message); link = await admin.auth().generatePasswordResetLink(c.email); }
         const hello = c.firstname ? 'Bonjour ' + c.firstname + ',' : 'Bonjour,';
         const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
         const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
