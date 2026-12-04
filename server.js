@@ -581,6 +581,57 @@ app.post('/admin/update-email', async (req, res) => {
 });
 
 // ===========================
+// E-mail d'invitation / de mot de passe à l'identité de QR Guide (envoyé depuis la boîte du domaine, pas par Firebase)
+// ===========================
+app.post('/admin/send-invite', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+
+        const { uid, kind } = req.body || {};
+        const snap = await fs.collection('users').doc(uid || '-').get();
+        if (!snap.exists) return res.status(404).json({ error: 'Client introuvable' });
+        const c = snap.data();
+        if (c.role === 'admin') return res.status(403).json({ error: 'Compte administrateur exclu' });
+
+        const link = await admin.auth().generatePasswordResetLink(c.email, { url: 'https://qrguide.fr/login.html' });
+        const isNew = kind === 'invite';
+        const hello = c.firstname ? 'Bonjour ' + c.firstname + ',' : 'Bonjour,';
+        const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+        const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;">
+<tr><td style="background:#1a1a1a;padding:22px 28px;color:#fff;font-size:20px;font-weight:700;">QR Guide</td></tr>
+<tr><td style="padding:28px;line-height:1.6;font-size:15px;">
+<p style="margin:0 0 14px;">${hello}</p>
+<p style="margin:0 0 14px;">${isNew ? 'Votre espace QR Guide' + (c.company ? ' pour <b>' + esc(c.company) + '</b>' : '') + ' est prêt. Pour y accéder, choisissez votre mot de passe en cliquant sur le bouton ci-dessous.' : 'Vous avez demandé à changer le mot de passe de votre espace QR Guide. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.'}</p>
+<p style="text-align:center;margin:26px 0;"><a href="${link}" style="background:#1a1a1a;color:#fff;text-decoration:none;padding:14px 26px;border-radius:10px;font-weight:700;display:inline-block;">${isNew ? 'Créer mon mot de passe' : 'Choisir un nouveau mot de passe'}</a></p>
+<p style="margin:0 0 6px;font-size:13px;color:#666;">Votre identifiant de connexion : <b>${esc(c.email)}</b></p>
+<p style="margin:0 0 14px;font-size:13px;color:#666;">Ce lien est personnel et valable un temps limité. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br><span style="word-break:break-all;">${link}</span></p>
+<p style="margin:0;">Une question ? Répondez simplement à cet e-mail.<br>À bientôt,<br><b>L'équipe QR Guide</b></p>
+</td></tr>
+<tr><td style="background:#f4f4f6;padding:14px 28px;font-size:12px;color:#888;">EURL Club Marketing · qrguide.fr</td></tr>
+</table></td></tr></table></body></html>`;
+        await transporter.sendMail({
+            from: '"QR Guide" <' + process.env.SMTP_USER + '>',
+            replyTo: process.env.SMTP_USER,
+            to: c.email,
+            subject: isNew ? 'Bienvenue sur QR Guide : créez votre mot de passe' : 'QR Guide : choisissez un nouveau mot de passe',
+            html,
+            text: hello + '\n\n' + (isNew ? 'Votre espace QR Guide est prêt. Choisissez votre mot de passe ici : ' : 'Choisissez un nouveau mot de passe ici : ') + link + '\n\nIdentifiant : ' + c.email + '\n\nL\'équipe QR Guide'
+        });
+        res.json({ ok: true, email: c.email });
+    } catch (e) {
+        console.error('❌ send-invite:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// ===========================
 // Webhook Stripe - AVEC RAWBODY SAUVEGARDÉ
 // ===========================
 app.post('/webhook', async (req, res) => {

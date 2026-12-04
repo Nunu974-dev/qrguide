@@ -79,10 +79,10 @@ async function accCreate() {
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
         await db.collection('users').doc(uid).update({ services });
-        await secAuth.sendPasswordResetEmail(email);
         await secAuth.signOut();
+        const how = await accSendMail(uid, email, 'invite').catch(() => 'erreur');
         msg.style.color = '#2ecc71';
-        msg.textContent = '✓ Compte créé. Un e-mail d\'invitation a été envoyé à ' + email + '.';
+        msg.textContent = '✓ Compte créé. Un e-mail d\'invitation a été envoyé à ' + email + (how === 'firebase' ? ' (modèle standard : le serveur ne répond pas)' : '') + '.';
         ['nc-search', 'nc-company', 'nc-siret', 'nc-address', 'nc-first', 'nc-last', 'nc-email', 'nc-phone'].forEach(i => { document.getElementById(i).value = ''; });
         accFormServices();
         await accLoad();
@@ -153,6 +153,20 @@ function accRender() {
     }).join('') || '<p style="color:#888;">Aucun compte trouvé.</p>';
 }
 
+// Envoie l'e-mail (aux couleurs de QR Guide, depuis le serveur) ; à défaut, retombe sur l'e-mail standard de Firebase
+async function accSendMail(uid, email, kind) {
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/send-invite', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, kind }) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return 'qrguide';
+    } catch (e) {
+        console.error('Envoi QR Guide impossible, e-mail Firebase à la place :', e);
+        auth.languageCode = 'fr'; await auth.sendPasswordResetEmail(email);
+        return 'firebase';
+    }
+}
+
 // Renvoie au client un e-mail pour choisir (ou changer) son mot de passe ; sert aussi de nouvelle invitation
 async function accResetMail(uid) {
     const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
@@ -160,9 +174,8 @@ async function accResetMail(uid) {
     if (!confirm('Envoyer à ' + u.email + ' un e-mail pour choisir son mot de passe ?')) return;
     st.className = 'adm-state'; st.textContent = 'Envoi…';
     try {
-        auth.languageCode = 'fr';
-        await auth.sendPasswordResetEmail(u.email);
-        st.textContent = '✓ E-mail envoyé à ' + u.email;
+        const how = await accSendMail(uid, u.email, 'reset');
+        st.textContent = '✓ E-mail envoyé à ' + u.email + (how === 'firebase' ? ' (modèle standard : le serveur ne répond pas)' : '');
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Envoi impossible : ' + (e.code || e.message); console.error(e);
     }
@@ -184,7 +197,7 @@ async function accChangeEmail(uid) {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
         u.email = email;
-        try { auth.languageCode = 'fr'; await auth.sendPasswordResetEmail(email); } catch (e) { console.error(e); }
+        try { await accSendMail(uid, email, 'invite'); } catch (e) { console.error(e); }
         accRender();
         const e2 = document.getElementById('adm-st-' + uid); if (e2) e2.textContent = '✓ E-mail changé. Un e-mail de mot de passe a été envoyé à ' + email;
     } catch (e) {
