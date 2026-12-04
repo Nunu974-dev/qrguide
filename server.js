@@ -68,6 +68,31 @@ const STRIPE_PRICE_IDS = {
     annuel: process.env.STRIPE_PRICE_ANNUEL || 'price_1SfjVAIuJcG0yZsyaL4WutuC'
 };
 
+// ===========================
+// Envoi des e-mails : Render bloque l'accès direct au SMTP ; on passe par le relais PHP de l'hébergement du site
+// (relay-mail.php, jeton signé avec le mot de passe SMTP). Si le relais échoue, on tente le SMTP direct.
+// ===========================
+async function deliverMail(opts) {
+    const crypto = require('crypto');
+    try {
+        const ts = Math.floor(Date.now() / 1000);
+        const subject = opts.subject || '';
+        const sig = crypto.createHmac('sha256', process.env.SMTP_PASS || '').update(ts + '|' + opts.to + '|' + subject).digest('hex');
+        const fromName = (String(opts.from || '').match(/^"?([^"<]+?)"?\s*</) || [])[1] || 'QR Guide';
+        const r = await fetch(process.env.MAIL_RELAY_URL || 'https://qrguide.fr/relay-mail.php', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ to: opts.to, subject, html: opts.html, text: opts.text, fromName, ts, sig }),
+            signal: AbortSignal.timeout(20000)
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok) return;
+        throw new Error('relais: ' + (j.error || 'HTTP ' + r.status));
+    } catch (e) {
+        console.error('⚠️ Relais e-mail impossible, essai SMTP direct :', e.message);
+        return transporter.sendMail(opts);
+    }
+}
+
 // Fonction pour envoyer email via Nodemailer
 async function sendConfirmationEmail(customerEmail, customerName, plan, plaques, total, plaqueFormat, propertyCount, propertyType, message, tempPassword = null, isNewUser = true) {
     const planText = plan === 'mensuel' ? 'Mensuelle (8€/mois)' : 'Annuelle (75€/an)';
@@ -201,7 +226,7 @@ async function sendConfirmationEmail(customerEmail, customerName, plan, plaques,
     };
 
     try {
-        await transporter.sendMail(mailOptions);
+        await deliverMail(mailOptions);
         console.log('📧 Email envoyé via SMTP Hostinger à:', customerEmail);
         return true;
     } catch (error) {
@@ -262,7 +287,7 @@ async function sendAdminNotification(customerEmail, customerName, plan, plaques,
     };
 
     try {
-        await transporter.sendMail(mailOptions);
+        await deliverMail(mailOptions);
         console.log('📧 Notification admin envoyée');
         return true;
     } catch (error) {
@@ -559,7 +584,7 @@ app.post('/admin/subscription-link', async (req, res) => {
 </td></tr>
 <tr><td style="background:#f4f4f6;padding:14px 28px;font-size:12px;color:#888;">EURL Club Marketing · qrguide.fr</td></tr>
 </table></td></tr></table></body></html>`;
-            await transporter.sendMail({
+            await deliverMail({
                 from: '"QR Guide" <' + process.env.SMTP_USER + '>', replyTo: process.env.SMTP_USER, to: c.email,
                 subject: 'QR Guide : activez votre abonnement', html,
                 text: hello + '\n\nPour activer votre abonnement QR Guide (' + offre + '), enregistrez votre moyen de paiement ici : ' + session.url + '\n\nL\'équipe QR Guide'
@@ -626,7 +651,7 @@ async function sendInviteMail(c, isNew) {
 </td></tr>
 <tr><td style="background:#f4f4f6;padding:14px 28px;font-size:12px;color:#888;">EURL Club Marketing · qrguide.fr</td></tr>
 </table></td></tr></table></body></html>`;
-        await transporter.sendMail({
+        await deliverMail({
             from: '"QR Guide" <' + process.env.SMTP_USER + '>',
             replyTo: process.env.SMTP_USER,
             to: c.email,
@@ -1076,7 +1101,7 @@ app.post('/notify-new-guide', async (req, res) => {
             html: htmlContent
         };
 
-        await transporter.sendMail(mailOptions);
+        await deliverMail(mailOptions);
         console.log('✅ Email envoyé au gestionnaire:', adminEmail);
 
         res.json({ success: true, message: 'Email envoyé' });
