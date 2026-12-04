@@ -89,7 +89,8 @@ async function deliverMail(opts) {
         throw new Error('relais: ' + (j.error || 'HTTP ' + r.status));
     } catch (e) {
         console.error('⚠️ Relais e-mail impossible, essai SMTP direct :', e.message);
-        return transporter.sendMail(opts);
+        try { return await transporter.sendMail(opts); }
+        catch (e2) { throw new Error('relais e-mail : ' + e.message + ' ; SMTP direct : ' + e2.message); }
     }
 }
 
@@ -409,6 +410,7 @@ app.get('/', (req, res) => {
     res.json({ 
         status: 'QRGUIDE Backend prêt ✅',
         version: '1.0.0',
+        mail: 'relais',
         endpoints: ['/create-checkout-session']
     });
 });
