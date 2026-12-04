@@ -542,7 +542,31 @@ app.post('/admin/subscription-link', async (req, res) => {
         };
         if (process.env.STRIPE_TAX_RATE) params.line_items[0].tax_rates = [process.env.STRIPE_TAX_RATE];
         const session = await stripe.checkout.sessions.create(params);
-        res.json({ url: session.url, email: c.email });
+        let sent = false;
+        if ((req.body || {}).send) {
+            const hello = c.firstname ? 'Bonjour ' + c.firstname + ',' : 'Bonjour,';
+            const offre = plan === 'annuel' ? 'la formule annuelle (75 € HT par an)' : 'la formule mensuelle (8 € HT par mois)';
+            const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;">
+<tr><td style="background:#1a1a1a;padding:22px 28px;color:#fff;font-size:20px;font-weight:700;">QR Guide</td></tr>
+<tr><td style="padding:28px;line-height:1.6;font-size:15px;">
+<p style="margin:0 0 14px;">${hello}</p>
+<p style="margin:0 0 14px;">Pour activer votre abonnement QR Guide, ${offre}, enregistrez votre moyen de paiement : prélèvement SEPA (IBAN) ou carte bancaire. Le paiement est sécurisé par Stripe.</p>
+<p style="text-align:center;margin:26px 0;"><a href="${session.url}" style="background:#1a1a1a;color:#fff;text-decoration:none;padding:14px 26px;border-radius:10px;font-weight:700;display:inline-block;">Enregistrer mon moyen de paiement</a></p>
+<p style="margin:0 0 14px;font-size:13px;color:#666;">Le prélèvement est ensuite automatique et vous pouvez demander l'arrêt à tout moment. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br><span style="word-break:break-all;">${session.url}</span></p>
+<p style="margin:0;">Une question ? Répondez simplement à cet e-mail.<br><b>L'équipe QR Guide</b></p>
+</td></tr>
+<tr><td style="background:#f4f4f6;padding:14px 28px;font-size:12px;color:#888;">EURL Club Marketing · qrguide.fr</td></tr>
+</table></td></tr></table></body></html>`;
+            await transporter.sendMail({
+                from: '"QR Guide" <' + process.env.SMTP_USER + '>', replyTo: process.env.SMTP_USER, to: c.email,
+                subject: 'QR Guide : activez votre abonnement', html,
+                text: hello + '\n\nPour activer votre abonnement QR Guide (' + offre + '), enregistrez votre moyen de paiement ici : ' + session.url + '\n\nL\'équipe QR Guide'
+            });
+            sent = true;
+        }
+        res.json({ url: session.url, email: c.email, sent });
     } catch (e) {
         console.error('❌ subscription-link:', e.message);
         res.status(500).json({ error: e.message });

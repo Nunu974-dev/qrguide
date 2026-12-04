@@ -212,15 +212,16 @@ const ACC_BACKEND = 'https://qrguide-backend.onrender.com';
 async function accPayLink(uid, btn) {
     const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
     if (!u || !['mensuel', 'annuel'].includes(u.plan)) { alert('Choisissez d\'abord la formule Mensuel ou Annuel.'); return; }
+    const send = confirm('Envoyer le lien de prélèvement par e-mail à ' + u.email + ' ?\n\nOK = envoi automatique au client\nAnnuler = copier seulement le lien');
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Création du lien… (le serveur peut mettre 30 s à se réveiller)';
     try {
         const token = await auth.currentUser.getIdToken();
-        const r = await fetch(ACC_BACKEND + '/admin/subscription-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, plan: u.plan }) });
+        const r = await fetch(ACC_BACKEND + '/admin/subscription-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, plan: u.plan, send }) });
         const j = await r.json();
         if (!r.ok || !j.url) throw new Error(j.error || 'Erreur ' + r.status);
         try { await navigator.clipboard.writeText(j.url); } catch (e) {}
         const subj = 'Votre abonnement QR Guide', body = 'Bonjour ' + (u.firstname || '') + ',\n\nPour activer votre abonnement QR Guide (' + (u.plan === 'annuel' ? 'formule annuelle' : '8 € HT / mois') + '), enregistrez votre moyen de paiement (prélèvement SEPA ou carte) sur ce lien sécurisé Stripe :\n' + j.url + '\n\nCordialement,\nClub Marketing — QR Guide';
-        st.className = 'adm-state'; st.innerHTML = '✓ Lien copié. <a href="mailto:' + encodeURIComponent(u.email) + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body) + '">Envoyer par e-mail au client</a>';
+        st.className = 'adm-state'; st.innerHTML = (j.sent ? '✓ Lien envoyé par e-mail à ' + accEsc(j.email) + ' (et copié). ' : '✓ Lien copié. ') + '<a href="mailto:' + encodeURIComponent(u.email) + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body) + '">Envoyer par e-mail au client</a>';
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Lien impossible : ' + e.message; console.error(e);
     } finally { btn.disabled = false; btn.textContent = old; }
