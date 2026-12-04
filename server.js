@@ -580,26 +580,9 @@ app.post('/admin/update-email', async (req, res) => {
     }
 });
 
-// ===========================
-// E-mail d'invitation / de mot de passe à l'identité de QR Guide (envoyé depuis la boîte du domaine, pas par Firebase)
-// ===========================
-app.post('/admin/send-invite', async (req, res) => {
-    try {
-        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-        if (!token) return res.status(401).json({ error: 'Non connecté' });
-        const decoded = await admin.auth().verifyIdToken(token);
-        const fs = admin.firestore();
-        const me = await fs.collection('users').doc(decoded.uid).get();
-        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
-
-        const { uid, kind } = req.body || {};
-        const snap = await fs.collection('users').doc(uid || '-').get();
-        if (!snap.exists) return res.status(404).json({ error: 'Client introuvable' });
-        const c = snap.data();
-        if (c.role === 'admin') return res.status(403).json({ error: 'Compte administrateur exclu' });
-
+// Envoie l'e-mail de choix de mot de passe (modèle QR Guide) ; c = document users/{uid}
+async function sendInviteMail(c, isNew) {
         const link = await admin.auth().generatePasswordResetLink(c.email, { url: 'https://qrguide.fr/login.html' });
-        const isNew = kind === 'invite';
         const hello = c.firstname ? 'Bonjour ' + c.firstname + ',' : 'Bonjour,';
         const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
         const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
@@ -624,6 +607,49 @@ app.post('/admin/send-invite', async (req, res) => {
             html,
             text: hello + '\n\n' + (isNew ? 'Votre espace QR Guide est prêt. Choisissez votre mot de passe ici : ' : 'Choisissez un nouveau mot de passe ici : ') + link + '\n\nIdentifiant : ' + c.email + '\n\nL\'équipe QR Guide'
         });
+}
+
+// « Mot de passe oublié » de la page de connexion : même e-mail QR Guide ; réponse identique que le compte existe ou non
+const forgotHits = new Map();
+app.post('/public/forgot-password', async (req, res) => {
+    res.json({ ok: true });
+    try {
+        const email = String((req.body || {}).email || '').trim().toLowerCase();
+        if (!/^\S+@\S+\.\S+$/.test(email)) return;
+        const now = Date.now(), ip = req.headers['x-forwarded-for'] || req.ip || '?';
+        for (const [k, v] of forgotHits) if (now - v.t > 3600000) forgotHits.delete(k);
+        for (const key of ['e:' + email, 'i:' + ip]) {
+            const h = forgotHits.get(key) || { t: now, n: 0 };
+            h.n++; forgotHits.set(key, h);
+            if (h.n > (key[0] === 'e' ? 3 : 20)) return;
+        }
+        const q = await admin.firestore().collection('users').where('email', '==', email).limit(1).get();
+        if (q.empty) return;
+        const c = q.docs[0].data();
+        if (c.role === 'admin') return;
+        await sendInviteMail(c, false);
+    } catch (e) { console.error('❌ forgot-password:', e.message); }
+});
+
+// ===========================
+// E-mail d'invitation / de mot de passe à l'identité de QR Guide (envoyé depuis la boîte du domaine, pas par Firebase)
+// ===========================
+app.post('/admin/send-invite', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+
+        const { uid, kind } = req.body || {};
+        const snap = await fs.collection('users').doc(uid || '-').get();
+        if (!snap.exists) return res.status(404).json({ error: 'Client introuvable' });
+        const c = snap.data();
+        if (c.role === 'admin') return res.status(403).json({ error: 'Compte administrateur exclu' });
+
+        await sendInviteMail(c, kind === 'invite');
         res.json({ ok: true, email: c.email });
     } catch (e) {
         console.error('❌ send-invite:', e.message);

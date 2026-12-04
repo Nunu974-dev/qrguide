@@ -405,8 +405,14 @@
             }
             
             try {
-                await auth.sendPasswordResetEmail(email);
-                showAlert('Email de réinitialisation envoyé ! Vérifiez votre boîte mail.', 'success');
+                // E-mail QR Guide envoyé par notre serveur ; à défaut, e-mail standard de Firebase
+                let sent = false;
+                try {
+                    const r = await fetch('https://qrguide-backend.onrender.com/public/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+                    sent = r.ok;
+                } catch (e) {}
+                if (!sent) { auth.languageCode = 'fr'; await auth.sendPasswordResetEmail(email); }
+                showAlert('Si un compte existe avec cette adresse, un e-mail de réinitialisation vient d\'être envoyé. Vérifiez votre boîte mail (et les courriers indésirables).', 'success');
             } catch (error) {
                 console.error('Erreur reset:', error);
                 showAlert('Erreur lors de l\'envoi de l\'email', 'error');
