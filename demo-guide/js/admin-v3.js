@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Vérifier authentification admin
     auth.onAuthStateChanged(async (user) => {
         if (!user) {
-            window.location.href = '../login.html';
+            window.location.href = '../admin-login.html';
             return;
         }
         
@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!userData || userData.role !== 'admin') {
             alert('Accès réservé aux administrateurs');
             await auth.signOut();
-            window.location.href = '../login.html';
+            window.location.href = '../admin-login.html';
             return;
         }
         
@@ -406,7 +406,7 @@ function filterClients() {
 async function logout() {
     try {
         await auth.signOut();
-        window.location.href = '../login.html';
+        window.location.href = '../admin-login.html';
     } catch (error) {
         console.error('Erreur déconnexion:', error);
     }
@@ -1104,7 +1104,7 @@ function generateClientPage(client) {
 function logout() {
     if (confirm('Voulez-vous vraiment vous déconnecter ?')) {
         auth.signOut().then(() => {
-            window.location.href = '../login.html';
+            window.location.href = '../admin-login.html';
         });
     }
 }

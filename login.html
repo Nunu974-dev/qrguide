@@ -368,9 +368,10 @@
                     throw new Error('Compte non trouvé');
                 }
                 
-                // Rediriger selon le rôle
+                // Rediriger selon le rôle (l'administrateur a sa propre page d'accès)
                 if (userData.role === 'admin') {
-                    window.location.href = 'demo-guide/admin.html';
+                    await auth.signOut();
+                    window.location.href = 'admin-login.html';
                 } else {
                     window.location.href = 'mon-compte.html';
                 }
@@ -427,7 +428,8 @@
                 
                 if (userData) {
                     if (userData.role === 'admin') {
-                        window.location.href = 'demo-guide/admin.html';
+                        // Session administrateur ouverte dans ce navigateur : on ne l'emmène pas dans l'espace client
+                        document.getElementById('alert-container').innerHTML = '<div class="alert alert-success">Une session administrateur est ouverte sur ce navigateur. <a href="demo-guide/admin.html">Ouvrir l\'admin</a> · <a href="logout.html">Se déconnecter</a></div>';
                     } else {
                         window.location.href = 'mon-compte.html';
                     }

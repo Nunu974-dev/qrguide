@@ -122,7 +122,7 @@ function msg(h) { $('root').innerHTML = '<div class="msg">' + h + '</div>'; $('b
 
 // Réservé à l'administrateur QR Guide (le menu papier est un service à facturer)
 auth.onAuthStateChanged(async user => {
-  if (!user) { location.href = 'login.html'; return; }
+  if (!user) { location.href = 'admin-login.html'; return; }
   try {
     const u = await db.collection('users').doc(user.uid).get();
     if (!u.exists || u.data().role !== 'admin') { msg('<h3>Accès réservé</h3><p>Le menu papier est un service proposé par QR Guide.<br>Contactez-nous à <a href="mailto:contact@qrguide.fr">contact@qrguide.fr</a>.</p>'); return; }

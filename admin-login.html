@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Accès administrateur - QRGUIDE</title>
+    <link rel="icon" type="image/jpeg" href="img/logo_icone.jpg">
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1a1a1a;font-family:Inter,Arial,sans-serif;padding:20px}
+        .box{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:36px 32px;border-top:5px solid #d4af37}
+        .box img{display:block;margin:0 auto 18px;width:190px;height:auto}
+        h1{font-size:1.25rem;text-align:center;margin:0 0 4px;color:#1a1a1a}
+        p.sub{text-align:center;color:#777;font-size:.9rem;margin:0 0 22px}
+        label{display:block;font-weight:600;font-size:.85rem;margin:14px 0 6px;color:#333}
+        input{width:100%;padding:12px 14px;border:1.5px solid #ddd;border-radius:10px;font-size:1rem}
+        input:focus{outline:none;border-color:#d4af37}
+        button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:10px;background:#d4af37;color:#1a1a1a;font-weight:700;font-size:1rem;cursor:pointer}
+        button:disabled{opacity:.6;cursor:default}
+        .msg{margin-top:16px;font-size:.9rem;text-align:center;color:#c0392b;min-height:1.2em}
+        .back{display:block;text-align:center;margin-top:18px;font-size:.85rem;color:#888;text-decoration:none}
+    </style>
+</head>
+<body>
+    <div class="box">
+        <img src="img/logo.png" alt="QRGUIDE">
+        <h1>🔒 Accès administrateur</h1>
+        <p class="sub">Réservé à l'équipe QR Guide</p>
+        <form id="f">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" required autocomplete="username">
+            <label for="password">Mot de passe</label>
+            <input type="password" id="password" required autocomplete="current-password">
+            <button type="submit" id="btn">Se connecter</button>
+        </form>
+        <div class="msg" id="msg"></div>
+        <a class="back" href="login.html">← Espace client</a>
+    </div>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script>
+        const msg = document.getElementById('msg'), btn = document.getElementById('btn');
+        let busy = false;
+        async function isAdmin(user) {
+            const d = await db.collection('users').doc(user.uid).get();
+            return !!(d.exists && d.data().role === 'admin');
+        }
+        // Déjà connecté en administrateur : on entre directement. Un client connecté ici est déconnecté (il a son propre espace).
+        auth.onAuthStateChanged(async user => {
+            if (!user || busy) return;
+            try {
+                if (await isAdmin(user)) { location.href = 'demo-guide/admin.html'; }
+                else { await auth.signOut(); msg.textContent = 'Ce compte n\'est pas un compte administrateur.'; }
+            } catch (e) { console.error(e); }
+        });
+        document.getElementById('f').addEventListener('submit', async e => {
+            e.preventDefault(); busy = true; btn.disabled = true; msg.textContent = '';
+            try {
+                const c = await auth.signInWithEmailAndPassword(document.getElementById('email').value.trim(), document.getElementById('password').value);
+                if (await isAdmin(c.user)) { location.href = 'demo-guide/admin.html'; return; }
+                await auth.signOut();
+                msg.textContent = 'Ce compte n\'est pas un compte administrateur.';
+            } catch (err) {
+                msg.textContent = err.code === 'auth/too-many-requests' ? 'Trop de tentatives. Réessayez plus tard.' : 'E-mail ou mot de passe incorrect.';
+            }
+            busy = false; btn.disabled = false;
+        });
+    </script>
+</body>
+</html>
