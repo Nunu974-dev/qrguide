@@ -575,16 +575,16 @@ app.post('/admin/subscription-link', async (req, res) => {
             const offre = plan === 'annuel' ? 'la formule annuelle (75 € HT par an)' : 'la formule mensuelle (8 € HT par mois)';
             const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
-<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;">
-<tr><td style="background:#1a1a1a;padding:22px 28px;color:#fff;font-size:20px;font-weight:700;">QR Guide</td></tr>
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e8e2cf;">
+<tr><td style="background:#ffffff;padding:26px 28px 18px;border-bottom:4px solid #d4af37;"><img src="https://qrguide.fr/img/logo-email.png" width="190" alt="QRguide.fr" style="display:block;border:0;height:auto;"></td></tr>
 <tr><td style="padding:28px;line-height:1.6;font-size:15px;">
 <p style="margin:0 0 14px;">${hello}</p>
 <p style="margin:0 0 14px;">Pour activer votre abonnement QR Guide, ${offre}, enregistrez votre moyen de paiement : prélèvement SEPA (IBAN) ou carte bancaire. Le paiement est sécurisé par Stripe.</p>
-<p style="text-align:center;margin:26px 0;"><a href="${session.url}" style="background:#1a1a1a;color:#fff;text-decoration:none;padding:14px 26px;border-radius:10px;font-weight:700;display:inline-block;">Enregistrer mon moyen de paiement</a></p>
+<p style="text-align:center;margin:26px 0;"><a href="${session.url}" style="background:#d4af37;color:#1a1a1a;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;display:inline-block;">Enregistrer mon moyen de paiement</a></p>
 <p style="margin:0 0 14px;font-size:13px;color:#666;">Le prélèvement est ensuite automatique et vous pouvez demander l'arrêt à tout moment. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br><span style="word-break:break-all;">${session.url}</span></p>
 <p style="margin:0;">Une question ? Répondez simplement à cet e-mail.<br><b>L'équipe QR Guide</b></p>
 </td></tr>
-<tr><td style="background:#f4f4f6;padding:14px 28px;font-size:12px;color:#888;">EURL Club Marketing · qrguide.fr</td></tr>
+<tr><td style="background:#1a1a1a;padding:16px 28px;font-size:12px;color:#bbb;">EURL Club Marketing · <a href="https://qrguide.fr" style="color:#d4af37;text-decoration:none;">qrguide.fr</a></td></tr>
 </table></td></tr></table></body></html>`;
             await deliverMail({
                 from: '"QR Guide" <' + process.env.SMTP_USER + '>', replyTo: process.env.SMTP_USER, to: c.email,
@@ -641,17 +641,17 @@ async function sendInviteMail(c, isNew) {
         const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
         const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
-<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;">
-<tr><td style="background:#1a1a1a;padding:22px 28px;color:#fff;font-size:20px;font-weight:700;">QR Guide</td></tr>
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e8e2cf;">
+<tr><td style="background:#ffffff;padding:26px 28px 18px;border-bottom:4px solid #d4af37;"><img src="https://qrguide.fr/img/logo-email.png" width="190" alt="QRguide.fr" style="display:block;border:0;height:auto;"></td></tr>
 <tr><td style="padding:28px;line-height:1.6;font-size:15px;">
 <p style="margin:0 0 14px;">${hello}</p>
 <p style="margin:0 0 14px;">${isNew ? 'Votre espace QR Guide' + (c.company ? ' pour <b>' + esc(c.company) + '</b>' : '') + ' est prêt. Pour y accéder, choisissez votre mot de passe en cliquant sur le bouton ci-dessous.' : 'Vous avez demandé à changer le mot de passe de votre espace QR Guide. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.'}</p>
-<p style="text-align:center;margin:26px 0;"><a href="${link}" style="background:#1a1a1a;color:#fff;text-decoration:none;padding:14px 26px;border-radius:10px;font-weight:700;display:inline-block;">${isNew ? 'Créer mon mot de passe' : 'Choisir un nouveau mot de passe'}</a></p>
+<p style="text-align:center;margin:26px 0;"><a href="${link}" style="background:#d4af37;color:#1a1a1a;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;display:inline-block;">${isNew ? 'Créer mon mot de passe' : 'Choisir un nouveau mot de passe'}</a></p>
 <p style="margin:0 0 6px;font-size:13px;color:#666;">Votre identifiant de connexion : <b>${esc(c.email)}</b></p>
 <p style="margin:0 0 14px;font-size:13px;color:#666;">Ce lien est personnel et valable un temps limité. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br><span style="word-break:break-all;">${link}</span></p>
 <p style="margin:0;">Une question ? Répondez simplement à cet e-mail.<br>À bientôt,<br><b>L'équipe QR Guide</b></p>
 </td></tr>
-<tr><td style="background:#f4f4f6;padding:14px 28px;font-size:12px;color:#888;">EURL Club Marketing · qrguide.fr</td></tr>
+<tr><td style="background:#1a1a1a;padding:16px 28px;font-size:12px;color:#bbb;">EURL Club Marketing · <a href="https://qrguide.fr" style="color:#d4af37;text-decoration:none;">qrguide.fr</a></td></tr>
 </table></td></tr></table></body></html>`;
         await deliverMail({
             from: '"QR Guide" <' + process.env.SMTP_USER + '>',
