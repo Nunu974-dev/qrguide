@@ -138,12 +138,15 @@ function accRender() {
         if (f && f !== 'all') return grantedServices(u, u._hasResto)[f];
         return true;
     });
-    document.getElementById('adm-count').textContent = rows.length + ' compte(s) sur ' + accUsers.length;
+    const nouveaux = accUsers.filter(u => u.billingSince && u.billingSince.toDate && (Date.now() - u.billingSince.toDate().getTime()) < 14 * 864e5);
+    document.getElementById('adm-count').textContent = rows.length + ' compte(s) sur ' + accUsers.length + (nouveaux.length ? ' · 🆕 ' + nouveaux.length + ' prélèvement(s) enregistré(s) ces 14 derniers jours : ' + nouveaux.map(u => u.company || u.displayName).join(', ') : '');
     document.getElementById('adm-list').innerHTML = rows.map(u => {
         const sv = grantedServices(u, u._hasResto), legacy = !u.services && u.role !== 'admin', isAdm = u.role === 'admin';
         const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate().toLocaleDateString('fr-FR') : '';
         const bs = u.billingStatus;
-        const stripe = (u.stripeSubscriptionId ? (bs === 'impaye' ? '<span class="adm-tag warn">⚠️ Prélèvement refusé</span>' : bs === 'resilie' ? '<span class="adm-tag warn">Résilié</span>' : '<span class="adm-tag ok">Prélèvement actif</span>') : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Prélèvement non configuré</span>'))
+        const since = u.billingSince && u.billingSince.toDate ? u.billingSince.toDate() : null;
+        const fresh = since && (Date.now() - since.getTime()) < 14 * 864e5;
+        const stripe = (u.stripeSubscriptionId ? (bs === 'impaye' ? '<span class="adm-tag warn">⚠️ Prélèvement refusé</span>' : bs === 'resilie' ? '<span class="adm-tag warn">Résilié</span>' : '<span class="adm-tag ok">Prélèvement actif</span>' + (fresh ? ' <span class="adm-tag" style="background:#d4af37;color:#1a1a1a">🆕 enregistré le ' + since.toLocaleDateString('fr-FR') + '</span>' : '')) : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Prélèvement non configuré</span>'))
             + (u.plan && u.plan !== 'offert' && !isAdm && (!u.stripeSubscriptionId || bs === 'resilie' || bs === 'impaye') ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accPayLink('${u.id}',this)" title="Génère le lien où le client enregistre son IBAN ou sa carte (8 € HT / mois ou formule annuelle)">💳 Lien de prélèvement</button>` : '');
         return `<div class="adm-row${u.status === 'suspendu' ? ' off' : ''}">
             <div><b>${accEsc(u.company || u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${u.company ? accEsc(u.displayName || '') + '<br>' : ''}${u.siret ? 'SIRET ' + accEsc(u.siret) + '<br>' : ''}${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${created ? '<br>Créé le ' + created : ''}</small></div>

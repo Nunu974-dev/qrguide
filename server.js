@@ -711,6 +711,56 @@ app.post('/admin/send-invite', async (req, res) => {
     }
 });
 
+// Enveloppe commune des e-mails QR Guide (bandeau logo + filet or, pied sombre)
+function brandedMail(inner) {
+    return `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e8e2cf;">
+<tr><td style="background:#ffffff;padding:26px 28px 18px;border-bottom:4px solid #d4af37;"><img src="https://qrguide.fr/img/logo-email.png" width="190" alt="QRguide.fr" style="display:block;border:0;height:auto;"></td></tr>
+<tr><td style="padding:28px;line-height:1.6;font-size:15px;">${inner}</td></tr>
+<tr><td style="background:#1a1a1a;padding:16px 28px;font-size:12px;color:#bbb;">EURL Club Marketing · <a href="https://qrguide.fr" style="color:#d4af37;text-decoration:none;">qrguide.fr</a></td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+// Après l'enregistrement du prélèvement d'un client créé dans l'admin : merci + mode d'emploi au client, alerte à l'équipe
+async function notifyAdminSubscription(uid, plan, session) {
+    const snap = await admin.firestore().collection('users').doc(uid).get();
+    if (!snap.exists) return;
+    const c = snap.data();
+    const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+    const hello = c.firstname ? 'Bonjour ' + esc(c.firstname) + ',' : 'Bonjour,';
+    const offre = plan === 'annuel' ? 'Formule annuelle : 75 € HT par an' : 'Formule mensuelle : 8 € HT par mois';
+    const sv = c.services || {};
+    const lines = [];
+    if (sv.restaurant) lines.push('<b>🍽️ Restaurant</b> : votre carte en ligne (menu consultable par QR code, thèmes, français / anglais), horaires, photo de couverture, plat du jour ou mise en avant, promotions, Wi-Fi et contact, statistiques de scans. Votre QR code reste le même quand vous modifiez la carte.');
+    if (sv.logements) lines.push('<b>🏠 Guides logements et hôtels</b> : créez et modifiez les guides numériques de vos hébergements (jusqu\'à ' + (Number(c.maxLogements) > 0 ? Number(c.maxLogements) : 3) + ' guides), partagés à vos voyageurs par QR code.');
+    if (sv.voitures) lines.push('<b>🚗 Location de voitures</b> : votre guide pour vos clients de location.');
+    if (!lines.length) lines.push('Votre espace est prêt ; vos services seront activés par notre équipe.');
+    const li = lines.map(l => '<li style="margin:0 0 10px;">' + l + '</li>').join('');
+    const client = brandedMail(`
+<p style="margin:0 0 14px;">${hello}</p>
+<p style="margin:0 0 14px;"><b>Merci, votre abonnement QR Guide est bien enregistré.</b> Votre moyen de paiement est en place : le règlement se fait désormais automatiquement, sans rien à faire de votre côté.</p>
+<table cellpadding="0" cellspacing="0" style="background:#faf6e8;border-left:4px solid #d4af37;border-radius:6px;margin:0 0 18px;width:100%;"><tr><td style="padding:12px 16px;font-size:14px;">
+<b>${offre}</b><br>Paiement par prélèvement (ou carte), reçu envoyé par Stripe. Pour un prélèvement SEPA, le premier débit peut intervenir sous quelques jours ouvrés.</td></tr></table>
+<p style="margin:0 0 8px;"><b>Ce à quoi vous avez accès :</b></p>
+<ul style="margin:0 0 18px;padding-left:20px;font-size:14px;">${li}</ul>
+<p style="margin:0 0 8px;"><b>Ce que vous pouvez faire :</b> modifier votre contenu quand vous voulez depuis votre espace, sans nous contacter. <b>Ce qui passe par nous</b> : l'ajout d'un nouveau service, un changement de formule ou d'adresse e-mail, l'arrêt de l'abonnement, un menu papier imprimable ou une plaque QR : répondez simplement à cet e-mail.</p>
+<p style="text-align:center;margin:24px 0;"><a href="https://qrguide.fr/login.html" style="background:#d4af37;color:#1a1a1a;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;display:inline-block;">Accéder à mon espace</a></p>
+<p style="margin:0 0 14px;font-size:13px;color:#666;">Votre identifiant est <b>${esc(c.email)}</b>. Si vous n'avez pas encore choisi de mot de passe, utilisez « Mot de passe oublié » sur la page de connexion.</p>
+<p style="margin:0;">À très bientôt,<br><b>L'équipe QR Guide</b></p>`);
+    await deliverMail({ from: '"QR Guide" <' + process.env.SMTP_USER + '>', to: c.email, subject: 'QR Guide : votre abonnement est bien enregistré', html: client,
+        text: 'Merci, votre abonnement QR Guide est bien enregistré (' + offre + '). Accédez à votre espace : https://qrguide.fr/login.html' });
+    const team = brandedMail(`
+<p style="margin:0 0 12px;"><b>💳 Prélèvement enregistré</b></p>
+<p style="margin:0 0 6px;">Client : <b>${esc(c.company || c.displayName)}</b> (${esc(c.displayName)})</p>
+<p style="margin:0 0 6px;">E-mail : ${esc(c.email)} · Tél : ${esc(c.phone)}</p>
+<p style="margin:0 0 6px;">Formule : <b>${offre}</b></p>
+<p style="margin:0 0 6px;">Stripe : ${esc(session.customer)} / ${esc(session.subscription)}</p>
+<p style="margin:18px 0 0;"><a href="https://qrguide.fr/demo-guide/admin.html" style="color:#8a6d0b;font-weight:700;">Ouvrir l'admin</a></p>`);
+    await deliverMail({ from: '"QR Guide" <' + process.env.SMTP_USER + '>', to: 'contact@qrguide.fr', subject: '💳 Prélèvement enregistré : ' + (c.company || c.displayName), html: team,
+        text: 'Prélèvement enregistré : ' + (c.company || c.displayName) + ' — ' + offre });
+}
+
 // ===========================
 // Webhook Stripe - AVEC RAWBODY SAUVEGARDÉ
 // ===========================
@@ -745,6 +795,7 @@ app.post('/webhook', async (req, res) => {
                 billingSince: admin.firestore.FieldValue.serverTimestamp()
             });
             console.log('✅ Prélèvement lié au compte', uid);
+            try { await notifyAdminSubscription(uid, s.metadata.plan, s); } catch (e) { console.error('⚠️ e-mails prélèvement:', e.message); }
             return res.json({ received: true });
         }
         // Echec de prélèvement / résiliation : visible dans l'admin
