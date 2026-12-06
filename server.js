@@ -568,6 +568,15 @@ app.post('/admin/subscription-link', async (req, res) => {
             cancel_url: 'https://qrguide.fr/'
         };
         if (process.env.STRIPE_TAX_RATE) params.line_items[0].tax_rates = [process.env.STRIPE_TAX_RATE];
+        // Jour de prélèvement fixe (1 à 28) : le premier prélèvement couvre le début de période (au prorata), puis tous les mois ce jour-là
+        const day = parseInt((req.body || {}).billingDay, 10);
+        if (day >= 1 && day <= 28) {
+            const now = new Date();
+            let anchor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), day, 6, 0, 0));
+            if (anchor.getTime() <= Date.now() + 2 * 86400000) anchor = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, day, 6, 0, 0));
+            params.subscription_data.billing_cycle_anchor = Math.floor(anchor.getTime() / 1000);
+            params.subscription_data.proration_behavior = 'create_prorations';
+        }
         const session = await stripe.checkout.sessions.create(params);
         let sent = false;
         if ((req.body || {}).send) {
@@ -760,6 +769,59 @@ async function notifyAdminSubscription(uid, plan, session) {
     await deliverMail({ from: '"QR Guide" <' + process.env.SMTP_USER + '>', to: 'contact@qrguide.fr', subject: '💳 Prélèvement enregistré : ' + (c.company || c.displayName), html: team,
         text: 'Prélèvement enregistré : ' + (c.company || c.displayName) + ' — ' + offre });
 }
+
+// ===========================
+// Espace client : état de l'abonnement (moyen de paiement, prochaine échéance) et portail Stripe
+// Le client connecté ne peut lire que SON abonnement (jeton Firebase).
+// ===========================
+async function clientBilling(req) {
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!token) { const e = new Error('Non connecté'); e.status = 401; throw e; }
+    const decoded = await admin.auth().verifyIdToken(token);
+    const snap = await admin.firestore().collection('users').doc(decoded.uid).get();
+    return snap.exists ? snap.data() : {};
+}
+app.post('/billing/info', async (req, res) => {
+    try {
+        const u = await clientBilling(req);
+        if (!u.stripeSubscriptionId) return res.json({ linked: false });
+        const sub = await stripe.subscriptions.retrieve(u.stripeSubscriptionId, { expand: ['default_payment_method', 'items.data.price'] });
+        let pm = sub.default_payment_method;
+        if (!pm && u.stripeCustomerId) {
+            const cust = await stripe.customers.retrieve(u.stripeCustomerId, { expand: ['invoice_settings.default_payment_method'] });
+            pm = cust.invoice_settings && cust.invoice_settings.default_payment_method;
+            if (!pm) { const l = await stripe.paymentMethods.list({ customer: u.stripeCustomerId, limit: 1 }); pm = l.data[0]; }
+        }
+        let method = null;
+        if (pm && pm.type === 'sepa_debit') method = { type: 'sepa', last4: pm.sepa_debit.last4, country: pm.sepa_debit.country, bank: pm.sepa_debit.bank_code || null };
+        else if (pm && pm.type === 'card') method = { type: 'card', brand: pm.card.brand, last4: pm.card.last4, exp_month: pm.card.exp_month, exp_year: pm.card.exp_year };
+        else if (pm) method = { type: pm.type };
+        const item = sub.items && sub.items.data[0];
+        const end = sub.current_period_end || (item && item.current_period_end) || null;
+        const price = item && item.price;
+        res.json({
+            linked: true, status: sub.status, cancelAtPeriodEnd: !!sub.cancel_at_period_end,
+            nextBilling: sub.cancel_at_period_end ? null : end, periodEnd: end,
+            amount: price && price.unit_amount != null ? price.unit_amount / 100 : null,
+            interval: price && price.recurring ? price.recurring.interval : null,
+            method
+        });
+    } catch (e) {
+        console.error('❌ billing/info:', e.message);
+        res.status(e.status || 500).json({ error: e.message });
+    }
+});
+app.post('/billing/portal', async (req, res) => {
+    try {
+        const u = await clientBilling(req);
+        if (!u.stripeCustomerId) return res.status(400).json({ error: 'Aucun abonnement lié à ce compte' });
+        const portal = await stripe.billingPortal.sessions.create({ customer: u.stripeCustomerId, return_url: 'https://qrguide.fr/mon-compte.html' });
+        res.json({ url: portal.url });
+    } catch (e) {
+        console.error('❌ billing/portal:', e.message);
+        res.status(e.status || 500).json({ error: e.message });
+    }
+});
 
 // ===========================
 // Webhook Stripe - AVEC RAWBODY SAUVEGARDÉ

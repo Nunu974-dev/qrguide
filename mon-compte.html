@@ -794,23 +794,29 @@
             <div class="subscription-info">
                 <h2>Votre Abonnement</h2>
                 <p id="sub-plan">Formule : Chargement...</p>
-                <p id="sub-status">Statut : Actif</p>
-                <p id="sub-logements">Logements : 0/3</p>
-                <p id="sub-renewal">Prochain renouvellement : Chargement...</p>
+                <p id="sub-status">Statut : Chargement...</p>
+                <p id="sub-renewal">Prochain prélèvement : Chargement...</p>
+                <p id="sub-day" style="display:none"></p>
             </div>
-            
+
+            <div class="form-section">
+                <h3>🧩 Vos services</h3>
+                <div id="sub-services"><p style="color:#888;">Chargement…</p></div>
+            </div>
+
             <div class="form-section">
                 <h3>💳 Moyen de paiement</h3>
                 <div id="payment-method-info" style="margin-bottom: 16px;">
-                    <p id="card-info">Carte : Chargement...</p>
+                    <p id="card-info">Chargement...</p>
                 </div>
-                <button class="btn btn-secondary" onclick="openStripePortal()" style="margin-right: 8px;">Changer de carte</button>
+                <button class="btn btn-secondary" id="pay-change-btn" onclick="openStripePortal()" style="margin-right: 8px;">Modifier mon moyen de paiement</button>
+                <p id="portal-msg" style="margin:10px 0 0;font-weight:600;"></p>
             </div>
-            
+
             <div class="form-section">
                 <h3>Gérer mon abonnement</h3>
-                <p style="margin-bottom: 16px;">Modifiez votre formule ou annulez votre abonnement.</p>
-                <button class="btn btn-primary" onclick="openStripePortal()">Gérer sur Stripe</button>
+                <p style="margin-bottom: 16px;">Consultez vos factures, modifiez votre moyen de paiement ou arrêtez votre abonnement. Pour changer de formule ou ajouter un service, écrivez-nous à <a href="mailto:contact@qrguide.fr">contact@qrguide.fr</a>.</p>
+                <button class="btn btn-primary" onclick="openStripePortal()">Factures et gestion sur Stripe</button>
             </div>
         </div>
 
@@ -1774,20 +1780,9 @@
             // Charger abonnement
             document.getElementById('sub-plan').textContent = `Formule : ${userData.plan === 'mensuel' ? 'Mensuelle (8€/mois)' : userData.plan === 'offert' ? 'Accès offert par QR Guide' : userData.plan === 'annuel' ? 'Annuelle (75€/an)' : 'Accès géré par QR Guide'}`;
             
-            // Charger les informations de paiement
-            console.log('💳 Stripe IDs:', { customerId: userData.stripeCustomerId, subscriptionId: userData.stripeSubscriptionId });
-            if (userData.stripeCustomerId && userData.stripeSubscriptionId) {
-                loadPaymentInfo(userData.stripeCustomerId, userData.stripeSubscriptionId);
-            } else if (userData.plan === 'offert' || userData.createdBy) {
-                // Compte ouvert par l'administrateur : pas d'abonnement Stripe à rechercher
-                document.getElementById('card-info').textContent = 'Carte : non applicable';
-                document.getElementById('sub-renewal').textContent = 'Prochain renouvellement : non applicable';
-            } else {
-                console.warn('⚠️ stripeCustomerId ou stripeSubscriptionId manquant - tentative récupération automatique');
-                // Appeler l'endpoint pour récupérer et enregistrer les IDs
-                await syncStripeIds(user.email);
-            }
-            
+            // Abonnement : moyen de paiement et prochaine échéance (lus chez Stripe)
+            loadBilling(userData);
+
             // Droits d'accès aux services (Logements, Restaurant...)
             await initServices(userData);
         });
@@ -1858,7 +1853,7 @@
             
             const count = logementsSnap.size;
             logementsCount = count;
-            document.getElementById('sub-logements').textContent = `Logements : ${count}/${maxLogements}`;
+            renderSubServices();
             document.getElementById('add-logement-hint').textContent = `Vous pouvez créer jusqu'à ${maxLogements} logements`;
             
             if (count >= maxLogements) {
@@ -1911,75 +1906,105 @@
             });
         }
 
-        // Charger les informations de paiement
-        async function loadPaymentInfo(customerId, subscriptionId) {
-            try {
-                const response = await fetch('https://qrguide-backend.onrender.com/get-payment-info', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ customerId, subscriptionId })
-                });
-                
-                if (response.ok) {
-                    const data = await response.json();
-                    
-                    // Afficher la carte
-                    if (data.card) {
-                        document.getElementById('card-info').textContent = `Carte : •••• ${data.card.last4} (${data.card.brand.toUpperCase()}) - Exp: ${data.card.exp_month}/${data.card.exp_year}`;
-                    }
-                    
-                    // Afficher la date de renouvellement
-                    if (data.nextBilling) {
-                        const date = new Date(data.nextBilling * 1000);
-                        const options = { year: 'numeric', month: 'long', day: 'numeric' };
-                        document.getElementById('sub-renewal').textContent = `Prochain renouvellement : ${date.toLocaleDateString('fr-FR', options)}`;
-                    }
-                } else {
-                    console.error('Erreur lors du chargement des infos de paiement');
-                    document.getElementById('card-info').textContent = 'Carte : Non disponible';
-                    document.getElementById('sub-renewal').textContent = 'Prochain renouvellement : Non disponible';
+        // ===== Abonnement : moyen de paiement, prochaine échéance, services =====
+        const FR_MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+        const fmtDate = ts => { const d = new Date(ts * 1000); return d.getDate() + (d.getDate() === 1 ? 'er ' : ' ') + FR_MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
+        const BRANDS = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', cartes_bancaires: 'Carte Bancaire' };
+        let billingInfo = null;
+
+        function planLabel(u) {
+            return u.plan === 'mensuel' ? 'Mensuelle (8 € HT par mois)' : u.plan === 'offert' ? 'Accès offert par QR Guide' : u.plan === 'annuel' ? 'Annuelle (75 € HT par an)' : 'Accès géré par QR Guide';
+        }
+
+        async function loadBilling(u) {
+            const plan = document.getElementById('sub-plan'), stat = document.getElementById('sub-status'), ren = document.getElementById('sub-renewal'), day = document.getElementById('sub-day'), card = document.getElementById('card-info');
+            plan.innerHTML = '<b>Formule :</b> ' + planLabel(u);
+            const portalBtn = document.getElementById('pay-change-btn');
+            if (u.status === 'suspendu') { stat.innerHTML = '<b>Statut :</b> <span style="color:#c0392b;">Suspendu</span>'; }
+            else stat.innerHTML = '<b>Statut :</b> <span style="color:#2ecc71;">Actif</span>';
+            if (u.plan === 'offert' || (!u.stripeSubscriptionId && !u.stripeCustomerId && u.createdBy && u.plan !== 'mensuel' && u.plan !== 'annuel')) {
+                ren.innerHTML = '<b>Prochain prélèvement :</b> aucun, votre accès est offert';
+                card.textContent = 'Aucun moyen de paiement nécessaire.';
+                portalBtn.style.display = 'none';
+                return;
+            }
+            if (!u.stripeSubscriptionId) {
+                // Formule payante choisie mais prélèvement pas encore enregistré
+                if (u.createdBy) {
+                    stat.innerHTML = '<b>Statut :</b> <span style="color:#e67e22;">En attente de votre moyen de paiement</span>';
+                    ren.innerHTML = '<b>Prochain prélèvement :</b> dès que vous aurez enregistré votre moyen de paiement';
+                    card.innerHTML = 'Aucun moyen de paiement enregistré. Vous avez reçu un e-mail « Activez votre abonnement » avec le lien sécurisé pour enregistrer votre IBAN ou votre carte. Vous ne le retrouvez pas ? Écrivez-nous à <a href="mailto:contact@qrguide.fr">contact@qrguide.fr</a>.';
+                    portalBtn.style.display = 'none';
+                    return;
                 }
-            } catch (error) {
-                console.error('Erreur:', error);
-                document.getElementById('card-info').textContent = 'Carte : Erreur de chargement';
-                document.getElementById('sub-renewal').textContent = 'Prochain renouvellement : Erreur de chargement';
+                try { await syncStripeIds(u.email || currentUser.email); } catch (e) {}
+                return;
+            }
+            try {
+                const token = await currentUser.getIdToken();
+                const r = await fetch('https://qrguide-backend.onrender.com/billing/info', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+                const j = await r.json();
+                if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+                billingInfo = j;
+                const m = j.method;
+                if (m && m.type === 'sepa') card.innerHTML = '🏦 <b>Prélèvement SEPA</b> sur votre compte bancaire<br><span style="color:#666;">IBAN ' + (m.country || 'FR') + '•• •••• •••• •••• ' + m.last4 + '</span>';
+                else if (m && m.type === 'card') card.innerHTML = '💳 <b>Carte bancaire</b> ' + (BRANDS[m.brand] || String(m.brand || '').toUpperCase()) + ' •••• ' + m.last4 + '<br><span style="color:#666;">Expire le ' + String(m.exp_month).padStart(2, '0') + '/' + m.exp_year + '</span>';
+                else card.textContent = 'Moyen de paiement enregistré.';
+                const every = j.interval === 'year' ? 'chaque année' : 'chaque mois';
+                const montant = j.amount != null ? j.amount.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' € HT' : '';
+                if (j.status === 'past_due' || j.status === 'unpaid') {
+                    stat.innerHTML = '<b>Statut :</b> <span style="color:#c0392b;">Prélèvement refusé : mettez à jour votre moyen de paiement</span>';
+                } else if (j.status === 'canceled') {
+                    stat.innerHTML = '<b>Statut :</b> <span style="color:#c0392b;">Abonnement résilié</span>';
+                } else if (j.cancelAtPeriodEnd) {
+                    stat.innerHTML = '<b>Statut :</b> <span style="color:#e67e22;">Arrêt programmé au ' + (j.periodEnd ? fmtDate(j.periodEnd) : 'terme de la période') + '</span>';
+                }
+                if (j.nextBilling) {
+                    ren.innerHTML = '<b>Prochain prélèvement :</b> le ' + fmtDate(j.nextBilling) + (montant ? ' (' + montant + ')' : '');
+                    day.style.display = '';
+                    const d = new Date(j.nextBilling * 1000).getDate();
+                    day.innerHTML = '<b>Jour de prélèvement :</b> le ' + d + (d === 1 ? 'er' : '') + (j.interval === 'year' ? ' ' + FR_MONTHS[new Date(j.nextBilling * 1000).getMonth()] + ', chaque année' : ' de chaque mois');
+                } else ren.innerHTML = '<b>Prochain prélèvement :</b> aucun';
+            } catch (e) {
+                console.error('Abonnement:', e);
+                card.textContent = 'Informations de paiement momentanément indisponibles. Réessayez dans un instant.';
+                ren.innerHTML = '<b>Prochain prélèvement :</b> indisponible pour le moment';
             }
         }
 
-        // Synchroniser les IDs Stripe depuis Stripe vers Firestore
+        // Synchroniser les IDs Stripe depuis Stripe vers Firestore (anciens comptes créés par le site)
         async function syncStripeIds(email) {
+            const card = document.getElementById('card-info'), ren = document.getElementById('sub-renewal');
             try {
-                document.getElementById('card-info').textContent = 'Carte : Récupération...';
-                document.getElementById('sub-renewal').textContent = 'Prochain renouvellement : Récupération...';
-                
-                const response = await fetch('https://qrguide-backend.onrender.com/sync-stripe-ids', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: email, userId: currentUser.uid })
-                });
-                
-                if (response.ok) {
-                    const data = await response.json();
-                    
-                    if (data.customerId && data.subscriptionId) {
-                        console.log('✅ IDs Stripe récupérés et enregistrés:', data);
-                        // Recharger les infos de paiement
-                        await loadPaymentInfo(data.customerId, data.subscriptionId);
-                    } else {
-                        console.warn('⚠️ Aucun abonnement actif trouvé dans Stripe');
-                        document.getElementById('card-info').textContent = 'Carte : Aucun abonnement actif';
-                        document.getElementById('sub-renewal').textContent = 'Prochain renouvellement : Non disponible';
-                    }
-                } else {
-                    console.error('Erreur lors de la synchronisation Stripe');
-                    document.getElementById('card-info').textContent = 'Carte : Non disponible';
-                    document.getElementById('sub-renewal').textContent = 'Prochain renouvellement : Non disponible';
+                const r = await fetch('https://qrguide-backend.onrender.com/sync-stripe-ids', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, userId: currentUser.uid }) });
+                const data = r.ok ? await r.json() : {};
+                if (data.customerId && data.subscriptionId) {
+                    const snap = await db.collection('users').doc(currentUser.uid).get();
+                    return loadBilling(snap.data());
                 }
-            } catch (error) {
-                console.error('Erreur syncStripeIds:', error);
-                document.getElementById('card-info').textContent = 'Carte : Erreur de synchronisation';
-                document.getElementById('sub-renewal').textContent = 'Prochain renouvellement : Erreur';
-            }
+            } catch (e) { console.error('syncStripeIds', e); }
+            card.textContent = 'Aucun abonnement actif trouvé. Une question ? Écrivez-nous à contact@qrguide.fr.';
+            ren.innerHTML = '<b>Prochain prélèvement :</b> aucun';
+            document.getElementById('pay-change-btn').style.display = 'none';
+        }
+
+        // Services : ce qui est inclus (avec les quotas d'usage) et ce qui peut être activé
+        let restoCount = null;
+        function renderSubServices() {
+            const box = document.getElementById('sub-services');
+            if (!box) return;
+            const rows = Object.keys(SERVICES).map(key => {
+                const sv = SERVICES[key], on = userServices[key];
+                let usage = '';
+                if (on && key === 'logements') usage = logementsCount + '/' + maxLogements + ' guide' + (maxLogements > 1 ? 's' : '') + ' créé' + (logementsCount > 1 ? 's' : '');
+                if (on && key === 'restaurant') usage = restoCount === null ? '' : (restoCount ? '1/1 carte publiée' : '0/1 carte : à créer dans l\'onglet Mon restaurant');
+                const right = on
+                    ? '<span style="color:#2ecc71;font-weight:700;">✓ Inclus</span>' + (usage ? '<br><span style="color:#555;font-size:.9rem;">' + usage + '</span>' : '')
+                    : (sv.soon ? '<span style="color:#888;">Bientôt disponible</span>'
+                        : '<span style="color:#888;">Non activé</span><br><a href="#" onclick="requestService(\'' + key + '\');return false;" style="color:#b8941f;font-weight:700;font-size:.9rem;">Je souhaite l\'activer →</a><span data-msg="' + key + '" style="display:block;font-size:.85rem;"></span>');
+                return '<div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eee;"><div><b>' + sv.icon + ' ' + sv.label + '</b></div><div style="text-align:right;">' + right + '</div></div>';
+            });
+            box.innerHTML = rows.join('');
         }
 
         // ===== Restaurant : l'édition se fait dans mon-restaurant.html ; ici, seulement le QR code (lien inchangé) =====
@@ -1991,6 +2016,7 @@
                 const doc = await db.collection('restaurants').doc(currentUser.uid).get();
                 const d = RC.normalize(doc.exists ? doc.data() : null);
                 const published = doc.exists && !!d.name;
+                restoCount = published ? 1 : 0; renderSubServices();
                 const sc = published ? await RC.scansStats(db, currentUser.uid) : null;
                 box.innerHTML = RC.homeCardHtml(d, currentUser.uid, { published, scansWeek: sc ? sc.week : null, scansToday: sc ? sc.today : null });
             } catch (e) {
@@ -3618,12 +3644,15 @@
             }
         }
 
+        // Message de confirmation / d'erreur visible quelle que soit la position dans la page
         function showAlert(message, type) {
-            const alert = document.createElement('div');
-            alert.className = `alert alert-${type}`;
-            alert.textContent = message;
-            document.getElementById('alert-container').appendChild(alert);
-            setTimeout(() => alert.remove(), 3000);
+            const ok = type === 'success';
+            const t = document.createElement('div');
+            t.setAttribute('role', 'status');
+            t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100000;max-width:90vw;padding:14px 22px;border-radius:12px;font-weight:700;font-size:.98rem;box-shadow:0 8px 28px rgba(0,0,0,.22);color:#fff;background:' + (ok ? '#27ae60' : '#c0392b') + ';';
+            t.textContent = (ok ? '✓ ' : '⚠️ ') + message;
+            document.body.appendChild(t);
+            setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 450); }, 3200);
         }
 
         async function logout() {
@@ -3709,8 +3738,19 @@
             }
         }
 
-        function openStripePortal() {
-            alert('Fonctionnalité bientôt disponible');
+        async function openStripePortal() {
+            const msg = document.getElementById('portal-msg');
+            if (msg) { msg.style.color = '#777'; msg.textContent = 'Ouverture de l\'espace sécurisé Stripe…'; }
+            try {
+                const token = await currentUser.getIdToken();
+                const r = await fetch('https://qrguide-backend.onrender.com/billing/portal', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+                const j = await r.json();
+                if (!r.ok || !j.url) throw new Error(j.error || 'Erreur ' + r.status);
+                window.location.href = j.url;
+            } catch (e) {
+                console.error(e);
+                if (msg) { msg.style.color = '#c0392b'; msg.textContent = 'Espace Stripe indisponible pour le moment. Écrivez-nous à contact@qrguide.fr : nous nous en occupons.'; }
+            }
         }
 
         function viewQR(guideId, guideUrl) {
@@ -3890,6 +3930,7 @@
                 tab.appendChild(pitch);
             });
             Object.keys(SERVICES).forEach(key => applyService(key));
+            renderSubServices();
 
             if (userIsAdmin) {
                 // Vue client d'un administrateur : rappel + retour vers le panneau admin
@@ -3941,10 +3982,12 @@
 
         // Demande d'information : envoyée automatiquement avec les coordonnées du client
         async function requestService(key) {
-            const sv = SERVICES[key], btn = document.getElementById('svc-btn-' + key), msg = document.getElementById('svc-msg-' + key);
+            const sv = SERVICES[key], btn = document.getElementById('svc-btn-' + key) || {};
+            const msgs = () => [document.getElementById('svc-msg-' + key)].concat(Array.from(document.querySelectorAll('[data-msg="' + key + '"]'))).filter(Boolean);
+            const setMsg = (color, text) => msgs().forEach(m => { m.style.color = color; m.textContent = text; });
             const d = currentUserData || {};
             const nom = (d.firstname && d.lastname) ? d.firstname + ' ' + d.lastname : (d.displayName || currentUser.email);
-            btn.disabled = true; msg.style.color = '#777'; msg.textContent = 'Envoi en cours…';
+            btn.disabled = true; setMsg('#777', 'Envoi en cours…');
             try {
                 const r = await fetch('send-contact.php', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -3957,11 +4000,10 @@
                 const j = await r.json();
                 if (!j.success) throw new Error(j.message || 'Erreur');
                 try { localStorage.setItem('svc_asked_' + key + '_' + currentUser.uid, '1'); } catch (e) {}
-                msg.style.color = '#2ecc71'; msg.textContent = 'Merci ! Votre demande est envoyée, nous vous recontactons très vite.';
+                setMsg('#2ecc71', 'Merci ! Votre demande est envoyée, nous vous recontactons très vite.');
                 btn.textContent = '✓ Demande envoyée';
             } catch (e) {
-                btn.disabled = false; msg.style.color = '#c0392b';
-                msg.textContent = 'Envoi impossible pour le moment. Écrivez-nous à contact@qrguide.fr.';
+                btn.disabled = false; setMsg('#c0392b', 'Envoi impossible pour le moment. Écrivez-nous à contact@qrguide.fr.');
             }
         }
     </script>

@@ -227,10 +227,16 @@ async function accPayLink(uid, btn) {
     const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
     if (!u || !['mensuel', 'annuel'].includes(u.plan)) { alert('Choisissez d\'abord la formule Mensuel ou Annuel.'); return; }
     const send = confirm('Envoyer le lien de prélèvement par e-mail à ' + u.email + ' ?\n\nOK = envoi automatique au client\nAnnuler = copier seulement le lien');
+    let billingDay = '';
+    if (u.plan === 'mensuel') {
+        const d = prompt('Jour de prélèvement chaque mois (1 à 28) ?\n\nLaissez vide : prélèvement à la même date que l\'inscription.\nExemple : 5 → le 5 de chaque mois (le début de période est facturé au prorata).', '');
+        if (d === null) return;
+        billingDay = String(parseInt(d, 10) >= 1 && parseInt(d, 10) <= 28 ? parseInt(d, 10) : '');
+    }
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'Création du lien… (le serveur peut mettre 30 s à se réveiller)';
     try {
         const token = await auth.currentUser.getIdToken();
-        const r = await fetch(ACC_BACKEND + '/admin/subscription-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, plan: u.plan, send }) });
+        const r = await fetch(ACC_BACKEND + '/admin/subscription-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, plan: u.plan, send, billingDay }) });
         const j = await r.json();
         if (!r.ok || !j.url) throw new Error(j.error || 'Erreur ' + r.status);
         try { await navigator.clipboard.writeText(j.url); } catch (e) {}
