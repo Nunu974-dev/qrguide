@@ -147,6 +147,7 @@ function accRender() {
         const since = u.billingSince && u.billingSince.toDate ? u.billingSince.toDate() : null;
         const fresh = since && (Date.now() - since.getTime()) < 14 * 864e5;
         const stripe = (u.stripeSubscriptionId ? (bs === 'impaye' ? '<span class="adm-tag warn">⚠️ Prélèvement refusé</span>' : bs === 'resilie' ? '<span class="adm-tag warn">Résilié</span>' : '<span class="adm-tag ok">Prélèvement actif</span>' + (fresh ? ' <span class="adm-tag" style="background:#d4af37;color:#1a1a1a">🆕 enregistré le ' + since.toLocaleDateString('fr-FR') + '</span>' : '')) : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Prélèvement non configuré</span>'))
+            + (u.stripeSubscriptionId && u.plan === 'mensuel' && bs !== 'resilie' && !isAdm ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accBillingDay('${u.id}')" title="Choisir le jour du mois où le client est prélevé">📅 Jour de prélèvement</button>` : '')
             + (u.plan && u.plan !== 'offert' && !isAdm && (!u.stripeSubscriptionId || bs === 'resilie' || bs === 'impaye') ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accPayLink('${u.id}',this)" title="Génère le lien où le client enregistre son IBAN ou sa carte (8 € HT / mois ou formule annuelle)">💳 Lien de prélèvement</button>` : '');
         return `<div class="adm-row${u.status === 'suspendu' ? ' off' : ''}">
             <div><b>${accEsc(u.company || u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${u.company ? accEsc(u.displayName || '') + '<br>' : ''}${u.siret ? 'SIRET ' + accEsc(u.siret) + '<br>' : ''}${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${created ? '<br>Créé le ' + created : ''}</small></div>
@@ -216,6 +217,25 @@ async function accChangeEmail(uid) {
         try { await accSendMail(uid, email, 'invite'); } catch (e) { console.error(e); }
         accRender();
         const e2 = document.getElementById('adm-st-' + uid); if (e2) e2.textContent = '✓ E-mail changé. Un e-mail de mot de passe a été envoyé à ' + email;
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Changement impossible : ' + e.message; console.error(e);
+    }
+}
+
+// Change le jour du mois du prélèvement (abonnement mensuel déjà enregistré)
+async function accBillingDay(uid) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    const v = prompt('Quel jour du mois prélever ' + (u.company || u.displayName || '') + ' ? (1 à 28)\n\nLe prochain prélèvement est décalé à ce jour (sans prorata), puis tous les mois ce même jour.', '5');
+    if (v === null) return;
+    const day = parseInt(v, 10);
+    if (!(day >= 1 && day <= 28)) { alert('Indiquez un jour entre 1 et 28.'); return; }
+    st.className = 'adm-state'; st.textContent = 'Changement en cours… (le serveur peut mettre 30 s à se réveiller)';
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/billing-day', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, day }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        st.textContent = '✓ Prochain prélèvement le ' + new Date(j.nextBilling * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ', puis le ' + day + ' de chaque mois';
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Changement impossible : ' + e.message; console.error(e);
     }

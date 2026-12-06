@@ -771,6 +771,45 @@ async function notifyAdminSubscription(uid, plan, session) {
 }
 
 // ===========================
+// Changer le jour de prélèvement d'un abonnement mensuel — réservé aux administrateurs
+// Stripe ne permet pas de fixer une date de cycle : on décale le prochain prélèvement au jour voulu (sans prorata),
+// puis les prélèvements suivants tombent ce même jour chaque mois.
+// ===========================
+app.post('/admin/billing-day', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+
+        const { uid } = req.body || {};
+        const day = parseInt((req.body || {}).day, 10);
+        if (!(day >= 1 && day <= 28)) return res.status(400).json({ error: 'Jour invalide (1 à 28)' });
+        const cu = await fs.collection('users').doc(uid || '-').get();
+        if (!cu.exists || !cu.data().stripeSubscriptionId) return res.status(404).json({ error: 'Aucun abonnement Stripe lié à ce client' });
+
+        const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
+        const item = sub.items && sub.items.data[0];
+        if (sub.status === 'canceled') return res.status(400).json({ error: 'Abonnement résilié' });
+        if (item && item.price && item.price.recurring && item.price.recurring.interval !== 'month') return res.status(400).json({ error: 'Le jour ne se règle que sur un abonnement mensuel' });
+        const end = sub.current_period_end || (item && item.current_period_end) || Math.floor(Date.now() / 1000);
+
+        // Prochaine occurrence du jour voulu à partir de la prochaine échéance prévue
+        const base = new Date(end * 1000);
+        let anchor = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), day, 6, 0, 0));
+        while (anchor.getTime() < end * 1000 - 3 * 86400000 || anchor.getTime() <= Date.now() + 86400000) anchor = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, day, 6, 0, 0));
+        const ts = Math.floor(anchor.getTime() / 1000);
+        await stripe.subscriptions.update(sub.id, { trial_end: ts, proration_behavior: 'none' });
+        res.json({ ok: true, nextBilling: ts });
+    } catch (e) {
+        console.error('❌ billing-day:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// ===========================
 // Espace client : état de l'abonnement (moyen de paiement, prochaine échéance) et portail Stripe
 // Le client connecté ne peut lire que SON abonnement (jeton Firebase).
 // ===========================
