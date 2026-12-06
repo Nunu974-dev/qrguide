@@ -133,7 +133,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </section>
 
     <section class="pane" id="p-promo">
-      <div class="card" id="lk2" hidden><h3>🔗 Promotions gérées par votre caisse JORDERS©</h3><p class="sub" style="margin:0">Créez vos promotions dans JORDERS© : elles s'appliquent automatiquement sur le QR.</p></div>
+      <div class="card" id="lk2" hidden><h3>🔗 Promotions gérées par votre caisse JORDERS©</h3><p class="sub" style="margin:0">Le bandeau promotion de votre carte QR se règle dans l'onglet « QR Guide » de votre caisse JORDERS© (la promotion « articles offerts » s'applique, elle, à la caisse).</p></div>
       <div class="card" id="promocard">
         <h3>Promotions</h3><p class="sub">Affichée sur le menu, avec le prix barré sur les plats de la catégorie.</p>
         <label class="dispo"><input type="checkbox" id="pr-on"> Activer la promotion</label>
@@ -319,6 +319,8 @@ function delItem(c,i){D.categories[c].items.splice(i,1);cats();}
 // L'administrateur QR Guide relie le restaurant à sa caisse (identifiant JORDERS©) ; le restaurateur l'allume ou l'éteint ici.
 function applyMode(){
   var jo=RC.caisseOn(D);
+  // Le commutateur « Carte seule / Avec caisse » n'apparaît que si l'administrateur a relié une caisse JORDERS© à ce restaurant
+  document.querySelector('.bar-r .seg').style.display=D.jorders?'':'none';
   $('m-solo').classList.toggle('on',!jo);$('m-jorders').classList.toggle('on',jo);
   $('lk').hidden=!jo;$('lk2').hidden=!jo;$('lk3').hidden=!jo;$('menu-card').hidden=jo;$('promocard').hidden=jo;$('spcard').hidden=jo;
   document.querySelector('[data-p=orders]').style.display=jo?'':'none';
