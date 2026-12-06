@@ -19,6 +19,7 @@ const JordersMenu = (() => {
     .jm-tabs button.on{background:#1a1a1a;color:#ffd200;border-color:#1a1a1a}
     .jm-p{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #f0e6d0;cursor:pointer}
     .jm-p .n{font-weight:600}.jm-p .d{color:#777;font-size:.88rem;margin-top:2px}.jm-p b{white-space:nowrap}
+    .jm-promo{background:#e8f8ee;border:1px solid #9bdcb4;color:#1e7a45;border-radius:12px;padding:10px 14px;font-weight:700;font-size:.9rem;margin:12px 0 0;text-align:center}
     .jm-img{width:76px;height:76px;object-fit:cover;border-radius:12px;flex:none}
     .jm-note{background:#fff3e0;border:1px solid #ef8a17;color:#7a4a00;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.88rem;font-weight:600}
     .jm-add{width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,#f7971e,#ffd200);font-size:1.3rem;font-weight:800;cursor:pointer;margin-left:10px}
@@ -50,12 +51,18 @@ const JordersMenu = (() => {
         const tableWord = menu.restaurant.table_word || 'Table';
         onRestaurant && onRestaurant(menu.restaurant);
         let cats = menu.categories.filter(c => c.products.length);
+        // « À la une » : produits mis en avant dans l'onglet QR Guide de la caisse, en premier
+        if (menu.featured && Array.isArray(menu.featured.product_ids)) {
+            const all = cats.flatMap(c => c.products), feat = menu.featured.product_ids.map(id => all.find(p => p.id === id)).filter(Boolean);
+            if (feat.length) cats = [{ id: '__feat', name: '⭐ ' + menu.featured.title, products: feat }, ...cats];
+        }
+        const promoHtml = menu.promo && menu.promo.text ? '<div class="jm-promo">🏷️ ' + esc(menu.promo.text) + '</div>' : '';
         let cat = cats[0] && cats[0].id, cart = [];
         if (table) onTitle && onTitle('<span class="jm-tbl">🍽️ ' + esc(tableWord) + ' ' + esc(table) + '</span>');
 
         const from = p => (p.variants.length > 1 ? 'dès ' : '') + eur(Math.min(...p.variants.map(v => v.price_cents)));
         const draw = () => {
-            el.innerHTML = '<div class="jm-tabs">' + cats.map(c => `<button data-c="${c.id}" class="${c.id === cat ? 'on' : ''}">${esc(c.name)}</button>`).join('') + '</div>' +
+            el.innerHTML = promoHtml + '<div class="jm-tabs">' + cats.map(c => `<button data-c="${c.id}" class="${c.id === cat ? 'on' : ''}">${esc(c.name)}</button>`).join('') + '</div>' +
                 ((cats.find(c => c.id === cat) || { products: [] }).products.map(p => `<div class="jm-p" data-p="${p.id}"><div style="flex:1;min-width:0"><div class="n">${esc(p.name)}</div>${p.description ? `<div class="d">${esc(p.description)}</div>` : ''}</div>${/^https:\/\//.test(p.image_url || '') ? `<img class="jm-img" loading="lazy" alt="" src="${esc(p.image_url)}">` : ''}<div style="display:flex;align-items:center"><b>${from(p)}</b><button class="jm-add" aria-label="Ajouter">+</button></div></div>`).join('') || '<p>Aucun produit.</p>') +
                 '<div style="height:90px"></div>';
             el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cat = b.dataset.c; draw(); window.scrollTo(0, 0); });

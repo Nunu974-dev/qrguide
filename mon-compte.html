@@ -1959,7 +1959,11 @@
                 else card.textContent = 'Moyen de paiement enregistré.';
                 const every = j.interval === 'year' ? 'chaque année' : 'chaque mois';
                 const montant = j.amount != null ? j.amount.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' € HT' : '';
-                if (j.status === 'past_due' || j.status === 'unpaid') {
+                if (j.pending && j.status !== 'past_due' && j.status !== 'unpaid') {
+                    const pm = j.pending.amount.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    stat.innerHTML = '<b>Statut :</b> <span style="color:#e67e22;">Abonnement actif, premier prélèvement de ' + pm + ' € TTC en cours de vérification</span>';
+                    card.innerHTML += '<br><span style="color:#e67e22;">⏳ En attente de validation SEPA par votre banque (jusqu\'à 14 jours). Vos services restent disponibles, aucune action n\'est nécessaire.</span>';
+                } else if (j.status === 'past_due' || j.status === 'unpaid') {
                     stat.innerHTML = '<b>Statut :</b> <span style="color:#c0392b;">Prélèvement refusé : mettez à jour votre moyen de paiement</span>';
                 } else if (j.status === 'canceled') {
                     stat.innerHTML = '<b>Statut :</b> <span style="color:#c0392b;">Abonnement résilié</span>';

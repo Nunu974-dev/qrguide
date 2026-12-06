@@ -838,8 +838,14 @@ app.post('/billing/info', async (req, res) => {
         const item = sub.items && sub.items.data[0];
         const end = sub.current_period_end || (item && item.current_period_end) || null;
         const price = item && item.price;
+        let pending = null;
+        try {
+            const pis = await stripe.paymentIntents.list({ customer: sub.customer, limit: 5 });
+            const pi = pis.data.find(x => x.status === 'processing');
+            if (pi) pending = { amount: pi.amount / 100, date: pi.created };
+        } catch (e) {}
         res.json({
-            linked: true, status: sub.status, cancelAtPeriodEnd: !!sub.cancel_at_period_end,
+            linked: true, pending, status: sub.status, cancelAtPeriodEnd: !!sub.cancel_at_period_end,
             nextBilling: sub.cancel_at_period_end ? null : end, periodEnd: end,
             amount: price && price.unit_amount != null ? price.unit_amount / 100 : null,
             interval: price && price.recurring ? price.recurring.interval : null,
