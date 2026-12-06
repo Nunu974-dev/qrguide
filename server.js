@@ -850,6 +850,21 @@ app.post('/billing/info', async (req, res) => {
         res.status(e.status || 500).json({ error: e.message });
     }
 });
+app.post('/billing/invoices', async (req, res) => {
+    try {
+        const u = await clientBilling(req);
+        if (!u.stripeCustomerId) return res.json({ invoices: [] });
+        const list = await stripe.invoices.list({ customer: u.stripeCustomerId, limit: 24 });
+        res.json({ invoices: list.data.filter(i => i.status !== 'draft').map(i => ({
+            number: i.number, date: i.status_transitions && i.status_transitions.paid_at ? i.status_transitions.paid_at : i.created,
+            total: i.total / 100, tax: (i.total_taxes || []).reduce((a, t) => a + (t.amount || 0), 0) / 100 || (i.tax || 0) / 100,
+            status: i.status, pdf: i.invoice_pdf || null, url: i.hosted_invoice_url || null
+        })) });
+    } catch (e) {
+        console.error('❌ billing/invoices:', e.message);
+        res.status(e.status || 500).json({ error: e.message });
+    }
+});
 app.post('/billing/portal', async (req, res) => {
     try {
         const u = await clientBilling(req);
