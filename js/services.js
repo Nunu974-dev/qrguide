@@ -6,14 +6,16 @@ const SERVICES = {
         title: 'Le guide numérique de votre logement',
         lead: 'Offrez à vos voyageurs un guide interactif, accessible en un scan.',
         points: ['Un guide complet : arrivée, Wi‑Fi, règlement, bons plans', 'Un QR code unique, valable à vie', 'Mise à jour en un clic, avis des voyageurs'],
-        demo: 'demo-guide/index.html'
+        demo: 'demo-guide/index.html',
+        img: 'img/svc-logements.jpg', imgAlt: 'Guide numérique d\'un hôtel affiché sur un smartphone'
     },
     restaurant: {
         icon: '🍽️', label: 'Restaurant',
         title: 'Menu digital et commande à table',
         lead: 'Votre carte toujours à jour, et vos clients commandent depuis leur table.',
         points: ['Carte en français et en anglais, plat du jour, promotions', 'Commande à table envoyée à votre caisse', 'QR codes par table, affiches, chevalets et stickers'],
-        demo: 'demo-resto/admin.html'
+        demo: 'demo-resto/admin.html',
+        img: 'img/svc-restaurant.jpg', imgAlt: 'QR codes de menu : affiche, chevalet, sticker et écran'
     },
     voitures: {
         icon: '🚗', label: 'Location de voitures',
@@ -21,6 +23,7 @@ const SERVICES = {
         lead: 'Consignes, état des lieux et informations pratiques accessibles en un scan.',
         points: ['Une remise de clés plus rapide', 'Consignes et informations toujours à jour', 'Un QR code dans le véhicule'],
         demo: 'location-voitures.html',
+        img: 'img/svc-voitures.jpg', imgAlt: 'QR code QRguide collé sur le tableau de bord d\'un véhicule',
         soon: true
     }
 };
