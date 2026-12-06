@@ -160,6 +160,7 @@ function accRender() {
                 ${sv.restaurant && accResto[u.id] ? `<a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Transformer le menu en cours en menu papier imprimable (service à facturer)" style="color:#1a1a1a;font-weight:700;font-size:.8rem;text-decoration:none;border:1px solid #ddd;border-radius:8px;padding:6px 10px;background:#fff;white-space:nowrap">🖨️ Menu papier</a>` : ''}
                 <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accResetMail('${u.id}')" title="Envoie au client un e-mail pour choisir un nouveau mot de passe (sert aussi de nouvelle invitation)">✉️ Mot de passe</button>
                 <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accChangeEmail('${u.id}')" title="Changer l'adresse e-mail de connexion du client">✏️ Changer l'e-mail</button>
+                <button type="button" class="adm-tag warn" style="cursor:pointer;border:0" onclick="accClose('${u.id}')" title="Résilier l'abonnement et fermer le compte, ou le supprimer définitivement">🗑️ Clôturer / supprimer</button>
                 ${stripe}`}
             </div>
             <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
@@ -219,6 +220,32 @@ async function accChangeEmail(uid) {
         const e2 = document.getElementById('adm-st-' + uid); if (e2) e2.textContent = '✓ E-mail changé. Un e-mail de mot de passe a été envoyé à ' + email;
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Changement impossible : ' + e.message; console.error(e);
+    }
+}
+
+// Clôture (abonnement résilié + compte bloqué) ou suppression définitive d'un client
+async function accClose(uid) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    if (!u) return;
+    const nom = u.company || u.displayName || u.email;
+    const v = prompt('Que faire de « ' + nom + ' » ?\n\n1 = Clôturer : abonnement Stripe résilié, compte suspendu et connexion bloquée (données conservées, réversible)\n2 = Supprimer définitivement : abonnement résilié + compte et données effacés (irréversible)\n\nTapez 1 ou 2 :', '1');
+    if (v === null) return;
+    const mode = v.trim() === '2' ? 'delete' : v.trim() === '1' ? 'close' : null;
+    if (!mode) { alert('Tapez 1 ou 2.'); return; }
+    if (mode === 'delete') {
+        const t = prompt('SUPPRESSION DÉFINITIVE de ' + nom + '.\nTapez SUPPRIMER pour confirmer :');
+        if (t !== 'SUPPRIMER') return;
+    } else if (!confirm('Clôturer le compte de ' + nom + ' et résilier son abonnement ?')) return;
+    st.className = 'adm-state'; st.textContent = 'En cours… (le serveur peut mettre 30 s à se réveiller)';
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/close-account', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, mode }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        st.textContent = '✓ ' + j.done.join(' ; ');
+        if (mode === 'delete') { accUsers = accUsers.filter(x => x.id !== uid); setTimeout(() => { if (typeof accRender === 'function') accRender(); }, 1500); }
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Impossible : ' + e.message; console.error(e);
     }
 }
 

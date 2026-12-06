@@ -810,6 +810,52 @@ app.post('/admin/billing-day', async (req, res) => {
 });
 
 // ===========================
+// Admin : clôturer un compte client (résilie l'abonnement Stripe, suspend le compte) ou le supprimer définitivement
+// ===========================
+app.post('/admin/close-account', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+
+        const { uid, mode } = req.body || {};
+        if (!uid || !['close', 'delete'].includes(mode)) return res.status(400).json({ error: 'Requête invalide' });
+        if (uid === decoded.uid) return res.status(400).json({ error: 'Vous ne pouvez pas clôturer votre propre compte' });
+        const ref = fs.collection('users').doc(uid);
+        const snap = await ref.get();
+        const c = snap.exists ? snap.data() : {};
+        if (c.role === 'admin') return res.status(400).json({ error: 'Compte administrateur protégé' });
+
+        const done = [];
+        if (c.stripeSubscriptionId) {
+            try {
+                const sub = await stripe.subscriptions.retrieve(c.stripeSubscriptionId);
+                if (sub.status !== 'canceled') { await stripe.subscriptions.cancel(sub.id); done.push('abonnement Stripe résilié'); }
+            } catch (e) { if (e.code !== 'resource_missing') throw new Error('Stripe : ' + e.message); }
+        }
+        if (mode === 'close') {
+            await ref.set({ status: 'suspendu', billingStatus: c.stripeSubscriptionId ? 'resilie' : (c.billingStatus || null), closedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            try { await admin.auth().updateUser(uid, { disabled: true }); } catch (e) {}
+            done.push('compte suspendu et connexion bloquée');
+        } else {
+            try { const g = await fs.collection('guides').where('userId', '==', uid).get(); for (const d of g.docs) await fs.recursiveDelete(d.ref); } catch (e) {}
+            try { await fs.recursiveDelete(fs.collection('restaurants').doc(uid)); } catch (e) {}
+            await fs.recursiveDelete(ref);
+            try { await admin.auth().deleteUser(uid); } catch (e) { if (e.code !== 'auth/user-not-found') throw e; }
+            done.push('compte et données supprimés (les factures restent dans Stripe)');
+        }
+        console.log('✅ close-account', mode, uid, done.join(', '));
+        res.json({ ok: true, done });
+    } catch (e) {
+        console.error('❌ close-account:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// ===========================
 // Espace client : état de l'abonnement (moyen de paiement, prochaine échéance) et portail Stripe
 // Le client connecté ne peut lire que SON abonnement (jeton Firebase).
 // ===========================
