@@ -541,6 +541,14 @@ app.post('/create-checkout-session', async (req, res) => {
 // ===========================
 // Lien de prélèvement (SEPA ou carte) pour un client créé dans l'admin — réservé aux administrateurs
 // ===========================
+// Nombre de QR Guide facturés à un client : guides + restaurants + sites de location (8 € HT par mois ou 75 € HT par an chacun)
+function billedQuantity(c) {
+    const n = v => { const x = Math.floor(Number(v)); return x > 0 ? x : 1; };
+    const sv = c.services && typeof c.services === 'object' ? c.services : { logements: true };
+    const guides = sv.logements ? (Number(c.maxLogements) > 0 ? n(c.maxLogements) : 3) : 0;
+    return Math.max(1, guides + (sv.restaurant ? n(c.maxRestaurants) : 0) + (sv.voitures ? n(c.maxVoitures) : 0));
+}
+
 app.post('/admin/subscription-link', async (req, res) => {
     try {
         const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -561,7 +569,7 @@ app.post('/admin/subscription-link', async (req, res) => {
             payment_method_types: (process.env.STRIPE_METHODS || 'sepa_debit,card').split(','),
             customer_email: c.email,
             client_reference_id: uid,
-            line_items: [{ price: STRIPE_PRICE_IDS[plan], quantity: 1 }],
+            line_items: [{ price: STRIPE_PRICE_IDS[plan], quantity: billedQuantity(c) }],
             metadata: { source: 'admin', uid, plan },
             subscription_data: { metadata: { source: 'admin', uid, plan } },
             success_url: 'https://qrguide.fr/success.html?prelevement=ok',
@@ -809,6 +817,32 @@ app.post('/admin/billing-day', async (req, res) => {
     }
 });
 
+// Admin : aligne le montant de l'abonnement Stripe sur le nombre de QR Guide du client (quantité × prix unitaire)
+app.post('/admin/sync-quantity', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+
+        const { uid } = req.body || {};
+        const cu = await fs.collection('users').doc(uid || '-').get();
+        if (!cu.exists || !cu.data().stripeSubscriptionId) return res.status(404).json({ error: 'Aucun abonnement Stripe lié à ce client' });
+        const quantity = billedQuantity(cu.data());
+        const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
+        if (sub.status === 'canceled') return res.status(400).json({ error: 'Abonnement résilié' });
+        const item = sub.items.data[0];
+        await stripe.subscriptionItems.update(item.id, { quantity, proration_behavior: 'create_prorations' });
+        const unit = item.price.unit_amount / 100;
+        res.json({ ok: true, quantity, monthlyHT: unit * quantity });
+    } catch (e) {
+        console.error('❌ sync-quantity:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
+
 // ===========================
 // Admin : clôturer un compte client (résilie l'abonnement Stripe, suspend le compte) ou le supprimer définitivement
 // ===========================
@@ -842,7 +876,10 @@ app.post('/admin/close-account', async (req, res) => {
             done.push('compte suspendu et connexion bloquée');
         } else {
             try { const g = await fs.collection('guides').where('userId', '==', uid).get(); for (const d of g.docs) await fs.recursiveDelete(d.ref); } catch (e) {}
-            try { await fs.recursiveDelete(fs.collection('restaurants').doc(uid)); } catch (e) {}
+            try {
+                await fs.recursiveDelete(fs.collection('restaurants').doc(uid));
+                for (let n = 2; n <= 99; n++) { const r = fs.collection('restaurants').doc(uid + '__' + n); if (!(await r.get()).exists) { if (n > Number(c.maxRestaurants || 1)) break; continue; } await fs.recursiveDelete(r); }
+            } catch (e) {}
             await fs.recursiveDelete(ref);
             try { await admin.auth().deleteUser(uid); } catch (e) { if (e.code !== 'auth/user-not-found') throw e; }
             done.push('compte et données supprimés (les factures restent dans Stripe)');
@@ -893,7 +930,9 @@ app.post('/billing/info', async (req, res) => {
         res.json({
             linked: true, pending, status: sub.status, cancelAtPeriodEnd: !!sub.cancel_at_period_end,
             nextBilling: sub.cancel_at_period_end ? null : end, periodEnd: end,
-            amount: price && price.unit_amount != null ? price.unit_amount / 100 : null,
+            quantity: (item && item.quantity) || 1,
+            unitAmount: price && price.unit_amount != null ? price.unit_amount / 100 : null,
+            amount: price && price.unit_amount != null ? price.unit_amount / 100 * ((item && item.quantity) || 1) : null,
             interval: price && price.recurring ? price.recurring.interval : null,
             method
         });

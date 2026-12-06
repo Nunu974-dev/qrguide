@@ -58,7 +58,7 @@ const RC = (() => {
     // Document à enregistrer (sans l'identifiant de caisse, réservé à l'administrateur par les règles Firestore)
     function serialize(d, uid) {
         const o = JSON.parse(JSON.stringify({
-            ownerUid: uid,
+            ownerUid: String(uid).split('__')[0],
             name: d.name, tagline: d.tagline, tagline_en: d.tagline_en, title: d.title, title_en: d.title_en,
             special: d.special, hours: d.hours, hours_en: d.hours_en, hoursWeek: normWeek(d.hoursWeek).map(x => ({ o: x.o, s: x.s.map(p => ({ a: p[0], b: p[1] })) })), phone: d.phone, wifi: d.wifi,
             wifi_ssid: d.wifi_ssid, wifi_pass: d.wifi_pass, address: d.address, instagram: d.instagram, facebook: d.facebook,
@@ -314,12 +314,12 @@ const RC = (() => {
             (sp ? tile('⭐', esc(sp.text), esc(sp.note || 'Mise en avant') + (sp.price ? ' · ' + esc(sp.price) + ' €' : ''), 'wide') : '') + '</div>'
             : '<p class="rh-empty">Votre menu n\'est pas encore en ligne. Ouvrez votre tableau de bord, remplissez votre carte puis cliquez sur <b>Publier</b> : votre QR code affichera aussitôt votre menu.</p>';
         return '<div class="rh"><div class="rh-cover" style="background-image:url(\'' + esc(bg).replace(/'/g, '%27') + '\')"><div class="rh-id">' + pills +
-            '<h2>' + esc(d.name || 'Mon restaurant') + '</h2>' + (d.tagline ? '<p>' + esc(d.tagline) + '</p>' : '') + '</div></div>' +
-            '<div class="rh-body"><div>' + tiles + '<div class="rh-actions"><a class="rh-main" href="mon-restaurant.html">' + (st.published ? '📋 Modifier mon menu' : '✨ Créer mon menu') + '</a>' +
-            (st.published ? '<button class="btn btn-secondary" onclick="window.open(restoUrl(),\'_blank\')">👁️ Voir mon menu</button>' : '') + '</div></div>' +
-            '<div class="rh-qr"><img id="resto-qr" alt="QR code du menu" src="' + qrImg(url, 300) + '"><div class="rh-url" id="resto-url">' + esc(url) + '</div>' +
+            '<h2>' + esc(d.name || (st.n > 1 ? 'Restaurant ' + st.n : 'Mon restaurant')) + '</h2>' + (d.tagline ? '<p>' + esc(d.tagline) + '</p>' : '') + '</div></div>' +
+            '<div class="rh-body"><div>' + tiles + '<div class="rh-actions"><a class="rh-main" href="mon-restaurant.html' + (st.n > 1 ? '?r=' + st.n : '') + '">' + (st.published ? '📋 Modifier mon menu' : '✨ Créer mon menu') + '</a>' +
+            (st.published ? '<button class="btn btn-secondary" onclick="window.open(restoUrl(\'' + esc(uid) + '\'),\'_blank\')">👁️ Voir mon menu</button>' : '') + '</div></div>' +
+            '<div class="rh-qr"><img id="resto-qr-' + esc(uid) + '" alt="QR code du menu" src="' + qrImg(url, 300) + '"><div class="rh-url">' + esc(url) + '</div>' +
             '<small>Ce QR code ne change jamais : modifiez votre menu autant que vous voulez.</small>' +
-            '<button class="btn btn-secondary" onclick="restoDownloadQR()">📥 Télécharger le QR code</button><button class="btn btn-secondary" onclick="copyToClipboard(restoUrl())">📋 Copier le lien</button></div></div></div>';
+            '<button class="btn btn-secondary" onclick="restoDownloadQR(\'' + esc(uid) + '\')">📥 Télécharger le QR code</button><button class="btn btn-secondary" onclick="copyToClipboard(restoUrl(\'' + esc(uid) + '\'))">📋 Copier le lien</button></div></div></div>';
     }
     // Scans des 7 derniers jours (lecture par le propriétaire) ; null si indisponible
     async function scansStats(db, uid) {

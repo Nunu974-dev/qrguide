@@ -2019,7 +2019,7 @@
         }
 
         // Services : ce qui est inclus (avec les quotas d'usage) et ce qui peut être activé
-        let restoCount = null;
+        let restoCount = null, restoMax = 1;
         function renderSubServices() {
             const box = document.getElementById('sub-services');
             if (!box) return;
@@ -2027,7 +2027,7 @@
                 const sv = SERVICES[key], on = userServices[key];
                 let usage = '';
                 if (on && key === 'logements') usage = logementsCount + '/' + maxLogements + ' guide' + (maxLogements > 1 ? 's' : '') + ' créé' + (logementsCount > 1 ? 's' : '');
-                if (on && key === 'restaurant') usage = restoCount === null ? '' : (restoCount ? '1/1 carte publiée' : '0/1 carte : à créer dans l\'onglet Mon restaurant');
+                if (on && key === 'restaurant') usage = restoCount === null ? '' : (restoCount + '/' + restoMax + ' carte' + (restoMax > 1 ? 's' : '') + ' publiée' + (restoCount > 1 ? 's' : '') + (restoCount < restoMax ? ' : à créer dans l\'onglet Mon restaurant' : ''));
                 const right = on
                     ? '<span style="color:#2ecc71;font-weight:700;">✓ Inclus</span>' + (usage ? '<br><span style="color:#555;font-size:.9rem;">' + usage + '</span>' : '')
                     : (sv.soon ? '<span style="color:#888;">Bientôt disponible</span>'
@@ -2038,24 +2038,30 @@
         }
 
         // ===== Restaurant : l'édition se fait dans mon-restaurant.html ; ici, seulement le QR code (lien inchangé) =====
-        function restoUrl() { return `https://qrguide.fr/menu.html?id=${currentUser.uid}`; }
+        function restoUrl(rid) { return `https://qrguide.fr/menu.html?id=${encodeURIComponent(rid || currentUser.uid)}`; }
         async function loadRestaurant() {
             const box = document.getElementById('resto-home');
             try {
                 RC.injectCss(RC.HOME_CSS);
-                const doc = await db.collection('restaurants').doc(currentUser.uid).get();
-                const d = RC.normalize(doc.exists ? doc.data() : null);
-                const published = doc.exists && !!d.name;
-                restoCount = published ? 1 : 0; renderSubServices();
-                const sc = published ? await RC.scansStats(db, currentUser.uid) : null;
-                box.innerHTML = RC.homeCardHtml(d, currentUser.uid, { published, scansWeek: sc ? sc.week : null, scansToday: sc ? sc.today : null });
+                let html = '', published = 0;
+                for (let n = 1; n <= restoMax; n++) {
+                    const rid = n > 1 ? currentUser.uid + '__' + n : currentUser.uid;
+                    const doc = await db.collection('restaurants').doc(rid).get();
+                    const d = RC.normalize(doc.exists ? doc.data() : null);
+                    const pub = doc.exists && !!d.name;
+                    if (pub) published++;
+                    const sc = pub ? await RC.scansStats(db, rid) : null;
+                    html += (n > 1 ? '<div style="height:22px"></div>' : '') + RC.homeCardHtml(d, rid, { n, published: pub, scansWeek: sc ? sc.week : null, scansToday: sc ? sc.today : null });
+                }
+                restoCount = published; renderSubServices();
+                box.innerHTML = html;
             } catch (e) {
                 console.error('Erreur chargement restaurant', e);
                 box.innerHTML = '<a class="btn btn-primary" href="mon-restaurant.html" style="display:inline-block;text-decoration:none">📋 Ouvrir mon tableau de bord restaurant</a>';
             }
         }
-        async function restoDownloadQR() {
-            const r = await fetch(document.getElementById('resto-qr').src);
+        async function restoDownloadQR(rid) {
+            const r = await fetch(document.getElementById('resto-qr-' + rid).src);
             const a = document.createElement('a');
             a.href = URL.createObjectURL(await r.blob());
             a.download = 'qrcode-menu-restaurant.png';
@@ -3937,6 +3943,7 @@
             }
             userServices = computeServices(userData, hasResto);
             maxLogements = Number(userData.maxLogements) > 0 ? Math.floor(Number(userData.maxLogements)) : 3;
+            restoMax = Math.max(1, Math.floor(Number(userData.maxRestaurants)) || 1);
             if (userData.status === 'suspendu' && !userIsAdmin) {
                 const warn = document.createElement('div');
                 warn.style.cssText = 'background:#fdecea;color:#c0392b;border:1px solid #f5c6cb;border-radius:10px;padding:14px 18px;margin-bottom:18px;font-weight:600;';

@@ -156,7 +156,11 @@ function accRender() {
                 <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
                 <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select>
                 ${sv.logements ? `<label class="adm-max" title="Nombre maximum de guides pour ce compte">Guides max <input type="number" min="1" max="99" value="${Number(u.maxLogements) > 0 ? Number(u.maxLogements) : 3}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||3)))"></label>` : ''}
-                ${sv.restaurant ? `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS© <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc((accResto[u.id] || {}).jorders || '')}" onchange="accSetJorders('${u.id}',this)"></label>${(accResto[u.id] || {}).jorders ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accTablesQR('${u.id}')" title="Planche de QR codes à imprimer, un par table">🍽️ QR des tables</button>` : ''}` : ''}
+                ${sv.restaurant ? `<label class="adm-max" title="Nombre de restaurants que ce client peut gérer dans son compte">Restaurants max <input type="number" min="1" max="99" value="${accQty(u).resto}" onchange="accSetQty('${u.id}','maxRestaurants',this)"></label>` : ''}
+                ${sv.voitures ? `<label class="adm-max" title="Nombre de sites / agences de location de voitures">Voitures max <input type="number" min="1" max="99" value="${accQty(u).voit}" onchange="accSetQty('${u.id}','maxVoitures',this)"></label>` : ''}
+                ${sv.restaurant ? Array.from({ length: accQty(u).resto }, (_, i) => { const rid = i === 0 ? u.id : u.id + '__' + (i + 1); const jo = (accResto[rid] || {}).jorders || ''; return `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS©${accQty(u).resto > 1 ? ' n°' + (i + 1) : ''} <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc(jo)}" onchange="accSetJorders('${rid}',this)"></label>${jo ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accTablesQR('${rid}')" title="Planche de QR codes à imprimer, un par table">🍽️ QR des tables${accQty(u).resto > 1 ? ' n°' + (i + 1) : ''}</button>` : ''}`; }).join(' ') : ''}
+                <span class="adm-tag" style="background:#fff7d6;color:#1a1a1a" title="Total des guides, restaurants et sites de location : c'est ce qui est facturé 8 € HT par mois (ou 75 € HT par an) chacun">${accQty(u).total} QR Guide à facturer</span>
+                ${u.stripeSubscriptionId && u.billingStatus !== 'resilie' ? `<button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accSyncQty('${u.id}')" title="Met à jour le montant de l'abonnement Stripe selon le nombre de QR Guide ci-dessus">🔄 Mettre à jour le prélèvement</button>` : ''}
                 ${sv.restaurant && accResto[u.id] ? `<a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Transformer le menu en cours en menu papier imprimable (service à facturer)" style="color:#1a1a1a;font-weight:700;font-size:.8rem;text-decoration:none;border:1px solid #ddd;border-radius:8px;padding:6px 10px;background:#fff;white-space:nowrap">🖨️ Menu papier</a>` : ''}
                 <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accResetMail('${u.id}')" title="Envoie au client un e-mail pour choisir un nouveau mot de passe (sert aussi de nouvelle invitation)">✉️ Mot de passe</button>
                 <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accChangeEmail('${u.id}')" title="Changer l'adresse e-mail de connexion du client">✏️ Changer l'e-mail</button>
@@ -294,6 +298,36 @@ async function accPayLink(uid, btn) {
     } finally { btn.disabled = false; btn.textContent = old; }
 }
 
+// Nombre de QR Guide du client (guides + restaurants + sites de location) : base de la facturation (1 abonnement = 1 QR Guide)
+function accQty(u) {
+    const sv = grantedServices(u, u._hasResto);
+    const n = v => { const x = Math.floor(Number(v)); return x > 0 ? x : 1; };
+    const guides = sv.logements ? (Number(u.maxLogements) > 0 ? n(u.maxLogements) : 3) : 0;
+    const resto = n(u.maxRestaurants), voit = n(u.maxVoitures);
+    return { guides, resto, voit, total: Math.max(1, guides + (sv.restaurant ? resto : 0) + (sv.voitures ? voit : 0)) };
+}
+async function accSetQty(uid, field, input) {
+    const v = Math.max(1, Math.min(99, parseInt(input.value, 10) || 1));
+    input.value = v;
+    await accSet(uid, field, v);
+    accRender();
+}
+async function accSyncQty(uid) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    const q = accQty(u);
+    if (!confirm('Passer l\'abonnement de ' + (u.company || u.displayName || u.email) + ' à ' + q.total + ' QR Guide ?\n\nLe prélèvement sera de ' + q.total + ' × ' + (u.plan === 'annuel' ? '75' : '8') + ' € HT (+ TVA), avec ajustement au prorata sur la prochaine échéance.')) return;
+    st.className = 'adm-state'; st.textContent = 'Mise à jour… (le serveur peut mettre 30 s à se réveiller)';
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/sync-quantity', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, quantity: q.total }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        st.textContent = '✓ Abonnement à ' + j.quantity + ' QR Guide, soit ' + j.monthlyHT.toLocaleString('fr-FR') + ' € HT' + (u.plan === 'annuel' ? ' par an' : ' par mois');
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Mise à jour impossible : ' + e.message; console.error(e);
+    }
+}
+
 // Modification d'un champ d'abonnement (formule ou statut)
 async function accSet(uid, field, value) {
     const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
@@ -314,7 +348,7 @@ async function accSet(uid, field, value) {
 
 // Identifiant JORDERS© d'un restaurant (menu.html lit la carte et envoie les commandes à la caisse correspondante)
 async function accSetJorders(uid, input) {
-    const v = input.value.trim().toLowerCase(), st = document.getElementById('adm-st-' + uid);
+    const v = input.value.trim().toLowerCase(), st = document.getElementById('adm-st-' + uid.split('__')[0]);
     if (v && !/^[a-z0-9][a-z0-9-]{2,38}$/.test(v)) { st.className = 'adm-state err'; st.textContent = 'Identifiant invalide (lettres minuscules, chiffres, tirets)'; return; }
     if (!v && !accResto[uid]) return;
     st.className = 'adm-state'; st.textContent = 'Enregistrement…';
@@ -324,7 +358,7 @@ async function accSetJorders(uid, input) {
         if (!v) delete accResto[uid].jorders;
         input.value = v;
         st.textContent = v ? '✓ Relié à la caisse « ' + v + ' »' : '✓ Liaison retirée';
-        setTimeout(() => { const e = document.getElementById('adm-st-' + uid); if (e && e.textContent.startsWith('✓')) e.textContent = ''; }, 3500);
+        setTimeout(() => { const e = document.getElementById('adm-st-' + uid.split('__')[0]); if (e && e.textContent.startsWith('✓')) e.textContent = ''; }, 3500);
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Erreur : règles Firestore à publier ?'; console.error(e);
     }
@@ -332,7 +366,7 @@ async function accSetJorders(uid, input) {
 
 // Planche de QR codes (un par table) d'un restaurant, à imprimer ou envoyer au client
 function accTablesQR(uid) {
-    const r = accResto[uid] || {}, u = accUsers.find(x => x.id === uid) || {};
+    const r = accResto[uid] || {}, u = accUsers.find(x => x.id === uid.split('__')[0]) || {};
     const v = prompt('Nombre de tables ? (0 = un seul QR sans numéro de table)', '10');
     if (v === null) return;
     const n = Math.max(0, Math.min(200, parseInt(v, 10) || 0));

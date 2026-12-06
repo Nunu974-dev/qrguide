@@ -19,12 +19,14 @@ service cloud.firestore {
                     && request.resource.data.role == 'client'
                     && !('services' in request.resource.data)
                     && !('maxLogements' in request.resource.data)
+                    && !('maxRestaurants' in request.resource.data)
+                    && !('maxVoitures' in request.resource.data)
                     && (!('status' in request.resource.data) || request.resource.data.status == 'active');
 
       // Modification de son propre document, SAUF le rôle, les services, la formule, le statut et la limite de guides
       // (un client ne peut ni se donner le rôle admin, ni activer un service, ni lever sa suspension)
       allow update: if request.auth != null && request.auth.uid == userId
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'services', 'status', 'plan', 'maxLogements', 'createdBy']);
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'services', 'status', 'plan', 'maxLogements', 'maxRestaurants', 'maxVoitures', 'createdBy']);
 
       // L'admin peut modifier n'importe quel client (droits de services, rôle...)
       allow update: if isAdmin();
@@ -79,14 +81,21 @@ service cloud.firestore {
       }
     }
 
-    // Menus restaurants - lecture publique, écriture par le propriétaire
-    match /restaurants/{uid} {
+    // Menus restaurants - lecture publique, écriture par le propriétaire.
+    // Le premier restaurant a pour identifiant l'uid du compte ; les suivants « uid__2 », « uid__3 »… (jusqu'à la limite fixée par l'administrateur : users.maxRestaurants).
+    match /restaurants/{rid} {
+      function ownerOf() { return rid.split('__')[0]; }
+      function allowedNumber() {
+        return !rid.matches('.*__.*') ||
+               (int(rid.split('__')[1]) >= 2 &&
+                int(rid.split('__')[1]) <= get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('maxRestaurants', 1));
+      }
       allow read: if true;
       // Le propriétaire gère sa carte, mais ne peut ni poser ni modifier l'identifiant de caisse JORDERS© ("jorders")
-      allow create: if request.auth != null && request.auth.uid == uid && !('jorders' in request.resource.data);
-      allow update: if request.auth != null && request.auth.uid == uid
+      allow create: if request.auth != null && request.auth.uid == ownerOf() && allowedNumber() && !('jorders' in request.resource.data);
+      allow update: if request.auth != null && request.auth.uid == ownerOf()
                     && request.resource.data.get('jorders', null) == resource.data.get('jorders', null);
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == ownerOf();
       // L'administrateur QR Guide relie le restaurant à sa caisse JORDERS© (ce champ uniquement)
       allow create: if isAdmin() && request.resource.data.keys().hasOnly(['jorders']);
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['jorders']);
@@ -94,7 +103,7 @@ service cloud.firestore {
       // Statistiques de scans (une entrée par jour : { n, d }). Tout visiteur du menu peut ajouter UN scan à la fois
       // (n passe de n à n+1) ; seuls le restaurateur et l'administrateur peuvent les lire.
       match /scans/{day} {
-        allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+        allow read: if request.auth != null && (request.auth.uid == ownerOf() || isAdmin());
         allow create: if request.resource.data.keys().hasOnly(['n', 'd'])
                       && request.resource.data.n == 1
                       && request.resource.data.d == day;
