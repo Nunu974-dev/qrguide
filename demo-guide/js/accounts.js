@@ -141,7 +141,7 @@ async function accSyncBilling() {
         if (!r.ok) return;
         const map = (await r.json()).users || {};
         accUsers.forEach(u => { if (map[u.id]) Object.assign(u, map[u.id]); });
-        if (typeof allUsers !== 'undefined') allUsers.forEach(u => { if (map[u.id]) Object.assign(u, map[u.id]); });
+        if (typeof allUsers !== 'undefined') allUsers.forEach(u => { const m = map[u.uid || u.id]; if (m) Object.assign(u, m); });
         if (typeof updateDashboardStats === 'function' && typeof allUsers !== 'undefined' && allUsers.length) updateDashboardStats();
         accRender();
     } catch (e) { console.warn('Synchronisation des prélèvements indisponible', e); }

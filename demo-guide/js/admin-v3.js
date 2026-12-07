@@ -90,9 +90,13 @@ async function loadAllUsers() {
                 });
             });
             
+            // Comptes sans droits enregistrés : on regarde s'ils ont une carte restaurant (accès historique)
+            let hasResto = false;
+            if (!userData.services) { try { hasResto = (await db.collection('restaurants').doc(userDoc.id).get()).exists; } catch (e) {} }
             allUsers.push({
                 uid: userDoc.id,
                 ...userData,
+                _hasResto: hasResto,
                 logements: logements
             });
         }
@@ -158,8 +162,16 @@ async function showSection(sectionName) {
     }
 }
 
+// Clients ayant accès à un service donné (logements, restaurant, voitures)
+function clientsOfService(key) {
+    return allUsers.filter(u => grantedServices(u, u._hasResto)[key]);
+}
+
 function updateClientsCount() {
-    document.getElementById('clients-count').textContent = allUsers.length;
+    document.getElementById('clients-count').textContent = clientsOfService('logements').length;
+    const r = document.getElementById('resto-count'), v = document.getElementById('voit-count');
+    if (r) r.textContent = clientsOfService('restaurant').length;
+    if (v) v.textContent = clientsOfService('voitures').length;
 }
 
 // === STATISTIQUES DASHBOARD ===
@@ -283,7 +295,8 @@ function renderClients() {
     const container = document.getElementById('clients-list');
     const emptyState = document.getElementById('empty-state');
     
-    if (allUsers.length === 0) {
+    const guidesClients = clientsOfService('logements');
+    if (guidesClients.length === 0) {
         container.innerHTML = '';
         emptyState.classList.add('show');
         return;
@@ -291,7 +304,7 @@ function renderClients() {
     
     emptyState.classList.remove('show');
     
-    container.innerHTML = allUsers.map(user => {
+    container.innerHTML = guidesClients.map(user => {
         const createdDate = user.createdAt ? new Date(user.createdAt.toDate()).toLocaleDateString('fr-FR') : 'N/A';
         const planText = user.plan === 'mensuel' ? '9,89€ HT/mois par QR Guide' : '98,90€ HT/an par QR Guide';
         const logementsCount = user.logements ? user.logements.length : 0;
