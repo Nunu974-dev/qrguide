@@ -186,13 +186,15 @@ function updateDashboardStats() {
     });
     
     // Répartition par abonnement : clients actifs (hors admin, suspendus et résiliés), en nombre de clients et de QR Guide facturés
-    const payants = allUsers.filter(u => u.role !== 'admin' && u.status !== 'suspendu' && u.billingStatus !== 'resilie');
+    // Seuls comptent les clients qui paient vraiment (prélèvement Stripe en place) : la formule choisie seule ne suffit pas
+    const payants = allUsers.filter(u => u.role !== 'admin' && u.status !== 'suspendu' && u.stripeSubscriptionId && u.billingStatus !== 'resilie');
+    const enAttente = allUsers.filter(u => u.role !== 'admin' && u.status !== 'suspendu' && ['mensuel', 'annuel'].includes(u.plan) && !u.stripeSubscriptionId).length;
     const qrOf = u => (typeof accQty === 'function' ? accQty(u).total : 1);
     const listMensuel = payants.filter(u => u.plan === 'mensuel');
     const listAnnuel = payants.filter(u => u.plan === 'annuel');
     const planMensuel = listMensuel.length, planAnnuel = listAnnuel.length;
-    const qrMensuel = listMensuel.reduce((t, u) => t + qrOf(u), 0);
-    const qrAnnuel = listAnnuel.reduce((t, u) => t + qrOf(u), 0);
+    const qrMensuel = listMensuel.reduce((t, u) => t + (u.billedQty || qrOf(u)), 0);
+    const qrAnnuel = listAnnuel.reduce((t, u) => t + (u.billedQty || qrOf(u)), 0);
 
     // Revenus récurrents HT estimés au tarif actuel : 9,89 € par mois et par QR Guide, 98,90 € par an et par QR Guide
     const revenueMensuelRecurrent = (qrMensuel * 9.89) + (qrAnnuel * 98.90 / 12);
@@ -212,6 +214,7 @@ function updateDashboardStats() {
     const sub = '<span style="font-size:.85rem;font-weight:400;color:#666;"> client' + '(s)</span>';
     document.getElementById('plan-mensuel').innerHTML = planMensuel + sub + '<div style="font-size:.85rem;font-weight:400;color:#666;">' + qrMensuel + ' QR Guide facturé' + (qrMensuel > 1 ? 's' : '') + '</div>';
     document.getElementById('plan-annuel').innerHTML = planAnnuel + sub + '<div style="font-size:.85rem;font-weight:400;color:#666;">' + qrAnnuel + ' QR Guide facturé' + (qrAnnuel > 1 ? 's' : '') + '</div>';
+    const pend = document.getElementById('plan-pending'); if (pend) pend.textContent = enAttente;
     document.getElementById('revenue-monthly').textContent = Math.round(revenueMensuelRecurrent) + '€ HT/mois';
     
     // Mettre à jour les statistiques de plaques si les éléments existent

@@ -533,6 +533,20 @@ app.post('/create-checkout-session', async (req, res) => {
 // ===========================
 // Lien de prélèvement (SEPA ou carte) pour un client créé dans l'admin — réservé aux administrateurs
 // ===========================
+// Mémorise dans Firestore ce que Stripe prélève réellement (quantité, prix unitaire, rythme) : affiché dans l'admin sans interroger Stripe
+async function saveBilling(uid, sub) {
+    try {
+        if (!uid || !sub || !sub.items || !sub.items.data[0]) return;
+        const item = sub.items.data[0];
+        await admin.firestore().collection('users').doc(uid).set({
+            billedQty: item.quantity || 1,
+            billedUnit: item.price.unit_amount / 100,
+            billedInterval: item.price.recurring ? item.price.recurring.interval : 'month',
+            billedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+    } catch (e) { console.error('⚠️ saveBilling:', e.message); }
+}
+
 // Nombre de QR Guide facturés à un client : guides + restaurants + sites de location (9,89 € HT par mois ou 98,90 € HT par an chacun)
 function billedQuantity(c) {
     const n = v => { const x = Math.floor(Number(v)); return x > 0 ? x : 1; };
@@ -905,6 +919,7 @@ app.post('/admin/billing-current', async (req, res) => {
         const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
         const item = sub.items.data[0];
         const unit = item.price.unit_amount / 100;
+        await saveBilling(cu.id, sub);
         const statuts = { active: 'actif', trialing: 'en essai', past_due: 'impayé', canceled: 'résilié', incomplete: 'incomplet', unpaid: 'impayé', paused: 'en pause' };
         res.json({ quantity: item.quantity, unit, totalHT: unit * item.quantity, interval: item.price.recurring && item.price.recurring.interval, status: statuts[sub.status] || sub.status, nextInvoice: sub.current_period_end || (item.current_period_end) || null });
     } catch (e) {
@@ -931,6 +946,7 @@ app.post('/admin/sync-quantity', async (req, res) => {
         const item = sub.items.data[0];
         await stripe.subscriptionItems.update(item.id, { quantity, proration_behavior: 'create_prorations' });
         const unit = item.price.unit_amount / 100;
+        await saveBilling(uid, await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId));
         res.json({ ok: true, quantity, monthlyHT: unit * quantity });
     } catch (e) {
         console.error('❌ sync-quantity:', e.message);
@@ -1097,6 +1113,7 @@ app.post('/webhook', async (req, res) => {
                 billingSince: admin.firestore.FieldValue.serverTimestamp()
             });
             console.log('✅ Prélèvement lié au compte', uid);
+            if (s.subscription) await saveBilling(uid, await stripe.subscriptions.retrieve(s.subscription));
             try { await notifyAdminSubscription(uid, s.metadata.plan, s); } catch (e) { console.error('⚠️ e-mails prélèvement:', e.message); }
             return res.json({ received: true });
         }
@@ -1109,7 +1126,10 @@ app.post('/webhook', async (req, res) => {
         }
         if (event.type === 'invoice.paid') {
             const q = await admin.firestore().collection('users').where('stripeCustomerId', '==', event.data.object.customer).limit(1).get();
-            if (!q.empty) await q.docs[0].ref.update({ billingStatus: 'active' });
+            if (!q.empty) {
+                await q.docs[0].ref.update({ billingStatus: 'active' });
+                if (event.data.object.subscription) await saveBilling(q.docs[0].id, await stripe.subscriptions.retrieve(event.data.object.subscription));
+            }
             return res.json({ received: true });
         }
 
@@ -1215,6 +1235,8 @@ app.post('/webhook', async (req, res) => {
                 console.error('❌ Erreur Firebase:', firebaseError.message);
                 // Continue quand même pour envoyer l'email
             }
+
+            if (userRecord && session.subscription) await saveBilling(userRecord.uid, await stripe.subscriptions.retrieve(session.subscription));
 
             // Envoyer email de confirmation au client
             const plaqueFormat = session.metadata.plaqueFormat || 'a4';
