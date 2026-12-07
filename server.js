@@ -646,7 +646,7 @@ app.post('/admin/subscription-link', async (req, res) => {
                 price_data: {
                     currency: 'eur',
                     product_data: { name: plan === 'annuel' ? 'Abonnement QR Guide annuel (HT, par QR Guide)' : 'Abonnement QR Guide mensuel (HT, par QR Guide)' },
-                    unit_amount: Math.round((plan === 'annuel' ? PRICES.annuel : PRICES.mensuel) * 100),
+                    unit_amount: Math.round((Number(c.unitPrice) > 0 ? Number(c.unitPrice) : (plan === 'annuel' ? PRICES.annuel : PRICES.mensuel)) * 100),
                     recurring: { interval: plan === 'annuel' ? 'year' : 'month' }
                 },
                 quantity: await billedQuantityReal(uid, c)
@@ -1011,8 +1011,11 @@ app.post('/admin/sync-quantity', async (req, res) => {
         const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
         if (sub.status === 'canceled') return res.status(400).json({ error: 'Abonnement résilié' });
         const item = sub.items.data[0];
-        await stripe.subscriptionItems.update(item.id, { quantity, proration_behavior: 'create_prorations' });
-        const unit = item.price.unit_amount / 100;
+        const wanted = Number(cu.data().unitPrice) > 0 ? Math.round(Number(cu.data().unitPrice) * 100) : item.price.unit_amount;
+        const upd = { quantity, proration_behavior: 'create_prorations' };
+        if (wanted !== item.price.unit_amount) upd.price_data = { currency: 'eur', product: typeof item.price.product === 'string' ? item.price.product : item.price.product.id, unit_amount: wanted, recurring: { interval: item.price.recurring.interval } };
+        await stripe.subscriptionItems.update(item.id, upd);
+        const unit = wanted / 100;
         await saveBilling(uid, await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId));
         res.json({ ok: true, quantity, monthlyHT: unit * quantity });
     } catch (e) {

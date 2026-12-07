@@ -199,7 +199,8 @@ function updateDashboardStats() {
     const qrAnnuel = listAnnuel.reduce((t, u) => t + (u.billedQty || qrOf(u)), 0);
 
     // Revenus récurrents HT estimés au tarif actuel : 9,89 € par mois et par QR Guide, 98,90 € par an et par QR Guide
-    const revenueMensuelRecurrent = (qrMensuel * 9.89) + (qrAnnuel * 98.90 / 12);
+    const px = (u, std) => (Number(u.unitPrice) > 0 ? Number(u.unitPrice) : (u.billedUnit || std));
+    const revenueMensuelRecurrent = listMensuel.reduce((t, u) => t + (u.billedQty || qrOf(u)) * px(u, 9.89), 0) + listAnnuel.reduce((t, u) => t + (u.billedQty || qrOf(u)) * px(u, 98.90) / 12, 0);
     const revenuePackCreation = (planMensuel + planAnnuel) * 35; // Pack Création (35 € HT, une fois par client)
     const revenueTotal = revenuePackCreation + (revenueMensuelRecurrent * 12); // Total annuel
 
@@ -1329,6 +1330,9 @@ function renderGuides() {
                         </button>
                         <button class="btn-secondary" style="padding: 8px 16px; font-size: 0.9rem;" onclick="copyGuideUrl('${guide.guideUrl}')">
                             📋 Copier lien
+                        </button>
+                        <button class="btn-secondary" style="padding: 8px 16px; font-size: 0.9rem; background: #1a1a1a; color: #ffd200;" onclick="window.open('../panneau-logement.html?id=${guide.guideId || guide.id}', '_blank')" title="Panneau d'accueil à imprimer avec le QR du guide et du Wi-Fi">
+                            🖨️ Panneau à imprimer
                         </button>
                         <button class="btn-secondary" style="padding: 8px 16px; font-size: 0.9rem;" onclick="showGuideQR('${guide.guideId || guide.id}', '${guide.guideUrl}')">
                             📱 QR Guide

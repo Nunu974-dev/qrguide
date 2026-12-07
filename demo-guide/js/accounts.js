@@ -212,7 +212,8 @@ function accRender() {
         const payant = ['mensuel', 'annuel'].includes(u.plan);
         const hasSub = !!u.stripeSubscriptionId && bs !== 'resilie' && bs !== 'introuvable';
         const year = u.plan === 'annuel';
-        const unit = hasSub && u.billedUnit ? u.billedUnit : (year ? 98.90 : 9.89);
+        const std = year ? 98.90 : 9.89, custom = Number(u.unitPrice) > 0 ? Number(u.unitPrice) : 0;
+        const unit = custom || (hasSub && u.billedUnit ? u.billedUnit : std);
         const per = year ? 'par an' : 'par mois';
         const name = accEsc(u.company || u.displayName || '(sans nom)');
 
@@ -236,7 +237,8 @@ function accRender() {
                 else if (bs === 'en_attente') pay += '<div class="cl-wait">⏳ Prélèvement en attente de validation' + (u.billedMethod === 'sepa_debit' ? ' (SEPA : quelques jours ouvrés)' : '') + mth + '</div>';
                 else if (bs === 'active') pay += '<div class="cl-ok">✓ Prélèvement actif' + mth + (fresh ? ' · enregistré le ' + since.toLocaleDateString('fr-FR') : '') + '</div>';
                 else pay += '<div class="cl-wait">Abonnement enregistré, état en cours de vérification chez Stripe…' + mth + '</div>';
-                if (u.billedQty && u.billedQty !== real.billed) pay += `<div class="cl-alert">⚠️ Stripe prélève ${u.billedQty} QR Guide (${eur(u.billedQty * unit)}) au lieu de ${real.billed} (${eur(real.billed * unit)})</div>` + btn('primary', `accSyncQty('${u.id}')`, '🔄 Appliquer le nouveau montant', 'Met à jour l\'abonnement Stripe (ajustement au prorata)');
+                if (hasSub && u.billedUnit && Math.abs(u.billedUnit - unit) > 0.004) pay += `<div class="cl-alert">⚠️ Stripe prélève ${eur(u.billedUnit)} par QR Guide au lieu de ${eur(unit)}</div>` + btn('primary', `accSyncQty('${u.id}')`, '🔄 Appliquer le prix et la quantité', 'Met à jour l\'abonnement Stripe (ajustement au prorata)');
+                else if (u.billedQty && u.billedQty !== real.billed) pay += `<div class="cl-alert">⚠️ Stripe prélève ${u.billedQty} QR Guide (${eur(u.billedQty * unit)}) au lieu de ${real.billed} (${eur(real.billed * unit)})</div>` + btn('primary', `accSyncQty('${u.id}')`, '🔄 Appliquer le nouveau montant', 'Met à jour l\'abonnement Stripe (ajustement au prorata)');
             }
         }
 
@@ -250,6 +252,7 @@ function accRender() {
                 <div><h6>Formule et statut</h6>
                     <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
                     <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select></div>
+                <div><h6>Prix par QR Guide (HT)</h6><label class="adm-max" title="Prix de lancement ou tarif négocié. Vide = tarif standard (9,89 € par mois, 98,90 € par an)"><input type="number" step="0.01" min="0" style="width:90px" placeholder="${std.toLocaleString('fr-FR')}" value="${custom || ''}" onchange="accSetPrice('${u.id}',this)"> € ${per}</label>${custom ? '<div class="cl-muted" style="margin-top:4px">🚀 Prix spécial (standard : ' + std.toLocaleString('fr-FR') + ' €)</div>' : ''}</div>
                 <div><h6>Disponibles pour ce client (max)</h6>
                     ${sv.logements ? `<label class="adm-max">Guides logements <input type="number" min="1" max="99" value="${qty.guides}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||5)))"></label>` : ''}
                     ${sv.restaurant ? `<label class="adm-max">Restaurants <input type="number" min="1" max="99" value="${qty.resto}" onchange="accSetQty('${u.id}','maxRestaurants',this)"></label>` : ''}
@@ -425,6 +428,18 @@ function accQty(u) {
     const guides = sv.logements ? (Number(u.maxLogements) > 0 ? n(u.maxLogements) : 5) : 0;
     const resto = n(u.maxRestaurants), voit = n(u.maxVoitures);
     return { guides, resto, voit, total: Math.max(1, guides + (sv.restaurant ? resto : 0) + (sv.voitures ? voit : 0)) };
+}
+async function accSetPrice(uid, input) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    const v = parseFloat(String(input.value).replace(',', '.'));
+    const val = v > 0 ? Math.round(v * 100) / 100 : null;
+    st.className = 'adm-state'; st.textContent = 'Enregistrement…';
+    try {
+        await db.collection('users').doc(uid).update({ unitPrice: val === null ? firebase.firestore.FieldValue.delete() : val });
+        if (val === null) delete u.unitPrice; else u.unitPrice = val;
+        accRender();
+        const s2 = document.getElementById('adm-st-' + uid); if (s2) s2.textContent = val === null ? '✓ Tarif standard' : '✓ Prix spécial enregistré : ' + val.toLocaleString('fr-FR') + ' € HT';
+    } catch (e) { st.className = 'adm-state err'; st.textContent = 'Erreur : ' + e.message; console.error(e); }
 }
 async function accSetQty(uid, field, input) {
     const v = Math.max(1, Math.min(99, parseInt(input.value, 10) || 1));

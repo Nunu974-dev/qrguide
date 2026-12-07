@@ -1940,7 +1940,8 @@
         let billingInfo = null;
 
         function planLabel(u) {
-            return u.plan === 'mensuel' ? 'Mensuelle (9,89 € HT par mois et par QR Guide)' : u.plan === 'offert' ? 'Accès offert par QR Guide' : u.plan === 'annuel' ? 'Annuelle (98,90 € HT par an et par QR Guide)' : 'Accès géré par QR Guide';
+            const pxm = Number(u.unitPrice) > 0 ? Number(u.unitPrice).toLocaleString('fr-FR') : null;
+            return u.plan === 'mensuel' ? 'Mensuelle (' + (pxm || '9,89') + ' € HT par mois et par QR Guide)' : u.plan === 'offert' ? 'Accès offert par QR Guide' : u.plan === 'annuel' ? 'Annuelle (' + (pxm || '98,90') + ' € HT par an et par QR Guide)' : 'Accès géré par QR Guide';
         }
 
         async function loadBilling(u) {
