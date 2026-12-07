@@ -1911,6 +1911,8 @@
                     statusClass = 'active';
                 }
                 
+                // Identifiant du guide : anciens comptes = peut manquer dans la fiche, on le retrouve via l'adresse du guide
+                const panneauId = data.guideId || ((String(data.guideUrl || '').match(/[?&]id=([^&#]+)/) || String(data.guideUrl || '').match(/\/guide\/([^/?#]+)/) || [])[1]) || data.id || '';
                 card.innerHTML = `
                     <h3>${data.nom || 'Sans nom'}${statusBadge}</h3>
                     <p>${data.ville || ''}</p>
@@ -1924,7 +1926,7 @@
                         ${data.status === 'draft' ? `<button class="btn btn-primary" onclick="editLogement('${doc.id}', '${data.guideId || ''}')">✏️ Continuer le brouillon</button>` : ''}
                         ${data.guideId && data.status !== 'creating' && data.status !== 'error' && data.status !== 'draft' ? `<button class="btn btn-primary" onclick="window.open('guide.html?id=${data.guideId}', '_blank')">👁️ Voir le guide</button>` : ''}
                         ${data.guideId && data.status !== 'creating' && data.status !== 'error' && data.status !== 'draft' ? `<button class="btn btn-secondary" onclick="viewQR('${data.guideId}', '${data.guideUrl}')">📱 QR Code</button>` : ''}
-                        ${data.guideId && data.status !== 'creating' && data.status !== 'error' && data.status !== 'draft' ? `<button class="btn" style="background: #1a1a1a; color: #ffd200;" onclick="window.open('panneau-logement.html?id=${data.guideId}', '_blank')" title="Panneau d'accueil à imprimer avec le QR code du guide et du Wi-Fi">🖨️ Panneau à imprimer</button>` : ''}
+                        ${panneauId && data.status !== 'creating' && data.status !== 'error' && data.status !== 'draft' ? `<button class="btn" style="background: #1a1a1a; color: #ffd200;" onclick="window.open('panneau-logement.html?id=${panneauId}', '_blank')" title="Panneau d'accueil à imprimer avec le QR code du guide et du Wi-Fi">🖨️ Panneau à imprimer</button>` : ''}
                         ${data.guideId && data.status !== 'creating' && data.status !== 'error' && data.status !== 'draft' ? `<button class="btn" style="background: #6c757d; color: white;" onclick="viewLogementReviews('${data.guideId}', '${data.nom || 'Sans nom'}')">💬 Avis</button>` : ''}
                         ${data.guideId && data.status !== 'creating' && data.status !== 'error' && data.status !== 'draft' ? `<button class="btn" style="background: #d4af37; color: white;" onclick="editLogement('${doc.id}', '${data.guideId || ''}')">✏️ Modifier</button>` : ''}
                         <button class="btn btn-danger" onclick="deleteLogement('${doc.id}', '${data.guideId || ''}')">🗑️ Supprimer</button>

@@ -308,5 +308,38 @@
             });
         }
     </script>
+<!-- Bandeau « Créer mon guide » : apparaît quand le bouton du haut sort de l'écran -->
+    <div id="sticky-cta" aria-hidden="true">
+        <div class="sc-text"><strong>Votre guide en quelques minutes</strong><span>À partir de 9,89 € HT par mois et par logement · sans engagement</span></div>
+        <a href="abonnement.html" class="sc-btn">Créer mon guide</a>
+    </div>
+    <style>
+        #sticky-cta{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);z-index:900;display:flex;align-items:center;gap:18px;
+            background:#1a1a1a;color:#fff;border-radius:999px;padding:10px 10px 10px 26px;box-shadow:0 10px 34px rgba(0,0,0,.35);
+            max-width:calc(100% - 24px);transition:transform .35s ease,opacity .35s ease;opacity:0;pointer-events:none}
+        #sticky-cta.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+        #sticky-cta .sc-text{display:flex;flex-direction:column;line-height:1.3}
+        #sticky-cta .sc-text strong{font-size:1rem}
+        #sticky-cta .sc-text span{font-size:.8rem;opacity:.75}
+        #sticky-cta .sc-btn{background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a1a;font-weight:800;text-decoration:none;padding:13px 26px;border-radius:999px;white-space:nowrap;font-size:1rem}
+        #sticky-cta .sc-btn:hover{filter:brightness(1.06)}
+        @media (max-width:640px){
+            #sticky-cta{left:12px;right:12px;bottom:12px;transform:translateY(140%);max-width:none;padding:8px 8px 8px 18px;gap:10px;justify-content:space-between}
+            #sticky-cta.show{transform:translateY(0)}
+            #sticky-cta .sc-text span{display:none}
+            #sticky-cta .sc-text strong{font-size:.92rem}
+            #sticky-cta .sc-btn{padding:12px 18px;font-size:.95rem}
+        }
+    </style>
+    <script>
+        (function () {
+            const bar = document.getElementById('sticky-cta'), heroBtn = document.querySelector('.hero-gradient .btn-hero'), finalCta = document.querySelector('.final-cta');
+            if (!bar || !heroBtn || !('IntersectionObserver' in window)) return;
+            let heroOut = false, finalIn = false;
+            const upd = () => { const on = heroOut && !finalIn; bar.classList.toggle('show', on); bar.setAttribute('aria-hidden', on ? 'false' : 'true'); };
+            new IntersectionObserver(e => { const r = e[0].boundingClientRect; heroOut = !e[0].isIntersecting && r.top < 0; upd(); }).observe(heroBtn);
+            if (finalCta) new IntersectionObserver(e => { finalIn = e[0].isIntersecting; upd(); }).observe(finalCta);
+        })();
+    </script>
 </body>
 </html>
