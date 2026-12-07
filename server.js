@@ -550,7 +550,7 @@ app.post('/create-checkout-session', async (req, res) => {
 // ===========================
 // Lien de prélèvement (SEPA ou carte) pour un client créé dans l'admin — réservé aux administrateurs
 // ===========================
-// Nombre de QR Guide facturés à un client : guides + restaurants + sites de location (8 € HT par mois ou 75 € HT par an chacun)
+// Nombre de QR Guide facturés à un client : guides + restaurants + sites de location (9,89 € HT par mois ou 98,90 € HT par an chacun)
 function billedQuantity(c) {
     const n = v => { const x = Math.floor(Number(v)); return x > 0 ? x : 1; };
     const sv = c.services && typeof c.services === 'object' ? c.services : { logements: true };
@@ -568,7 +568,7 @@ app.post('/admin/subscription-link', async (req, res) => {
         if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
 
         const { uid, plan } = req.body || {};
-        if (!uid || !STRIPE_PRICE_IDS[plan]) return res.status(400).json({ error: 'Client ou formule invalide (mensuel / annuel)' });
+        if (!uid || !['mensuel', 'annuel'].includes(plan)) return res.status(400).json({ error: 'Client ou formule invalide (mensuel / annuel)' });
         const cu = await fs.collection('users').doc(uid).get();
         if (!cu.exists) return res.status(404).json({ error: 'Client introuvable' });
         const c = cu.data();
@@ -578,7 +578,15 @@ app.post('/admin/subscription-link', async (req, res) => {
             payment_method_types: (process.env.STRIPE_METHODS || 'sepa_debit,card').split(','),
             customer_email: c.email,
             client_reference_id: uid,
-            line_items: [{ price: STRIPE_PRICE_IDS[plan], quantity: billedQuantity(c) }],
+            line_items: [{
+                price_data: {
+                    currency: 'eur',
+                    product_data: { name: plan === 'annuel' ? 'Abonnement QR Guide annuel (HT, par QR Guide)' : 'Abonnement QR Guide mensuel (HT, par QR Guide)' },
+                    unit_amount: Math.round((plan === 'annuel' ? PRICES.annuel : PRICES.mensuel) * 100),
+                    recurring: { interval: plan === 'annuel' ? 'year' : 'month' }
+                },
+                quantity: billedQuantity(c)
+            }],
             metadata: { source: 'admin', uid, plan },
             subscription_data: { metadata: { source: 'admin', uid, plan } },
             success_url: 'https://qrguide.fr/success.html?prelevement=ok',
@@ -598,7 +606,7 @@ app.post('/admin/subscription-link', async (req, res) => {
         let sent = false;
         if ((req.body || {}).send) {
             const hello = c.firstname ? 'Bonjour ' + c.firstname + ',' : 'Bonjour,';
-            const offre = plan === 'annuel' ? 'la formule annuelle (75 € HT par an)' : 'la formule mensuelle (8 € HT par mois)';
+            const offre = plan === 'annuel' ? 'la formule annuelle (98,90 € HT par an et par QR Guide)' : 'la formule mensuelle (9,89 € HT par mois et par QR Guide)';
             const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e8e2cf;">
@@ -828,7 +836,7 @@ async function notifyAdminSubscription(uid, plan, session) {
     const c = snap.data();
     const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
     const hello = c.firstname ? 'Bonjour ' + esc(c.firstname) + ',' : 'Bonjour,';
-    const offre = plan === 'annuel' ? 'Formule annuelle : 75 € HT par an' : 'Formule mensuelle : 8 € HT par mois';
+    const offre = plan === 'annuel' ? 'Formule annuelle : 98,90 € HT par an et par QR Guide' : 'Formule mensuelle : 9,89 € HT par mois et par QR Guide';
     const sv = c.services || {};
     const lines = [];
     if (sv.restaurant) lines.push('<b>🍽️ Restaurant</b> : votre carte en ligne (menu consultable par QR code, thèmes, français / anglais), horaires, photo de couverture, plat du jour ou mise en avant, promotions, Wi-Fi et contact, statistiques de scans. Votre QR code reste le même quand vous modifiez la carte.');
