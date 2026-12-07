@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Choisir mon mot de passe - QRGUIDE</title>
+    <link rel="icon" type="image/jpeg" href="img/logo_icone.jpg">
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f4f6;font-family:Inter,Arial,sans-serif;padding:20px}
+        .box{background:#fff;border-radius:18px;max-width:430px;width:100%;padding:36px 32px;border-top:5px solid #d4af37;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+        .box img{display:block;margin:0 auto 18px;width:190px;height:auto}
+        h1{font-size:1.25rem;text-align:center;margin:0 0 6px;color:#1a1a1a}
+        p.sub{text-align:center;color:#666;font-size:.92rem;margin:0 0 18px}
+        label{display:block;font-weight:600;font-size:.85rem;margin:14px 0 6px;color:#333}
+        input{width:100%;padding:12px 14px;border:1.5px solid #ddd;border-radius:10px;font-size:1rem}
+        input:focus{outline:none;border-color:#d4af37}
+        button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:10px;background:#d4af37;color:#1a1a1a;font-weight:700;font-size:1rem;cursor:pointer}
+        button:disabled{opacity:.6;cursor:default}
+        .msg{margin-top:16px;font-size:.92rem;text-align:center;min-height:1.2em}
+        .err{color:#c0392b}.ok{color:#1e8e4e}
+        .hint{font-size:.78rem;color:#888;margin-top:4px}
+    </style>
+</head>
+<body>
+    <div class="box">
+        <img src="img/logo.png" alt="QRGUIDE">
+        <h1>Choisissez votre mot de passe</h1>
+        <p class="sub" id="who">Vérification du lien…</p>
+        <form id="f" hidden>
+            <label for="p1">Nouveau mot de passe</label>
+            <input type="password" id="p1" required minlength="8" autocomplete="new-password">
+            <div class="hint">8 caractères minimum.</div>
+            <label for="p2">Confirmer le mot de passe</label>
+            <input type="password" id="p2" required minlength="8" autocomplete="new-password">
+            <button type="submit" id="btn">Enregistrer mon mot de passe</button>
+        </form>
+        <div class="msg" id="msg"></div>
+    </div>
+    <script>
+    const API = 'https://qrguide-backend.onrender.com';
+    const t = new URLSearchParams(location.search).get('t') || '';
+    const $ = i => document.getElementById(i);
+    async function call(path, body) {
+        const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        let j = {}; try { j = await r.json(); } catch (e) {}
+        if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        return j;
+    }
+    (async () => {
+        $('msg').textContent = '';
+        if (!t) { $('who').textContent = ''; $('msg').className = 'msg err'; $('msg').textContent = 'Lien invalide.'; return; }
+        try {
+            const j = await call('/public/invite-check', { t });
+            $('who').innerHTML = 'Compte : <b>' + j.email.replace(/[<>&"]/g, '') + '</b>';
+            $('f').hidden = false; $('p1').focus();
+        } catch (e) { $('who').textContent = ''; $('msg').className = 'msg err'; $('msg').textContent = e.message; }
+    })();
+    $('f').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const m = $('msg'); m.className = 'msg err';
+        if ($('p1').value !== $('p2').value) { m.textContent = 'Les deux mots de passe sont différents.'; return; }
+        $('btn').disabled = true; m.className = 'msg'; m.textContent = 'Enregistrement…';
+        try {
+            await call('/public/invite-set-password', { t, password: $('p1').value });
+            m.className = 'msg ok'; m.textContent = '✓ Mot de passe enregistré. Redirection vers la connexion…';
+            $('f').hidden = true;
+            setTimeout(() => { location.href = 'login.html'; }, 1800);
+        } catch (e) { m.className = 'msg err'; m.textContent = e.message; $('btn').disabled = false; }
+    });
+    </script>
+</body>
+</html>

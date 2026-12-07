@@ -2,6 +2,7 @@
 // Dépend de : firebase, auth, db, firebaseConfig (firebase-config.js), SERVICES et computeServices (js/services.js)
 let accUsers = [];
 let accResto = {};
+let accActivity = {};
 const accEsc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function accFormServices() {
@@ -121,9 +122,35 @@ async function accLoad() {
         try { accResto = {}; (await db.collection('restaurants').get()).forEach(d => { accResto[d.id] = d.data(); }); } catch (e) { accResto = {}; }
         accUsers.sort((a, b) => String(a.displayName || a.email || '').localeCompare(String(b.displayName || b.email || '')));
         accRender();
+        accLoadActivity();
     } catch (e) {
         list.innerHTML = '<p style="color:#c0392b;">Impossible de charger les comptes : ' + accEsc(e.message) + '</p>';
     }
+}
+
+// Dernières connexions (via le serveur, en arrière-plan : n'empêche pas l'affichage de la liste)
+async function accLoadActivity() {
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/auth-activity', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+        if (!r.ok) return;
+        accActivity = (await r.json()).users || {};
+        accRender();
+    } catch (e) { console.warn('Activité des comptes indisponible', e); }
+}
+// Pastilles « invitation envoyée » et « dernière connexion »
+function accActivityTags(u) {
+    const d = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const inv = u.lastInviteAt && u.lastInviteAt.toDate ? u.lastInviteAt.toDate().getTime() : null;
+    let html = inv ? '<span class="adm-tag" title="Dernier e-mail envoyé au client : ' + accEsc(u.lastInviteKind || '') + '">✉️ ' + accEsc(u.lastInviteKind || 'E-mail') + ' envoyé le ' + d(inv) + '</span>' : '';
+    const a = accActivity[u.id];
+    if (a) {
+        if (a.lastSignIn && inv && a.lastSignIn < inv) html += ' <span class="adm-tag">🟡 Pas reconnecté depuis l\'envoi (dernière connexion le ' + d(a.lastSignIn) + ')</span>';
+        else if (a.lastSignIn) html += ' <span class="adm-tag ok">🟢 Dernière connexion le ' + d(a.lastSignIn) + '</span>';
+        else if (inv && Date.now() - inv > 3 * 864e5) html += ' <span class="adm-tag warn">🟠 Jamais connecté, ' + Math.floor((Date.now() - inv) / 864e5) + ' j après l\'envoi : à relancer</span>';
+        else html += ' <span class="adm-tag">⚪ Jamais connecté</span>';
+    }
+    return html;
 }
 
 const ACC_PLANS = { offert: 'Offert', mensuel: 'Mensuel', annuel: 'Annuel' };
@@ -165,7 +192,8 @@ function accRender() {
                 <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accResetMail('${u.id}')" title="Envoie au client un e-mail pour choisir un nouveau mot de passe (sert aussi de nouvelle invitation)">✉️ Mot de passe</button>
                 <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accChangeEmail('${u.id}')" title="Changer l'adresse e-mail de connexion du client">✏️ Changer l'e-mail</button>
                 <button type="button" class="adm-tag warn" style="cursor:pointer;border:0" onclick="accClose('${u.id}')" title="Résilier l'abonnement et fermer le compte, ou le supprimer définitivement">🗑️ Clôturer / supprimer</button>
-                ${stripe}`}
+                ${stripe}
+                <div style="width:100%">${accActivityTags(u)}</div>`}
             </div>
             <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
         </div>`;

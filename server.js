@@ -609,6 +609,7 @@ app.post('/admin/subscription-link', async (req, res) => {
                 text: hello + '\n\nPour activer votre abonnement QR Guide (' + offre + '), enregistrez votre moyen de paiement ici : ' + session.url + '\n\nL\'équipe QR Guide'
             });
             sent = true;
+            await cu.ref.set({ lastInviteAt: admin.firestore.FieldValue.serverTimestamp(), lastInviteKind: 'lien de prélèvement' }, { merge: true });
         }
         res.json({ url: session.url, email: c.email, sent });
     } catch (e) {
@@ -648,12 +649,61 @@ app.post('/admin/update-email', async (req, res) => {
     }
 });
 
+// Lien « choisir mon mot de passe » valable 7 jours (au lieu d'1 h pour le lien Firebase) : jeton signé, utilisable une seule fois
+const nodeCrypto = require('crypto');
+const INVITE_SECRET = process.env.INVITE_SECRET || nodeCrypto.createHash('sha256').update('invite|' + (process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON || process.env.FIREBASE_PRIVATE_KEY || process.env.SMTP_PASS || 'dev')).digest('hex');
+const INVITE_TTL = 7 * 86400000;
+function signInviteToken(uid) {
+    const body = Buffer.from(JSON.stringify({ u: uid, iat: Date.now(), exp: Date.now() + INVITE_TTL })).toString('base64url');
+    return body + '.' + nodeCrypto.createHmac('sha256', INVITE_SECRET).update(body).digest('base64url');
+}
+function readInviteToken(t) {
+    const [body, sig] = String(t || '').split('.');
+    if (!body || !sig) return null;
+    const good = nodeCrypto.createHmac('sha256', INVITE_SECRET).update(body).digest('base64url');
+    if (sig.length !== good.length || !nodeCrypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
+    try { const o = JSON.parse(Buffer.from(body, 'base64url').toString()); return o && o.u && o.exp ? o : null; } catch (e) { return null; }
+}
+// Vérifie le jeton : renvoie { ok, uid, user } ou { error }
+async function checkInviteToken(t) {
+    const o = readInviteToken(t);
+    if (!o) return { error: 'Lien invalide.' };
+    if (Date.now() > o.exp) return { error: 'Ce lien a expiré (valable 7 jours). Demandez-en un nouveau à contact@qrguide.fr ou via « Mot de passe oublié ».' };
+    const snap = await admin.firestore().collection('users').doc(o.u).get();
+    if (!snap.exists) return { error: 'Compte introuvable.' };
+    const u = snap.data();
+    if (u.status === 'suspendu') return { error: 'Ce compte est suspendu. Contactez contact@qrguide.fr.' };
+    const set = u.pwSetAt && u.pwSetAt.toMillis ? u.pwSetAt.toMillis() : 0;
+    if (set >= o.iat) return { error: 'Ce lien a déjà été utilisé. Connectez-vous, ou utilisez « Mot de passe oublié » si besoin.' };
+    return { ok: true, uid: o.u, user: u, ref: snap.ref };
+}
+const pwTries = new Map();
+app.post('/public/invite-check', async (req, res) => {
+    try {
+        const r = await checkInviteToken((req.body || {}).t);
+        if (r.error) return res.status(400).json({ error: r.error });
+        res.json({ ok: true, email: r.user.email, company: r.user.company || '', firstname: r.user.firstname || '' });
+    } catch (e) { res.status(500).json({ error: 'Erreur serveur, réessayez.' }); }
+});
+app.post('/public/invite-set-password', async (req, res) => {
+    try {
+        const ip = req.headers['x-forwarded-for'] || req.ip || '?', now = Date.now();
+        const h = pwTries.get(ip) || { t: now, n: 0 }; if (now - h.t > 3600000) { h.t = now; h.n = 0; }
+        h.n++; pwTries.set(ip, h);
+        if (h.n > 30) return res.status(429).json({ error: 'Trop de tentatives, réessayez plus tard.' });
+        const { t, password } = req.body || {};
+        if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Le mot de passe doit faire au moins 8 caractères.' });
+        const r = await checkInviteToken(t);
+        if (r.error) return res.status(400).json({ error: r.error });
+        await admin.auth().updateUser(r.uid, { password });
+        await r.ref.set({ pwSetAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        res.json({ ok: true, email: r.user.email });
+    } catch (e) { console.error('❌ invite-set-password:', e.message); res.status(500).json({ error: 'Erreur serveur, réessayez.' }); }
+});
+
 // Envoie l'e-mail de choix de mot de passe (modèle QR Guide) ; c = document users/{uid}
 async function sendInviteMail(c, isNew) {
-        // Si qrguide.fr n'est pas dans les domaines autorisés de Firebase, on génère le lien sans adresse de retour
-        let link;
-        try { link = await admin.auth().generatePasswordResetLink(c.email, { url: 'https://qrguide.fr/login.html' }); }
-        catch (e) { console.error('lien avec retour refusé, nouvel essai sans :', e.message); link = await admin.auth().generatePasswordResetLink(c.email); }
+        const link = 'https://qrguide.fr/choisir-mot-de-passe.html?t=' + signInviteToken(c.uid || c.id);
         const hello = c.firstname ? 'Bonjour ' + c.firstname + ',' : 'Bonjour,';
         const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
         const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f4f4f6;font-family:Arial,Helvetica,sans-serif;color:#222;">
@@ -665,7 +715,7 @@ async function sendInviteMail(c, isNew) {
 <p style="margin:0 0 14px;">${isNew ? 'Votre espace QR Guide' + (c.company ? ' pour <b>' + esc(c.company) + '</b>' : '') + ' est prêt. Pour y accéder, choisissez votre mot de passe en cliquant sur le bouton ci-dessous.' : 'Vous avez demandé à changer le mot de passe de votre espace QR Guide. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.'}</p>
 <p style="text-align:center;margin:26px 0;"><a href="${link}" style="background:#d4af37;color:#1a1a1a;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;display:inline-block;">${isNew ? 'Créer mon mot de passe' : 'Choisir un nouveau mot de passe'}</a></p>
 <p style="margin:0 0 6px;font-size:13px;color:#666;">Votre identifiant de connexion : <b>${esc(c.email)}</b></p>
-<p style="margin:0 0 14px;font-size:13px;color:#666;">Ce lien est personnel et valable un temps limité. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br><span style="word-break:break-all;">${link}</span></p>
+<p style="margin:0 0 14px;font-size:13px;color:#666;">Ce lien est personnel et valable 7 jours. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br><span style="word-break:break-all;">${link}</span></p>
 <p style="margin:0;">Une question ? Répondez simplement à cet e-mail.<br>À bientôt,<br><b>L'équipe QR Guide</b></p>
 </td></tr>
 <tr><td style="background:#1a1a1a;padding:16px 28px;font-size:12px;color:#bbb;">EURL Club Marketing · <a href="https://qrguide.fr" style="color:#d4af37;text-decoration:none;">qrguide.fr</a></td></tr>
@@ -698,7 +748,7 @@ app.post('/public/forgot-password', async (req, res) => {
         if (q.empty) return;
         const c = q.docs[0].data();
         if (c.role === 'admin') return;
-        await sendInviteMail(c, false);
+        await sendInviteMail(Object.assign({ uid: q.docs[0].id }, c), false);
     } catch (e) { console.error('❌ forgot-password:', e.message); }
 });
 
@@ -720,10 +770,33 @@ app.post('/admin/send-invite', async (req, res) => {
         const c = snap.data();
         if (c.role === 'admin') return res.status(403).json({ error: 'Compte administrateur exclu' });
 
-        await sendInviteMail(c, kind === 'invite');
+        await sendInviteMail(Object.assign({ uid: snap.id }, c), kind === 'invite');
+        await snap.ref.set({ lastInviteAt: admin.firestore.FieldValue.serverTimestamp(), lastInviteKind: kind === 'invite' ? 'invitation' : 'mot de passe' }, { merge: true });
         res.json({ ok: true, email: c.email });
     } catch (e) {
         console.error('❌ send-invite:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Admin : dernière connexion de chaque compte (Firebase Auth), pour savoir qui a utilisé son invitation
+app.post('/admin/auth-activity', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const me = await admin.firestore().collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+        const out = {};
+        let page;
+        do {
+            const r = await admin.auth().listUsers(1000, page);
+            r.users.forEach(u => { out[u.uid] = { lastSignIn: u.metadata.lastSignInTime ? Date.parse(u.metadata.lastSignInTime) : null, created: Date.parse(u.metadata.creationTime) || null, disabled: !!u.disabled }; });
+            page = r.pageToken;
+        } while (page);
+        res.json({ users: out });
+    } catch (e) {
+        console.error('❌ auth-activity:', e.message);
         res.status(500).json({ error: e.message });
     }
 });
