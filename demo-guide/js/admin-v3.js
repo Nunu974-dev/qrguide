@@ -5,7 +5,7 @@
    =================================== */
 
 // === VARIABLES GLOBALES ===
-const ADMIN_VERSION = '3.0.0';
+const ADMIN_VERSION = '5.0.0';
 let currentUser = null;
 let allUsers = [];
 let currentClientId = null;
