@@ -533,19 +533,72 @@ app.post('/create-checkout-session', async (req, res) => {
 // ===========================
 // Lien de prélèvement (SEPA ou carte) pour un client créé dans l'admin — réservé aux administrateurs
 // ===========================
-// Mémorise dans Firestore ce que Stripe prélève réellement (quantité, prix unitaire, rythme) : affiché dans l'admin sans interroger Stripe
+// Photo de l'abonnement chez Stripe : quantité, prix, rythme, moyen de paiement (SEPA / carte) et état réel du prélèvement
+async function stripeSnapshot(subId) {
+    const sub = await stripe.subscriptions.retrieve(subId, { expand: ['default_payment_method', 'latest_invoice.payment_intent'] });
+    const item = sub.items.data[0];
+    const inv = sub.latest_invoice && typeof sub.latest_invoice === 'object' ? sub.latest_invoice : null;
+    const pi = inv && inv.payment_intent && typeof inv.payment_intent === 'object' ? inv.payment_intent : null;
+    let pm = sub.default_payment_method && typeof sub.default_payment_method === 'object' ? sub.default_payment_method : null;
+    if (!pm && pi && pi.payment_method) { try { pm = typeof pi.payment_method === 'object' ? pi.payment_method : await stripe.paymentMethods.retrieve(pi.payment_method); } catch (e) {} }
+    let method = '', methodLabel = '';
+    if (pm) {
+        method = pm.type;
+        if (pm.type === 'sepa_debit') methodLabel = 'SEPA •••• ' + ((pm.sepa_debit && pm.sepa_debit.last4) || '');
+        else if (pm.type === 'card') methodLabel = 'Carte ' + ((pm.card && pm.card.brand) || '') + ' •••• ' + ((pm.card && pm.card.last4) || '');
+        else methodLabel = pm.type;
+    }
+    let status;
+    if (sub.status === 'canceled') status = 'resilie';
+    else if (sub.status === 'past_due' || sub.status === 'unpaid') status = 'impaye';
+    else if (inv && inv.status === 'paid') status = 'active';
+    else if (pi && pi.status === 'processing') status = 'en_attente';
+    else if (sub.status === 'active' && !inv) status = 'active';
+    else status = 'en_attente';
+    return {
+        billedQty: item.quantity || 1, billedUnit: item.price.unit_amount / 100,
+        billedInterval: item.price.recurring ? item.price.recurring.interval : 'month',
+        billedMethod: method, billedMethodLabel: methodLabel, billingStatus: status
+    };
+}
+
+// Mémorise dans Firestore ce que Stripe prélève réellement : affiché dans l'admin sans interroger Stripe
 async function saveBilling(uid, sub) {
     try {
-        if (!uid || !sub || !sub.items || !sub.items.data[0]) return;
-        const item = sub.items.data[0];
-        await admin.firestore().collection('users').doc(uid).set({
-            billedQty: item.quantity || 1,
-            billedUnit: item.price.unit_amount / 100,
-            billedInterval: item.price.recurring ? item.price.recurring.interval : 'month',
-            billedAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
+        if (!uid || !sub || !sub.id) return;
+        const snap = await stripeSnapshot(sub.id);
+        await admin.firestore().collection('users').doc(uid).set(Object.assign(snap, { billedAt: admin.firestore.FieldValue.serverTimestamp() }), { merge: true });
     } catch (e) { console.error('⚠️ saveBilling:', e.message); }
 }
+
+// Admin : met à jour d'un coup la photo Stripe de tous les clients abonnés (appelé automatiquement à l'ouverture de l'admin)
+app.post('/admin/billing-sync-all', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+        const users = await fs.collection('users').where('stripeSubscriptionId', '>', '').get();
+        const out = {};
+        for (const d of users.docs.slice(0, 300)) {
+            try {
+                const snap = await stripeSnapshot(d.data().stripeSubscriptionId);
+                await d.ref.set(Object.assign({}, snap, { billedAt: admin.firestore.FieldValue.serverTimestamp() }), { merge: true });
+                out[d.id] = snap;
+            } catch (e) {
+                const gone = e.code === 'resource_missing' || /No such subscription/i.test(e.message);
+                if (gone) { await d.ref.set({ billingStatus: 'introuvable' }, { merge: true }); out[d.id] = { billingStatus: 'introuvable' }; }
+                else console.error('⚠️ billing-sync', d.id, e.message);
+            }
+        }
+        res.json({ users: out });
+    } catch (e) {
+        console.error('❌ billing-sync-all:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
 
 // Nombre de QR Guide facturés à un client : guides + restaurants + sites de location (9,89 € HT par mois ou 98,90 € HT par an chacun)
 function billedQuantity(c) {
@@ -553,6 +606,20 @@ function billedQuantity(c) {
     const sv = c.services && typeof c.services === 'object' ? c.services : { logements: true };
     const guides = sv.logements ? (Number(c.maxLogements) > 0 ? n(c.maxLogements) : 3) : 0;
     return Math.max(1, guides + (sv.restaurant ? n(c.maxRestaurants) : 0) + (sv.voitures ? n(c.maxVoitures) : 0));
+}
+
+// Nombre réellement facturé : guides créés + restaurants créés + sites voitures réglés (minimum 1, exigé par Stripe)
+async function billedQuantityReal(uid, c) {
+    const fs = admin.firestore();
+    const sv = c.services && typeof c.services === 'object' ? c.services : { logements: true };
+    let guides = 0, restos = 0;
+    if (sv.logements) guides = (await fs.collection('users').doc(uid).collection('logements').get()).size;
+    if (sv.restaurant) {
+        const all = await fs.collection('restaurants').get();
+        all.forEach(d => { if ((d.id === uid || d.id.startsWith(uid + '__')) && Object.keys(d.data()).some(k => k !== 'jorders')) restos++; });
+    }
+    const voit = sv.voitures ? Math.max(1, Math.floor(Number(c.maxVoitures)) || 1) : 0;
+    return Math.max(1, guides + restos + voit);
 }
 
 app.post('/admin/subscription-link', async (req, res) => {
@@ -582,7 +649,7 @@ app.post('/admin/subscription-link', async (req, res) => {
                     unit_amount: Math.round((plan === 'annuel' ? PRICES.annuel : PRICES.mensuel) * 100),
                     recurring: { interval: plan === 'annuel' ? 'year' : 'month' }
                 },
-                quantity: billedQuantity(c)
+                quantity: await billedQuantityReal(uid, c)
             }],
             metadata: { source: 'admin', uid, plan },
             subscription_data: { metadata: { source: 'admin', uid, plan } },
@@ -837,7 +904,7 @@ async function notifyAdminSubscription(uid, plan, session) {
     const sv = c.services || {};
     const lines = [];
     if (sv.restaurant) lines.push('<b>🍽️ Restaurant</b> : votre carte en ligne (menu consultable par QR code, thèmes, français / anglais), horaires, photo de couverture, plat du jour ou mise en avant, promotions, Wi-Fi et contact, statistiques de scans. Votre QR code reste le même quand vous modifiez la carte.');
-    if (sv.logements) lines.push('<b>🏠 Guides logements et hôtels</b> : créez et modifiez les guides numériques de vos hébergements (jusqu\'à ' + (Number(c.maxLogements) > 0 ? Number(c.maxLogements) : 3) + ' guides), partagés à vos voyageurs par QR code.');
+    if (sv.logements) lines.push('<b>🏠 Guides logements et hôtels</b> : créez et modifiez les guides numériques de vos hébergements (jusqu\'à ' + (Number(c.maxLogements) > 0 ? Number(c.maxLogements) : 5) + ' guides), partagés à vos voyageurs par QR code.');
     if (sv.voitures) lines.push('<b>🚗 Location de voitures</b> : votre guide pour vos clients de location.');
     if (!lines.length) lines.push('Votre espace est prêt ; vos services seront activés par notre équipe.');
     const li = lines.map(l => '<li style="margin:0 0 10px;">' + l + '</li>').join('');
@@ -940,7 +1007,7 @@ app.post('/admin/sync-quantity', async (req, res) => {
         const { uid } = req.body || {};
         const cu = await fs.collection('users').doc(uid || '-').get();
         if (!cu.exists || !cu.data().stripeSubscriptionId) return res.status(404).json({ error: 'Aucun abonnement Stripe lié à ce client' });
-        const quantity = billedQuantity(cu.data());
+        const quantity = await billedQuantityReal(uid, cu.data());
         const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
         if (sub.status === 'canceled') return res.status(400).json({ error: 'Abonnement résilié' });
         const item = sub.items.data[0];
@@ -1108,7 +1175,6 @@ app.post('/webhook', async (req, res) => {
                 plan: s.metadata.plan,
                 stripeCustomerId: s.customer,
                 stripeSubscriptionId: s.subscription || null,
-                billingStatus: 'active',
                 billingMethod: 'sepa_ou_carte',
                 billingSince: admin.firestore.FieldValue.serverTimestamp()
             });

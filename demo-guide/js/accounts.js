@@ -120,12 +120,29 @@ async function accLoad() {
             try { u._hasResto = (await db.collection('restaurants').doc(u.id).get()).exists; } catch (e) { u._hasResto = false; }
         }));
         try { accResto = {}; (await db.collection('restaurants').get()).forEach(d => { accResto[d.id] = d.data(); }); } catch (e) { accResto = {}; }
+        // Nombre de guides logements réellement créés par chaque client
+        await Promise.all(accUsers.filter(u => u.role !== 'admin').map(async u => {
+            try { u._nbGuides = (await db.collection('users').doc(u.id).collection('logements').get()).size; } catch (e) { u._nbGuides = 0; }
+        }));
         accUsers.sort((a, b) => String(a.displayName || a.email || '').localeCompare(String(b.displayName || b.email || '')));
         accRender();
         accLoadActivity();
+        accSyncBilling();
     } catch (e) {
         list.innerHTML = '<p style="color:#c0392b;">Impossible de charger les comptes : ' + accEsc(e.message) + '</p>';
     }
+}
+
+// État réel des prélèvements (SEPA validé ou en attente, carte…) : lu chez Stripe par le serveur, en arrière-plan, à chaque ouverture
+async function accSyncBilling() {
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/billing-sync-all', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+        if (!r.ok) return;
+        const map = (await r.json()).users || {};
+        accUsers.forEach(u => { if (map[u.id]) Object.assign(u, map[u.id]); });
+        accRender();
+    } catch (e) { console.warn('Synchronisation des prélèvements indisponible', e); }
 }
 
 // Dernières connexions (via le serveur, en arrière-plan : n'empêche pas l'affichage de la liste)
@@ -172,11 +189,11 @@ function accRender() {
     document.getElementById('adm-list').innerHTML = rows.map(u => {
         const sv = grantedServices(u, u._hasResto), legacy = !u.services && u.role !== 'admin', isAdm = u.role === 'admin';
         const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate().toLocaleDateString('fr-FR') : '';
-        const bs = u.billingStatus, qty = accQty(u);
+        const bs = u.billingStatus, qty = accQty(u), real = accReal(u);
         const since = u.billingSince && u.billingSince.toDate ? u.billingSince.toDate() : null;
         const fresh = since && (Date.now() - since.getTime()) < 14 * 864e5;
         const payant = ['mensuel', 'annuel'].includes(u.plan);
-        const hasSub = !!u.stripeSubscriptionId && bs !== 'resilie';
+        const hasSub = !!u.stripeSubscriptionId && bs !== 'resilie' && bs !== 'introuvable';
         const year = u.plan === 'annuel';
         const unit = hasSub && u.billedUnit ? u.billedUnit : (year ? 98.90 : 9.89);
         const per = year ? 'par an' : 'par mois';
@@ -184,8 +201,8 @@ function accRender() {
 
         // ---- Bloc « Ce qu'il paye » : calculé automatiquement à partir des réglages ----
         const lines = [];
-        if (sv.logements) lines.push(['🏠', 'Guides logements', qty.guides]);
-        if (sv.restaurant) lines.push(['🍽️', 'Restaurants', qty.resto]);
+        if (sv.logements) lines.push(['🏠', 'Guides logements créés', real.guides + ' / ' + qty.guides + ' disponibles']);
+        if (sv.restaurant) lines.push(['🍽️', 'Restaurants créés', real.resto + ' / ' + qty.resto + ' disponibles']);
         if (sv.voitures) lines.push(['🚗', 'Sites de location de voitures', qty.voit]);
         let pay;
         if (isAdm) pay = '<div class="cl-muted">Administrateur</div>';
@@ -193,12 +210,16 @@ function accRender() {
         else if (!payant) pay = lines.map(l => `<div class="cl-line"><span>${l[0]} ${l[1]}</span><b>${l[2]}</b></div>`).join('') + '<div class="cl-total">Accès offert : 0 €</div>';
         else {
             pay = lines.map(l => `<div class="cl-line"><span>${l[0]} ${l[1]}</span><b>${l[2]}</b></div>`).join('')
-                + `<div class="cl-total">${qty.total} QR Guide × ${eur(unit)} = <b>${eur(qty.total * unit)} HT</b> ${per}</div>`;
+                + `<div class="cl-total">${real.total} QR Guide créé${real.total > 1 ? 's' : ''} × ${eur(unit)} = <b>${eur(real.total * unit)} HT</b> ${per}</div>`;
+            if (bs === 'introuvable') pay += '<div class="cl-alert">⚠️ Abonnement introuvable chez Stripe (créé en mode test ?)</div>';
             if (!hasSub) pay += '<div class="cl-alert">⚠️ Prélèvement non configuré : rien n\'est encore payé</div>' + btn('primary', `accPayLink('${u.id}',this)`, '💳 Envoyer le lien de prélèvement', 'Le client enregistre son IBAN ou sa carte');
             else {
-                if (bs === 'impaye') pay += '<div class="cl-alert">⚠️ Dernier prélèvement refusé</div>';
-                else pay += '<div class="cl-ok">✓ Prélèvement actif' + (fresh ? ' · enregistré le ' + since.toLocaleDateString('fr-FR') : '') + '</div>';
-                if (u.billedQty && u.billedQty !== qty.total) pay += `<div class="cl-alert">⚠️ Stripe prélève encore ${u.billedQty} QR Guide (${eur(u.billedQty * unit)}) au lieu de ${qty.total}</div>` + btn('primary', `accSyncQty('${u.id}')`, '🔄 Appliquer le nouveau montant', 'Met à jour l\'abonnement Stripe (ajustement au prorata)');
+                const mth = u.billedMethodLabel ? ' · ' + accEsc(u.billedMethodLabel) : '';
+                if (bs === 'impaye') pay += '<div class="cl-alert">⚠️ Dernier prélèvement refusé' + mth + '</div>';
+                else if (bs === 'en_attente') pay += '<div class="cl-wait">⏳ Prélèvement en attente de validation' + (u.billedMethod === 'sepa_debit' ? ' (SEPA : quelques jours ouvrés)' : '') + mth + '</div>';
+                else if (bs === 'active') pay += '<div class="cl-ok">✓ Prélèvement actif' + mth + (fresh ? ' · enregistré le ' + since.toLocaleDateString('fr-FR') : '') + '</div>';
+                else pay += '<div class="cl-wait">Abonnement enregistré, état en cours de vérification chez Stripe…' + mth + '</div>';
+                if (u.billedQty && u.billedQty !== real.billed) pay += `<div class="cl-alert">⚠️ Stripe prélève ${u.billedQty} QR Guide (${eur(u.billedQty * unit)}) au lieu de ${real.billed} (${eur(real.billed * unit)})</div>` + btn('primary', `accSyncQty('${u.id}')`, '🔄 Appliquer le nouveau montant', 'Met à jour l\'abonnement Stripe (ajustement au prorata)');
             }
         }
 
@@ -212,8 +233,8 @@ function accRender() {
                 <div><h6>Formule et statut</h6>
                     <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
                     <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select></div>
-                <div><h6>Quantités facturées</h6>
-                    ${sv.logements ? `<label class="adm-max">Guides logements <input type="number" min="1" max="99" value="${qty.guides}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||3)))"></label>` : ''}
+                <div><h6>Disponibles pour ce client (max)</h6>
+                    ${sv.logements ? `<label class="adm-max">Guides logements <input type="number" min="1" max="99" value="${qty.guides}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||5)))"></label>` : ''}
                     ${sv.restaurant ? `<label class="adm-max">Restaurants <input type="number" min="1" max="99" value="${qty.resto}" onchange="accSetQty('${u.id}','maxRestaurants',this)"></label>` : ''}
                     ${sv.voitures ? `<label class="adm-max">Sites voitures <input type="number" min="1" max="99" value="${qty.voit}" onchange="accSetQty('${u.id}','maxVoitures',this)"></label>` : ''}</div>
                 ${sv.restaurant ? `<div><h6>Caisse JORDERS©</h6>${Array.from({ length: qty.resto }, (_, i) => { const rid = i === 0 ? u.id : u.id + '__' + (i + 1); const jo = (accResto[rid] || {}).jorders || ''; return `<label class="adm-max">${qty.resto > 1 ? 'Restaurant n°' + (i + 1) : 'Identifiant'} <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc(jo)}" onchange="accSetJorders('${rid}',this)"></label>${jo ? btn('', `accTablesQR('${rid}')`, '🍽️ QR des tables', 'Planche de QR codes à imprimer, un par table') : ''}`; }).join('')}</div>` : ''}
@@ -373,10 +394,18 @@ async function accPayLink(uid, btn) {
 }
 
 // Nombre de QR Guide du client (guides + restaurants + sites de location) : base de la facturation (1 abonnement = 1 QR Guide)
+// Ce que le client a réellement créé (c'est ce qui est facturé) : guides logements, restaurants, + sites voitures réglés
+function accReal(u) {
+    const sv = grantedServices(u, u._hasResto);
+    const guides = sv.logements ? (u._nbGuides || 0) : 0;
+    const restos = sv.restaurant ? Object.keys(accResto).filter(id => (id === u.id || id.startsWith(u.id + '__')) && Object.keys(accResto[id] || {}).some(k => k !== 'jorders')).length : 0;
+    const voit = sv.voitures ? accQty(u).voit : 0;
+    return { guides, resto: restos, voit, total: guides + restos + voit, billed: Math.max(1, guides + restos + voit) };
+}
 function accQty(u) {
     const sv = grantedServices(u, u._hasResto);
     const n = v => { const x = Math.floor(Number(v)); return x > 0 ? x : 1; };
-    const guides = sv.logements ? (Number(u.maxLogements) > 0 ? n(u.maxLogements) : 3) : 0;
+    const guides = sv.logements ? (Number(u.maxLogements) > 0 ? n(u.maxLogements) : 5) : 0;
     const resto = n(u.maxRestaurants), voit = n(u.maxVoitures);
     return { guides, resto, voit, total: Math.max(1, guides + (sv.restaurant ? resto : 0) + (sv.voitures ? voit : 0)) };
 }
@@ -395,7 +424,7 @@ async function accShowBilling(uid) {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
         const eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-        const q = accQty(u).total;
+        const q = accReal(u).billed;
         st.textContent = 'Stripe prélève ' + j.quantity + ' × ' + eur(j.unit) + ' = ' + eur(j.totalHT) + ' HT ' + (j.interval === 'year' ? 'par an' : 'par mois')
             + ' (statut : ' + j.status + (j.nextInvoice ? ', prochain prélèvement le ' + new Date(j.nextInvoice * 1000).toLocaleDateString('fr-FR') : '') + ')'
             + (j.quantity !== q ? ' ⚠️ ' + q + ' QR Guide dans le dashboard : cliquez sur « Mettre à jour le prélèvement »' : ' ✓ conforme au dashboard');
@@ -405,7 +434,7 @@ async function accShowBilling(uid) {
 }
 async function accSyncQty(uid) {
     const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
-    const q = accQty(u);
+    const q = accReal(u); q.total = q.billed;
     if (!confirm('Passer l\'abonnement de ' + (u.company || u.displayName || u.email) + ' à ' + q.total + ' QR Guide ?\n\nLe prélèvement sera de ' + q.total + ' × ' + (u.plan === 'annuel' ? '98,90' : '9,89') + ' € HT (+ TVA), avec ajustement au prorata sur la prochaine échéance.')) return;
     st.className = 'adm-state'; st.textContent = 'Mise à jour… (le serveur peut mettre 30 s à se réveiller)';
     try {

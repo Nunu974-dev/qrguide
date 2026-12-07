@@ -187,9 +187,9 @@ function updateDashboardStats() {
     
     // Répartition par abonnement : clients actifs (hors admin, suspendus et résiliés), en nombre de clients et de QR Guide facturés
     // Seuls comptent les clients qui paient vraiment (prélèvement Stripe en place) : la formule choisie seule ne suffit pas
-    const payants = allUsers.filter(u => u.role !== 'admin' && !u.isDemo && u.status !== 'suspendu' && u.stripeSubscriptionId && u.billingStatus !== 'resilie');
+    const payants = allUsers.filter(u => u.role !== 'admin' && !u.isDemo && u.status !== 'suspendu' && u.stripeSubscriptionId && u.billingStatus !== 'resilie' && u.billingStatus !== 'introuvable');
     const enAttente = allUsers.filter(u => u.role !== 'admin' && u.status !== 'suspendu' && ['mensuel', 'annuel'].includes(u.plan) && !u.stripeSubscriptionId).length;
-    const qrOf = u => (typeof accQty === 'function' ? accQty(u).total : 1);
+    const qrOf = u => (typeof accQty === 'function' ? accReal(u).billed : 1);
     const listMensuel = payants.filter(u => u.plan === 'mensuel');
     const listAnnuel = payants.filter(u => u.plan === 'annuel');
     const planMensuel = listMensuel.length, planAnnuel = listAnnuel.length;
