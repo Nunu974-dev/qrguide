@@ -213,7 +213,7 @@ function accRender() {
         const hasSub = !!u.stripeSubscriptionId && bs !== 'resilie' && bs !== 'introuvable';
         const year = u.plan === 'annuel';
         const std = year ? 98.90 : 9.89, custom = Number(u.unitPrice) > 0 ? Number(u.unitPrice) : 0;
-        const unit = custom || (hasSub && u.billedUnit ? u.billedUnit : std);
+        const unit = custom || std;
         const per = year ? 'par an' : 'par mois';
         const name = accEsc(u.company || u.displayName || '(sans nom)');
 
@@ -468,13 +468,17 @@ async function accShowBilling(uid) {
 async function accSyncQty(uid) {
     const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
     const q = accReal(u); q.total = q.billed;
-    if (!confirm('Passer l\'abonnement de ' + (u.company || u.displayName || u.email) + ' à ' + q.total + ' QR Guide ?\n\nLe prélèvement sera de ' + q.total + ' × ' + (u.plan === 'annuel' ? '98,90' : '9,89') + ' € HT (+ TVA), avec ajustement au prorata sur la prochaine échéance.')) return;
+    if (!confirm('Passer l\'abonnement de ' + (u.company || u.displayName || u.email) + ' à ' + q.total + ' QR Guide ?\n\nLe prélèvement sera de ' + q.total + ' × ' + (Number(u.unitPrice) > 0 ? Number(u.unitPrice).toLocaleString('fr-FR') : (u.plan === 'annuel' ? '98,90' : '9,89')) + ' € HT (+ TVA).')) return;
     st.className = 'adm-state'; st.textContent = 'Mise à jour… (le serveur peut mettre 30 s à se réveiller)';
     try {
         const token = await auth.currentUser.getIdToken();
         const r = await fetch(ACC_BACKEND + '/admin/sync-quantity', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, quantity: q.total }) });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        if (j.snapshot) Object.assign(u, j.snapshot);
+        accRender();
+        const s3 = document.getElementById('adm-st-' + uid); if (s3) { s3.className = 'adm-state'; s3.textContent = '✓ Stripe prélève maintenant ' + j.quantity + ' × ' + j.unit.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' € = ' + j.monthlyHT.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' € HT' + (u.plan === 'annuel' ? ' par an' : ' par mois'); }
+        return;
         st.textContent = '✓ Abonnement à ' + j.quantity + ' QR Guide, soit ' + j.monthlyHT.toLocaleString('fr-FR') + ' € HT' + (u.plan === 'annuel' ? ' par an' : ' par mois');
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Mise à jour impossible : ' + e.message; console.error(e);

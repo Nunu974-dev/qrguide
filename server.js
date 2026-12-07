@@ -1008,16 +1008,21 @@ app.post('/admin/sync-quantity', async (req, res) => {
         const cu = await fs.collection('users').doc(uid || '-').get();
         if (!cu.exists || !cu.data().stripeSubscriptionId) return res.status(404).json({ error: 'Aucun abonnement Stripe lié à ce client' });
         const quantity = await billedQuantityReal(uid, cu.data());
-        const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
+        const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId, { expand: ['latest_invoice'] });
         if (sub.status === 'canceled') return res.status(400).json({ error: 'Abonnement résilié' });
         const item = sub.items.data[0];
-        const wanted = Number(cu.data().unitPrice) > 0 ? Math.round(Number(cu.data().unitPrice) * 100) : item.price.unit_amount;
-        const upd = { quantity, proration_behavior: 'create_prorations' };
+        // Prix voulu : prix spécial du client, sinon tarif standard (9,89 € par mois / 98,90 € par an)
+        const std = item.price.recurring && item.price.recurring.interval === 'year' ? PRICES.annuel : PRICES.mensuel;
+        const wanted = Math.round((Number(cu.data().unitPrice) > 0 ? Number(cu.data().unitPrice) : std) * 100);
+        // Premier prélèvement pas encore payé (SEPA en attente) : pas de prorata, le prix s'applique simplement
+        const unpaid = !sub.latest_invoice || typeof sub.latest_invoice !== 'object' || sub.latest_invoice.status !== 'paid';
+        const upd = { quantity, proration_behavior: unpaid ? 'none' : 'create_prorations' };
         if (wanted !== item.price.unit_amount) upd.price_data = { currency: 'eur', product: typeof item.price.product === 'string' ? item.price.product : item.price.product.id, unit_amount: wanted, recurring: { interval: item.price.recurring.interval } };
         await stripe.subscriptionItems.update(item.id, upd);
         const unit = wanted / 100;
         await saveBilling(uid, await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId));
-        res.json({ ok: true, quantity, monthlyHT: unit * quantity });
+        const snap = await stripeSnapshot(cu.data().stripeSubscriptionId);
+        res.json({ ok: true, quantity, unit, monthlyHT: unit * quantity, snapshot: snap });
     } catch (e) {
         console.error('❌ sync-quantity:', e.message);
         res.status(500).json({ error: e.message });
