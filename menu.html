@@ -196,6 +196,16 @@ function countScan(id) {
   try {
     const doc = await db.collection('restaurants').doc(id).get();
     if (!doc.exists) { $('menu').innerHTML = '<p class="msg">' + T.fr.notfound + '</p>'; $('name').textContent = ''; return; }
+    // Restaurant qui a déjà son propre site de commande : le QR code y envoie directement (le scan est compté avant)
+    const ext = String(doc.data().externalUrl || '').trim();
+    if (/^https?:\/\/\S+$/i.test(ext) && !QP.get('preview') && window.top === window.self) {
+      countScan(id);
+      const tp0 = (QP.get('table') || '').trim();
+      const dest = ext + (tp0 && /^[A-Za-z0-9 _-]{1,20}$/.test(tp0) ? (ext.includes('?') ? '&' : '?') + 'table=' + encodeURIComponent(tp0) : '');
+      setTimeout(() => location.replace(dest), 250);
+      $('menu').innerHTML = '<p class="msg">Redirection vers le site du restaurant…</p>';
+      return;
+    }
     D = RC.normalize(doc.data());
     if (RC.THEMES.includes(QP.get('theme'))) D.theme = QP.get('theme');
     countScan(id);

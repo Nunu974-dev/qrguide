@@ -92,13 +92,14 @@ service cloud.firestore {
       }
       allow read: if true;
       // Le propriétaire gère sa carte, mais ne peut ni poser ni modifier l'identifiant de caisse JORDERS© ("jorders")
-      allow create: if request.auth != null && request.auth.uid == ownerOf() && allowedNumber() && !('jorders' in request.resource.data);
+      allow create: if request.auth != null && request.auth.uid == ownerOf() && allowedNumber() && !('jorders' in request.resource.data) && !('externalUrl' in request.resource.data);
       allow update: if request.auth != null && request.auth.uid == ownerOf()
-                    && request.resource.data.get('jorders', null) == resource.data.get('jorders', null);
+                    && request.resource.data.get('jorders', null) == resource.data.get('jorders', null)
+                    && request.resource.data.get('externalUrl', null) == resource.data.get('externalUrl', null);
       allow delete: if request.auth != null && request.auth.uid == ownerOf();
       // L'administrateur QR Guide relie le restaurant à sa caisse JORDERS© (ce champ uniquement)
-      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['jorders']);
-      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['jorders']);
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['jorders', 'externalUrl']);
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['jorders', 'externalUrl']);
 
       // Statistiques de scans (une entrée par jour : { n, d }). Tout visiteur du menu peut ajouter UN scan à la fois
       // (n passe de n à n+1) ; seuls le restaurateur et l'administrateur peuvent les lire.

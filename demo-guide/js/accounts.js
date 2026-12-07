@@ -257,7 +257,8 @@ function accRender() {
                     ${sv.logements ? `<label class="adm-max">Guides logements <input type="number" min="1" max="99" value="${qty.guides}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||5)))"></label>` : ''}
                     ${sv.restaurant ? `<label class="adm-max">Restaurants <input type="number" min="1" max="99" value="${qty.resto}" onchange="accSetQty('${u.id}','maxRestaurants',this)"></label>` : ''}
                     ${sv.voitures ? `<label class="adm-max">Sites voitures <input type="number" min="1" max="99" value="${qty.voit}" onchange="accSetQty('${u.id}','maxVoitures',this)"></label>` : ''}</div>
-                ${sv.restaurant ? `<div><h6>Caisse JORDERS©</h6>${Array.from({ length: qty.resto }, (_, i) => { const rid = i === 0 ? u.id : u.id + '__' + (i + 1); const jo = (accResto[rid] || {}).jorders || ''; return `<label class="adm-max">${qty.resto > 1 ? 'Restaurant n°' + (i + 1) : 'Identifiant'} <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc(jo)}" onchange="accSetJorders('${rid}',this)"></label>${jo ? btn('', `accTablesQR('${rid}')`, '🍽️ QR des tables', 'Planche de QR codes à imprimer, un par table') : ''}`; }).join('')}</div>` : ''}
+                ${sv.restaurant ? `<div><h6>Site de commande du client</h6><div class="cl-muted" style="margin-bottom:6px">Le QR code envoie directement vers son propre site (laisser vide = carte QR Guide)</div>${Array.from({ length: qty.resto }, (_, i) => { const rid = i === 0 ? u.id : u.id + '__' + (i + 1); return `<label class="adm-max">${qty.resto > 1 ? 'Restaurant n°' + (i + 1) : 'Adresse'} <input type="url" placeholder="https://sonsite.fr/commande" style="width:230px" value="${accEsc((accResto[rid] || {}).externalUrl || '')}" onchange="accSetExternal('${rid}',this)"></label>`; }).join('')}</div>
+                <div><h6>Caisse JORDERS©</h6>${Array.from({ length: qty.resto }, (_, i) => { const rid = i === 0 ? u.id : u.id + '__' + (i + 1); const jo = (accResto[rid] || {}).jorders || ''; return `<label class="adm-max">${qty.resto > 1 ? 'Restaurant n°' + (i + 1) : 'Identifiant'} <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc(jo)}" onchange="accSetJorders('${rid}',this)"></label>${jo ? btn('', `accTablesQR('${rid}')`, '🍽️ QR des tables', 'Planche de QR codes à imprimer, un par table') : ''}`; }).join('')}</div>` : ''}
             </div>`;
 
         // ---- Actions (repliées) ----
@@ -526,6 +527,22 @@ async function accSetJorders(uid, input) {
         input.value = v;
         st.textContent = v ? '✓ Relié à la caisse « ' + v + ' »' : '✓ Liaison retirée';
         setTimeout(() => { const e = document.getElementById('adm-st-' + uid.split('__')[0]); if (e && e.textContent.startsWith('✓')) e.textContent = ''; }, 3500);
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Erreur : règles Firestore à publier ?'; console.error(e);
+    }
+}
+
+// Site de commande propre au client : le QR code (menu.html?id=...) y redirige directement
+async function accSetExternal(uid, input) {
+    const v = input.value.trim(), st = document.getElementById('adm-st-' + uid.split('__')[0]);
+    if (v && !/^https?:\/\/\S+\.\S+$/i.test(v)) { st.className = 'adm-state err'; st.textContent = 'Adresse invalide : elle doit commencer par https://'; return; }
+    if (!v && !(accResto[uid] || {}).externalUrl) return;
+    st.className = 'adm-state'; st.textContent = 'Enregistrement…';
+    try {
+        await db.collection('restaurants').doc(uid).set({ externalUrl: v || firebase.firestore.FieldValue.delete() }, { merge: true });
+        accResto[uid] = Object.assign({}, accResto[uid]);
+        if (v) accResto[uid].externalUrl = v; else delete accResto[uid].externalUrl;
+        st.textContent = v ? '✓ Le QR code redirige maintenant vers ' + v : '✓ Redirection retirée : la carte QR Guide s\'affiche';
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Erreur : règles Firestore à publier ?'; console.error(e);
     }
