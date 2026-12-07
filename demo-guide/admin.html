@@ -52,6 +52,29 @@
         .svc-table th { text-align: left; color: #888; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; padding: 8px 10px; border-bottom: 2px solid #eee; }
         .svc-table td { padding: 12px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
         .svc-table small { color: #888; }
+        .adm-row.cl { display: block; background: #fff; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.05); }
+        .cl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+        .cl-id b { font-size: 1.1rem; } .cl-id small { display: block; margin-top: 2px; line-height: 1.5; }
+        .cl-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+        .cl-box { background: #f6f7f9; border-radius: 10px; padding: 12px 14px; }
+        .cl-box h5 { margin: 0 0 8px; font-size: .9rem; color: #333; }
+        .cl-line { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; padding: 2px 0; color: #444; }
+        .cl-total { margin-top: 8px; padding-top: 8px; border-top: 1px solid #dfe2e6; font-size: .95rem; color: #111; }
+        .cl-ok { margin-top: 6px; font-size: .85rem; color: #1e7a45; font-weight: 600; }
+        .cl-alert { margin: 8px 0; font-size: .85rem; color: #c0392b; font-weight: 600; }
+        .cl-muted { color: #888; font-size: .9rem; }
+        .cl-act-tags { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+        .cl-btn { display: inline-block; font: inherit; font-size: .85rem; font-weight: 600; padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #222; cursor: pointer; text-decoration: none; }
+        .cl-btn:hover { background: #f1f1f1; }
+        .cl-btn.primary { background: #d4af37; border-color: #d4af37; color: #1a1a1a; }
+        .cl-btn.danger { color: #c0392b; border-color: #f0c4be; }
+        .cl-fold { margin-top: 6px; border-top: 1px solid #eee; padding-top: 6px; }
+        .cl-fold summary { cursor: pointer; font-weight: 600; font-size: .9rem; color: #555; padding: 4px 0; }
+        .cl-set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 10px 0; }
+        .cl-set-grid h6 { margin: 0 0 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: #888; }
+        .cl-set-grid .adm-max { margin-bottom: 6px; } .cl-set-grid select { margin-right: 6px; margin-bottom: 6px; }
+        .cl-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
+        @media (max-width: 760px) { .cl-cols { grid-template-columns: 1fr; } }
         @media (max-width: 760px) { .adm-form { grid-template-columns: 1fr; } .adm-row { grid-template-columns: 1fr; } .adm-state { text-align: left; } }
     </style>
 </head>
@@ -1043,7 +1066,7 @@
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="../js/services.js?v=4.0.0"></script>
-    <script src="js/accounts.js?v=3.0.6"></script>
-    <script src="js/admin-v3.js?v=3.0.4"></script>
+    <script src="js/accounts.js?v=3.0.8"></script>
+    <script src="js/admin-v3.js?v=3.0.5"></script>
 </body>
 </html>

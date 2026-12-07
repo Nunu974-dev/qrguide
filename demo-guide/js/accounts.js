@@ -167,36 +167,80 @@ function accRender() {
     });
     const nouveaux = accUsers.filter(u => u.billingSince && u.billingSince.toDate && (Date.now() - u.billingSince.toDate().getTime()) < 14 * 864e5);
     document.getElementById('adm-count').textContent = rows.length + ' compte(s) sur ' + accUsers.length + (nouveaux.length ? ' · 🆕 ' + nouveaux.length + ' prélèvement(s) enregistré(s) ces 14 derniers jours : ' + nouveaux.map(u => u.company || u.displayName).join(', ') : '');
+    const eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    const btn = (cls, js, label, title) => `<button type="button" class="cl-btn ${cls || ''}" onclick="${js}" title="${accEsc(title || '')}">${label}</button>`;
     document.getElementById('adm-list').innerHTML = rows.map(u => {
         const sv = grantedServices(u, u._hasResto), legacy = !u.services && u.role !== 'admin', isAdm = u.role === 'admin';
         const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate().toLocaleDateString('fr-FR') : '';
-        const bs = u.billingStatus;
+        const bs = u.billingStatus, qty = accQty(u);
         const since = u.billingSince && u.billingSince.toDate ? u.billingSince.toDate() : null;
         const fresh = since && (Date.now() - since.getTime()) < 14 * 864e5;
-        const stripe = (u.stripeSubscriptionId ? (bs === 'impaye' ? '<span class="adm-tag warn">⚠️ Prélèvement refusé</span>' : bs === 'resilie' ? '<span class="adm-tag warn">Résilié</span>' : '<span class="adm-tag ok">Prélèvement actif</span>' + (fresh ? ' <span class="adm-tag" style="background:#d4af37;color:#1a1a1a">🆕 enregistré le ' + since.toLocaleDateString('fr-FR') + '</span>' : '')) : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Prélèvement non configuré</span>'))
-            + (u.stripeSubscriptionId && u.plan === 'mensuel' && bs !== 'resilie' && !isAdm ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accBillingDay('${u.id}')" title="Choisir le jour du mois où le client est prélevé">📅 Jour de prélèvement</button>` : '')
-            + (u.plan && u.plan !== 'offert' && !isAdm && (!u.stripeSubscriptionId || bs === 'resilie' || bs === 'impaye') ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accPayLink('${u.id}',this)" title="Génère le lien où le client enregistre son IBAN ou sa carte (9,89 € HT / mois par QR Guide, ou formule annuelle à 98,90 €)">💳 Lien de prélèvement</button>` : '');
-        return `<div class="adm-row${u.status === 'suspendu' ? ' off' : ''}">
-            <div><b>${accEsc(u.company || u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${u.company ? accEsc(u.displayName || '') + '<br>' : ''}${u.siret ? 'SIRET ' + accEsc(u.siret) + '<br>' : ''}${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${created ? '<br>Créé le ' + created : ''}</small></div>
-            <div class="adm-svc">${Object.keys(SERVICES).map(k => `<label><input type="checkbox" ${sv[k] ? 'checked' : ''} ${isAdm ? 'disabled' : ''} onchange="accToggle('${u.id}','${k}',this)"> ${SERVICES[k].icon} ${SERVICES[k].label}</label>`).join('')}</div>
-            <div class="adm-sub">${isAdm ? '<span class="adm-tag ok">Administrateur</span>' : `
-                <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
-                <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select>
-                ${sv.logements ? `<label class="adm-max" title="Nombre maximum de guides pour ce compte">Guides max <input type="number" min="1" max="99" value="${Number(u.maxLogements) > 0 ? Number(u.maxLogements) : 3}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||3)))"></label>` : ''}
-                ${sv.restaurant ? `<label class="adm-max" title="Nombre de restaurants que ce client peut gérer dans son compte">Restaurants max <input type="number" min="1" max="99" value="${accQty(u).resto}" onchange="accSetQty('${u.id}','maxRestaurants',this)"></label>` : ''}
-                ${sv.voitures ? `<label class="adm-max" title="Nombre de sites / agences de location de voitures">Voitures max <input type="number" min="1" max="99" value="${accQty(u).voit}" onchange="accSetQty('${u.id}','maxVoitures',this)"></label>` : ''}
-                ${sv.restaurant ? Array.from({ length: accQty(u).resto }, (_, i) => { const rid = i === 0 ? u.id : u.id + '__' + (i + 1); const jo = (accResto[rid] || {}).jorders || ''; return `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS©${accQty(u).resto > 1 ? ' n°' + (i + 1) : ''} <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc(jo)}" onchange="accSetJorders('${rid}',this)"></label>${jo ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accTablesQR('${rid}')" title="Planche de QR codes à imprimer, un par table">🍽️ QR des tables${accQty(u).resto > 1 ? ' n°' + (i + 1) : ''}</button>` : ''}`; }).join(' ') : ''}
-                <span class="adm-tag" style="background:#fff7d6;color:#1a1a1a" title="Total des guides, restaurants et sites de location : c'est ce qui est facturé 9,89 € HT par mois (ou 98,90 € HT par an) chacun">${accQty(u).total} QR Guide à facturer</span>
-                ${u.stripeSubscriptionId && u.billedQty ? (() => { const q = accQty(u).total, m = u.billedQty * u.billedUnit, ok = u.billedQty === q; return `<span class="adm-tag" style="background:${ok ? '#e6f7ec' : '#ffe9e0'};color:#1a1a1a" title="Montant réellement prélevé par Stripe (mis à jour à chaque paiement)">💶 Paye ${u.billedQty} × ${u.billedUnit.toLocaleString('fr-FR', {minimumFractionDigits: 2})} € = ${m.toLocaleString('fr-FR', {minimumFractionDigits: 2})} € HT ${u.billedInterval === 'year' ? 'par an' : 'par mois'}${ok ? '' : ' ⚠️ ' + q + ' QR Guide à facturer : cliquez sur « Mettre à jour le prélèvement »'}</span>`; })() : (u.stripeSubscriptionId ? '<span class="adm-tag">💶 Montant pas encore enregistré : cliquez sur « Ce qu\'il paye »</span>' : '')}
-                ${u.stripeSubscriptionId ? `<button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accShowBilling('${u.id}')" title="Affiche ce que Stripe prélève réellement à ce client aujourd'hui">💶 Ce qu'il paye</button>` : ''}
-                ${u.stripeSubscriptionId && u.billingStatus !== 'resilie' ? `<button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accSyncQty('${u.id}')" title="Met à jour le montant de l'abonnement Stripe selon le nombre de QR Guide ci-dessus">🔄 Mettre à jour le prélèvement</button>` : ''}
-                ${sv.restaurant && accResto[u.id] ? `<a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Transformer le menu en cours en menu papier imprimable (service à facturer)" style="color:#1a1a1a;font-weight:700;font-size:.8rem;text-decoration:none;border:1px solid #ddd;border-radius:8px;padding:6px 10px;background:#fff;white-space:nowrap">🖨️ Menu papier</a>` : ''}
-                <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accResetMail('${u.id}')" title="Envoie au client un e-mail pour choisir un nouveau mot de passe (sert aussi de nouvelle invitation)">✉️ Mot de passe</button>
-                <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accChangeEmail('${u.id}')" title="Changer l'adresse e-mail de connexion du client">✏️ Changer l'e-mail</button>
-                <button type="button" class="adm-tag warn" style="cursor:pointer;border:0" onclick="accClose('${u.id}')" title="Résilier l'abonnement et fermer le compte, ou le supprimer définitivement">🗑️ Clôturer / supprimer</button>
-                ${stripe}
-                <div style="width:100%">${accActivityTags(u)}</div>`}
+        const payant = ['mensuel', 'annuel'].includes(u.plan);
+        const hasSub = !!u.stripeSubscriptionId && bs !== 'resilie';
+        const year = u.plan === 'annuel';
+        const unit = hasSub && u.billedUnit ? u.billedUnit : (year ? 98.90 : 9.89);
+        const per = year ? 'par an' : 'par mois';
+        const name = accEsc(u.company || u.displayName || '(sans nom)');
+
+        // ---- Bloc « Ce qu'il paye » : calculé automatiquement à partir des réglages ----
+        const lines = [];
+        if (sv.logements) lines.push(['🏠', 'Guides logements', qty.guides]);
+        if (sv.restaurant) lines.push(['🍽️', 'Restaurants', qty.resto]);
+        if (sv.voitures) lines.push(['🚗', 'Sites de location de voitures', qty.voit]);
+        let pay;
+        if (isAdm) pay = '<div class="cl-muted">Administrateur</div>';
+        else if (u.isDemo) pay = lines.map(l => `<div class="cl-line"><span>${l[0]} ${l[1]}</span><b>${l[2]}</b></div>`).join('') + '<div class="cl-total">🎬 Compte de démonstration : rien à payer</div>';
+        else if (!payant) pay = lines.map(l => `<div class="cl-line"><span>${l[0]} ${l[1]}</span><b>${l[2]}</b></div>`).join('') + '<div class="cl-total">Accès offert : 0 €</div>';
+        else {
+            pay = lines.map(l => `<div class="cl-line"><span>${l[0]} ${l[1]}</span><b>${l[2]}</b></div>`).join('')
+                + `<div class="cl-total">${qty.total} QR Guide × ${eur(unit)} = <b>${eur(qty.total * unit)} HT</b> ${per}</div>`;
+            if (!hasSub) pay += '<div class="cl-alert">⚠️ Prélèvement non configuré : rien n\'est encore payé</div>' + btn('primary', `accPayLink('${u.id}',this)`, '💳 Envoyer le lien de prélèvement', 'Le client enregistre son IBAN ou sa carte');
+            else {
+                if (bs === 'impaye') pay += '<div class="cl-alert">⚠️ Dernier prélèvement refusé</div>';
+                else pay += '<div class="cl-ok">✓ Prélèvement actif' + (fresh ? ' · enregistré le ' + since.toLocaleDateString('fr-FR') : '') + '</div>';
+                if (u.billedQty && u.billedQty !== qty.total) pay += `<div class="cl-alert">⚠️ Stripe prélève encore ${u.billedQty} QR Guide (${eur(u.billedQty * unit)}) au lieu de ${qty.total}</div>` + btn('primary', `accSyncQty('${u.id}')`, '🔄 Appliquer le nouveau montant', 'Met à jour l\'abonnement Stripe (ajustement au prorata)');
+            }
+        }
+
+        // ---- Bloc « Activité » : ce qu'il consomme ----
+        const activity = isAdm ? '' : `<div class="cl-line"><span>Compte créé</span><b>${created || '—'}</b></div><div class="cl-act-tags">${accActivityTags(u) || '<span class="adm-tag">Pas encore d\'information de connexion</span>'}</div>`;
+
+        // ---- Réglages (repliés) ----
+        const settings = isAdm ? '' : `
+            <div class="cl-set-grid">
+                <div><h6>Services</h6><div class="adm-svc">${Object.keys(SERVICES).map(k => `<label><input type="checkbox" ${sv[k] ? 'checked' : ''} onchange="accToggle('${u.id}','${k}',this)"> ${SERVICES[k].icon} ${SERVICES[k].label}</label>`).join('')}</div></div>
+                <div><h6>Formule et statut</h6>
+                    <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
+                    <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select></div>
+                <div><h6>Quantités facturées</h6>
+                    ${sv.logements ? `<label class="adm-max">Guides logements <input type="number" min="1" max="99" value="${qty.guides}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||3)))"></label>` : ''}
+                    ${sv.restaurant ? `<label class="adm-max">Restaurants <input type="number" min="1" max="99" value="${qty.resto}" onchange="accSetQty('${u.id}','maxRestaurants',this)"></label>` : ''}
+                    ${sv.voitures ? `<label class="adm-max">Sites voitures <input type="number" min="1" max="99" value="${qty.voit}" onchange="accSetQty('${u.id}','maxVoitures',this)"></label>` : ''}</div>
+                ${sv.restaurant ? `<div><h6>Caisse JORDERS©</h6>${Array.from({ length: qty.resto }, (_, i) => { const rid = i === 0 ? u.id : u.id + '__' + (i + 1); const jo = (accResto[rid] || {}).jorders || ''; return `<label class="adm-max">${qty.resto > 1 ? 'Restaurant n°' + (i + 1) : 'Identifiant'} <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc(jo)}" onchange="accSetJorders('${rid}',this)"></label>${jo ? btn('', `accTablesQR('${rid}')`, '🍽️ QR des tables', 'Planche de QR codes à imprimer, un par table') : ''}`; }).join('')}</div>` : ''}
+            </div>`;
+
+        // ---- Actions (repliées) ----
+        const actions = isAdm ? '' : [
+            btn('', `accResetMail('${u.id}')`, '✉️ Renvoyer l\'accès (mot de passe)', 'Envoie au client un e-mail pour choisir un nouveau mot de passe'),
+            btn('', `accChangeEmail('${u.id}')`, '✏️ Changer l\'e-mail', 'Changer l\'adresse e-mail de connexion'),
+            hasSub && u.plan === 'mensuel' ? btn('', `accBillingDay('${u.id}')`, '📅 Jour de prélèvement', 'Choisir le jour du mois où le client est prélevé') : '',
+            payant && (hasSub && bs === 'impaye') ? btn('', `accPayLink('${u.id}',this)`, '💳 Nouveau lien de prélèvement', '') : '',
+            sv.restaurant && accResto[u.id] ? `<a class="cl-btn" href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Menu papier imprimable">🖨️ Menu papier</a>` : '',
+            u.isDemo ? btn('', `accMakeDemo('${u.id}', false)`, '🎬 Retirer le statut démo', '') : btn('', `accMakeDemo('${u.id}', true)`, '🎬 Transformer en compte démo', 'Accès offert, tous les services, aucun prélèvement : pour présenter le produit aux clients'),
+            btn('danger', `accClose('${u.id}')`, '🗑️ Clôturer / supprimer', 'Résilier l\'abonnement et fermer le compte, ou le supprimer définitivement')
+        ].join('');
+
+        return `<div class="adm-row cl${u.status === 'suspendu' ? ' off' : ''}">
+            <div class="cl-head">
+                <div class="cl-id"><b>${name}${isAdm ? ' · admin' : ''}</b><small>${u.company ? accEsc(u.displayName || '') + ' · ' : ''}${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${u.siret ? '<br>SIRET ' + accEsc(u.siret) : ''}</small></div>
+                <div>${u.isDemo ? '<span class="adm-tag" style="background:#e8e0ff;color:#4a2fb0">🎬 Démo</span> ' : ''}${u.status === 'suspendu' ? '<span class="adm-tag warn">Suspendu</span>' : '<span class="adm-tag ok">Actif</span>'} ${payant ? `<span class="adm-tag">${ACC_PLANS[u.plan]}</span>` : (isAdm ? '' : '<span class="adm-tag">Offert</span>')}</div>
             </div>
+            ${isAdm ? '' : `<div class="cl-cols">
+                <div class="cl-box"><h5>💶 Ce qu'il paye</h5>${pay}</div>
+                <div class="cl-box"><h5>📈 Activité</h5>${activity}</div>
+            </div>
+            <details class="cl-fold"><summary>⚙️ Réglages</summary>${settings}</details>
+            <details class="cl-fold"><summary>🛠️ Actions</summary><div class="cl-actions">${actions}</div></details>`}
             <div class="adm-state ${legacy ? 'legacy' : ''}" id="adm-st-${u.id}">${isAdm ? '' : (legacy ? 'Accès historique' : '')}</div>
         </div>`;
     }).join('') || '<p style="color:#888;">Aucun compte trouvé.</p>';
@@ -390,6 +434,21 @@ async function accSet(uid, field, value) {
         u[field] = prev; accRender();
         const e2 = document.getElementById('adm-st-' + uid); if (e2) { e2.className = 'adm-state err'; e2.textContent = 'Erreur : droits Firebase ?'; }
         console.error(e);
+    }
+}
+
+// Compte de démonstration : accès offert, tous les services, jamais facturé ni compté dans les statistiques
+async function accMakeDemo(uid, on) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    if (on && u.stripeSubscriptionId && u.billingStatus !== 'resilie') { alert('Ce compte a un prélèvement Stripe actif : clôturez-le d\'abord pour éviter de facturer un compte de démo.'); return; }
+    if (!confirm(on ? 'Transformer ce compte en compte de démo ?\n\nAccès offert, tous les services activés, aucun prélèvement.' : 'Retirer le statut démo de ce compte ?')) return;
+    st.className = 'adm-state'; st.textContent = 'Enregistrement…';
+    try {
+        const upd = on ? { isDemo: true, plan: 'offert', status: 'active', services: Object.keys(SERVICES).reduce((o, k) => (o[k] = true, o), {}) } : { isDemo: false };
+        await db.collection('users').doc(uid).update(upd);
+        Object.assign(u, upd); accRender();
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Erreur : ' + e.message; console.error(e);
     }
 }
 
