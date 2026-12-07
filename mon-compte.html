@@ -847,6 +847,14 @@
                 <div class="form-group">
                     <label>Email</label>
                     <input type="email" id="account-email" readonly>
+                    <button type="button" class="btn" style="margin-top:8px;" onclick="document.getElementById('email-change-box').style.display = 'block'; this.style.display='none';">✏️ Changer mon e-mail</button>
+                </div>
+                <div id="email-change-box" style="display:none;background:#f8f9fa;border:1px solid #e9ecef;border-radius:12px;padding:16px;margin-bottom:16px;">
+                    <p style="margin:0 0 12px;color:#555;line-height:1.5;">Indiquez votre nouvelle adresse. Nous vous envoyons un e-mail de confirmation à cette adresse : <b>l'adresse ne change qu'après avoir cliqué sur le lien reçu</b>.</p>
+                    <div class="form-group"><label>Nouvelle adresse e-mail</label><input type="email" id="new-email" autocomplete="email" placeholder="nouvelle@adresse.com"></div>
+                    <div class="form-group"><label>Votre mot de passe actuel (pour confirmer que c'est bien vous)</label><input type="password" id="email-change-password" autocomplete="current-password"></div>
+                    <button type="button" class="btn btn-primary" onclick="requestEmailChange()">Envoyer l'e-mail de confirmation</button>
+                    <div id="email-change-msg" style="margin-top:10px;font-weight:600;"></div>
                 </div>
                 <div class="form-group">
                     <label>Téléphone</label>
@@ -1790,6 +1798,10 @@
             document.getElementById('account-firstname').value = userData.firstname || '';
             document.getElementById('account-lastname').value = userData.lastname || '';
             document.getElementById('account-email').value = user.email;
+            // Après validation du lien de changement d'e-mail : on aligne la fiche client (admin, factures) sur la nouvelle adresse
+            if (userData.role === 'client' && user.email && userData.email !== user.email) {
+                db.collection('users').doc(user.uid).update({ email: user.email }).catch(() => {});
+            }
             document.getElementById('account-phone').value = userData.phone || '';
             
             // Charger abonnement
@@ -3733,6 +3745,28 @@
                 showAlert('Informations sauvegardées', 'success');
             } catch (error) {
                 alert('Erreur lors de la sauvegarde : ' + error.message);
+            }
+        }
+
+        // Changement d'e-mail par le client : mot de passe demandé, puis lien de confirmation envoyé à la NOUVELLE adresse
+        async function requestEmailChange() {
+            const msg = document.getElementById('email-change-msg');
+            const ne = (document.getElementById('new-email').value || '').trim().toLowerCase();
+            const pw = document.getElementById('email-change-password').value;
+            const bad = t => { msg.style.color = '#c0392b'; msg.textContent = t; };
+            if (!/^\S+@\S+\.\S+$/.test(ne)) return bad('Adresse e-mail invalide.');
+            if (ne === (currentUser.email || '').toLowerCase()) return bad('C\'est déjà votre adresse actuelle.');
+            if (!pw) return bad('Saisissez votre mot de passe actuel.');
+            msg.style.color = '#777'; msg.textContent = 'Envoi…';
+            try {
+                await currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(currentUser.email, pw));
+                await currentUser.verifyBeforeUpdateEmail(ne);
+                msg.style.color = '#1e7a45';
+                msg.textContent = '✓ E-mail envoyé à ' + ne + '. Cliquez sur le lien reçu pour valider, puis reconnectez-vous avec la nouvelle adresse (pensez aux spams).';
+                document.getElementById('email-change-password').value = '';
+            } catch (e) {
+                const m = { 'auth/wrong-password': 'Mot de passe incorrect.', 'auth/invalid-credential': 'Mot de passe incorrect.', 'auth/email-already-in-use': 'Cette adresse est déjà utilisée par un autre compte.', 'auth/too-many-requests': 'Trop de tentatives, réessayez dans quelques minutes.', 'auth/invalid-email': 'Adresse e-mail invalide.' };
+                bad(m[e.code] || ('Erreur : ' + e.message));
             }
         }
 
