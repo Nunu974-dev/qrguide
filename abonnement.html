@@ -201,27 +201,27 @@
                             <h3 style="font-size: 1.3rem; margin-bottom: 16px; color: var(--text-dark);">Combien de logements souhaitez-vous équiper ?</h3>
                             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 600px; margin: 0 auto;">
                                 <label class="logement-option" style="padding: 20px; border: 2px solid #e9ecef; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; text-align: center;">
-                                    <input type="radio" name="nb-logements" value="1-3" checked style="margin-right: 8px;">
+                                    <input type="radio" name="nb-logements" value="1-5" checked style="margin-right: 8px;">
                                     <div>
-                                        <strong style="font-size: 1.1rem; color: var(--text-dark); display: block; margin-bottom: 4px;">1 à 3 logements</strong>
+                                        <strong style="font-size: 1.1rem; color: var(--text-dark); display: block; margin-bottom: 4px;">1 à 5 logements</strong>
                                         <small style="color: #666;">Commander directement</small>
                                     </div>
                                 </label>
                                 <label class="logement-option" style="padding: 20px; border: 2px solid #e9ecef; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; text-align: center;">
-                                    <input type="radio" name="nb-logements" value="4+" style="margin-right: 8px;">
+                                    <input type="radio" name="nb-logements" value="6+" style="margin-right: 8px;">
                                     <div>
-                                        <strong style="font-size: 1.1rem; color: var(--text-dark); display: block; margin-bottom: 4px;">4+ logements</strong>
+                                        <strong style="font-size: 1.1rem; color: var(--text-dark); display: block; margin-bottom: 4px;">6 logements et plus</strong>
                                         <small style="color: #666;">Demander un devis</small>
                                     </div>
                                 </label>
                             </div>
                         </div>
 
-                        <!-- Formulaire de commande (1-3 logements) -->
+                        <!-- Formulaire de commande (1-5 logements) -->
                         <div id="order-form" style="display: block;">
                             <div style="text-align: center; margin-bottom: 40px;">
                                 <h2 style="font-size: 2rem; margin-bottom: 12px; color: var(--text-dark);">Choisissez votre formule</h2>
-                                <p style="font-size: 1.1rem; color: #666;">Le pack création est inclus avec tous les abonnements</p>
+                                <p style="font-size: 1.1rem; color: #666;">Tarifs HT par logement, sans engagement. Le pack création (35€ HT, paiement unique) s'ajoute à la première commande.</p>
                             </div>
 
                         <div class="pricing-cards">
@@ -231,17 +231,17 @@
                                     <h4>Abonnement Mensuel</h4>
                                 </div>
                                 <div class="card-price">
-                                    <span class="price-main">8€</span>
-                                    <span class="price-period">/mois</span>
+                                    <span class="price-main">9,89€</span>
+                                    <span class="price-period">HT/logement/mois</span>
                                 </div>
                                 <div class="card-economy" style="opacity: 0; visibility: hidden; height: 40px;"></div>
                                 <div class="card-features">
-                                    <div class="feature">✓ Pack découverte inclus (35€)</div>
+                                    <div class="feature">✓ Sans engagement</div>
                                     <div class="feature">✓ Modifications illimitées</div>
                                     <div class="feature">✓ Support prioritaire</div>
                                 </div>
                                 <div class="card-total">
-                                    Premier paiement : <strong>43€</strong>
+                                    Premier paiement : <strong id="first-mensuel">44,89€</strong> HT
                                 </div>
                             </label>
 
@@ -252,24 +252,24 @@
                                     <h4>Abonnement Annuel</h4>
                                 </div>
                                 <div class="card-price">
-                                    <span class="price-main">75€</span>
-                                    <span class="price-period">/an</span>
+                                    <span class="price-main">98,90€</span>
+                                    <span class="price-period">HT/logement/an</span>
                                 </div>
-                                <div class="card-economy">Économisez 21€/an</div>
+                                <div class="card-economy">🎁 2 mois offerts (au lieu de 118,68€)</div>
                                 <div class="card-features">
-                                    <div class="feature">✓ Pack découverte inclus (35€)</div>
+                                    <div class="feature">✓ Sans engagement</div>
                                     <div class="feature">✓ Modifications illimitées</div>
                                     <div class="feature">✓ Support prioritaire</div>
                                 </div>
                                 <div class="card-total">
-                                    Premier paiement : <strong>110€</strong>
+                                    Premier paiement : <strong id="first-annuel">133,90€</strong> HT
                                 </div>
                             </label>
                         </div>
 
                         <!-- Pack Découverte Détails -->
                         <div style="max-width: 900px; margin: 40px auto; padding: 32px; background: #f8f9fa; border-radius: 16px; border: 2px solid #e9ecef;">
-                            <h3 style="text-align: center; margin-bottom: 24px; color: var(--text-dark);">📦 Ce qui est inclus dans le Pack Découverte (35€)</h3>
+                            <h3 style="text-align: center; margin-bottom: 24px; color: var(--text-dark);">📦 Pack Création (35€ HT, paiement unique) : ce que vous obtenez</h3>
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
                                 <div style="display: flex; align-items: start; gap: 12px;">
                                     <span style="color: var(--primary-color); font-size: 1.2rem;">✓</span>
@@ -302,7 +302,7 @@
                                 <div style="display: flex; align-items: start; gap: 12px;">
                                     <span style="color: var(--primary-color); font-size: 1.2rem;">✓</span>
                                     <div>
-                                        <strong>Jusqu'à 3 logements</strong>
+                                        <strong>Jusqu'à 5 logements</strong>
                                         <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: #666;">Gérez plusieurs propriétés</p>
                                     </div>
                                 </div>
@@ -320,11 +320,11 @@
                             </div>
                             <div class="plaque-details" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 100%;">
                                 <div>
-                                    <h4 style="font-size: 1.3rem; margin-bottom: 12px; color: var(--text-dark);">Plaque QR Code en PVC haute qualité</h4>
+                                    <h4 style="font-size: 1.3rem; margin-bottom: 12px; color: var(--text-dark);">Autocollant QR Code haute qualité</h4>
                                     <p style="color: #666; margin-bottom: 12px; line-height: 1.6;">
-                                        ✓ QR code gravé haute définition<br>
-                                        ✓ Résistant aux intempéries<br>
-                                        ✓ Livraison gratuite en France
+                                        ✓ QR code haute définition, autocollant à coller (non gravé)<br>
+                                        ✓ Usage intérieur uniquement. Pour l'extérieur : support aludibon, +10€ par unité<br>
+                                        ✓ Frais de livraison calculés après commande : nous vous recontactons avec votre adresse et votre numéro
                                     </p>
                                     
                                     <!-- Choix du format -->
@@ -350,6 +350,21 @@
                                         </div>
                                     </div>
                                     
+                                    <!-- Choix de l'usage -->
+                                    <div style="margin-bottom: 16px;">
+                                        <label style="font-weight: 600; color: var(--text-dark); margin-bottom: 8px; display: block;">Usage :</label>
+                                        <div style="display: flex; gap: 12px;">
+                                            <label style="flex: 1; padding: 12px; border: 2px solid #e9ecef; border-radius: 10px; cursor: pointer;" class="format-option">
+                                                <input type="radio" name="plaque-usage" value="interieur" checked onchange="calculateTotal()" style="margin-right: 8px;">
+                                                <strong>Intérieur</strong> <small style="color:#666;">autocollant</small>
+                                            </label>
+                                            <label style="flex: 1; padding: 12px; border: 2px solid #e9ecef; border-radius: 10px; cursor: pointer;" class="format-option">
+                                                <input type="radio" name="plaque-usage" value="exterieur" onchange="calculateTotal()" style="margin-right: 8px;">
+                                                <strong>Extérieur</strong> <small style="color:#666;">aludibon +10€</small>
+                                            </label>
+                                        </div>
+                                    </div>
+
                                     <p id="plaque-unit-price" style="color: var(--primary-color); font-weight: 700; font-size: 1.5rem; margin: 16px 0;">58,90€ <span style="font-weight: 400; font-size: 1rem; color: #666;">/ unité</span></p>
                                 </div>
                                 <div style="margin-top: 20px;">
@@ -362,7 +377,7 @@
                                         </div>
                                     </div>
                                     <div class="plaque-total-display" style="background: white; padding: 16px; border-radius: 10px; border: 2px solid #e9ecef; text-align: center;">
-                                        <span style="font-size: 1rem; color: #666;">Total plaques : </span>
+                                        <span style="font-size: 1rem; color: #666;">Total plaques (hors livraison) : </span>
                                         <strong id="plaqueTotal" style="font-size: 1.8rem; color: var(--primary-color);">0€</strong>
                                     </div>
                                 </div>
@@ -428,6 +443,8 @@
                                     <option value="1">1 logement</option>
                                     <option value="2">2 logements</option>
                                     <option value="3">3 logements</option>
+                                    <option value="4">4 logements</option>
+                                    <option value="5">5 logements</option>
                                 </select>
                             </div>
                         </div>
@@ -439,8 +456,8 @@
 
                         <div class="form-total">
                             <div class="total-label">Total premier paiement</div>
-                            <div class="total-amount" id="totalAmount">158€</div>
-                            <p style="font-size: 0.85rem; color: #666; margin-top: 8px;">Puis 8€/mois (ou 75€/an selon formule)</p>
+                            <div class="total-amount" id="totalAmount">44,89€</div>
+                            <p style="font-size: 0.85rem; color: #666; margin-top: 8px;">Total HT (hors livraison des plaques). Puis 9,89€ HT/logement/mois ou 98,90€ HT/logement/an selon la formule.</p>
                         </div>
 
                         <!-- What happens next -->
@@ -475,7 +492,7 @@
                         </button>
                         
                         <p class="form-notice" style="text-align: center; margin-top: 20px;">
-                            <strong>✓ Paiement 100% sécurisé</strong> • <strong>✓ Livraison gratuite</strong> • <strong>✓ Sans engagement</strong>
+                            <strong>✓ Paiement 100% sécurisé</strong> • <strong>✓ Sans engagement</strong>
                         </p>
 
                         <div style="text-align: center; margin-top: 24px; padding: 20px; background: #f8f9fa; border-radius: 12px;">
@@ -488,10 +505,10 @@
                         </div>
                         </div>
                         
-                        <!-- Redirection vers contact (4+ logements) -->
+                        <!-- Redirection vers contact (6+ logements) -->
                         <div id="quote-form" style="display: none;">
                             <div style="text-align: center; margin-bottom: 32px; padding: 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 16px; color: white;">
-                                <h2 style="font-size: 2rem; margin-bottom: 16px; color: white;">Projet de 4 logements ou plus ?</h2>
+                                <h2 style="font-size: 2rem; margin-bottom: 16px; color: white;">Projet de 6 logements ou plus ?</h2>
                                 <p style="font-size: 1.2rem; margin-bottom: 24px; opacity: 0.95;">Nous vous proposons une tarification personnalisée et des conditions avantageuses</p>
                                 
                                 <div style="background: rgba(255,255,255,0.15); padding: 24px; border-radius: 12px; margin: 24px 0;">
@@ -698,7 +715,7 @@
                                     <p style="color: #666; margin-bottom: 12px; line-height: 1.6;">
                                         ✓ Autocollant professionnel résistant<br>
                                         ✓ Facile à coller sur le tableau de bord<br>
-                                        ✓ Livraison gratuite en France
+                                        ✓ Frais de livraison calculés après commande
                                     </p>
                                     
                                     <!-- Quantité autocollants -->
@@ -832,10 +849,10 @@
             console.log('Order form:', orderForm);
             console.log('Quote form:', quoteForm);
             
-            if (value === '1-3') {
+            if (value === '1-5') {
                 if (orderForm) orderForm.style.display = 'block';
                 if (quoteForm) quoteForm.style.display = 'none';
-            } else if (value === '4+') {
+            } else if (value === '6+') {
                 if (orderForm) orderForm.style.display = 'none';
                 if (quoteForm) quoteForm.style.display = 'block';
             }
@@ -1051,31 +1068,37 @@
             const plan = document.querySelector('input[name="plan"]:checked');
             const plaqueQty = parseInt(document.getElementById('plaque-quantity').value) || 0;
             const plaqueFormat = document.querySelector('input[name="plaque-format"]:checked');
-            const plaquePrice = plaqueFormat && plaqueFormat.value === 'a5' ? 52.90 : 58.90;
+            const usage = document.querySelector('input[name="plaque-usage"]:checked');
+            const exterieur = usage && usage.value === 'exterieur';
+            const plaquePrice = (plaqueFormat && plaqueFormat.value === 'a5' ? 52.90 : 58.90) + (exterieur ? 10 : 0);
+            const nbLog = parseInt(document.getElementById('nombre').value) || 1;
+            const fmt = n => n.toFixed(2).replace('.', ',') + '€';
+            document.getElementById('first-mensuel').textContent = fmt(9.89 * nbLog + 35);
+            document.getElementById('first-annuel').textContent = fmt(98.90 * nbLog + 35);
             
             let total = 0;
             let description = [];
 
             if (plan) {
-                // Abonnement
+                // Abonnement HT par logement (annuel = 2 mois offerts)
                 if (plan.value === 'mensuel') {
-                    total += 8;
-                    description.push('8€/mois');
+                    total += 9.89 * nbLog;
+                    description.push(nbLog + ' logement(s) × 9,89€ HT/mois');
                 } else if (plan.value === 'annuel') {
-                    total += 75;
-                    description.push('75€/an');
+                    total += 98.90 * nbLog;
+                    description.push(nbLog + ' logement(s) × 98,90€ HT/an');
                 }
 
-                // Pack Découverte toujours inclus
+                // Pack Création payant (une seule fois)
                 total += 35;
-                description.push('Pack Découverte : 35€');
+                description.push('Pack Création : 35€ HT');
             }
 
             // Plaques (quantité variable avec prix selon format)
             if (plaqueQty > 0) {
                 const plaqueCost = plaqueQty * plaquePrice;
                 total += plaqueCost;
-                const formatLabel = plaqueFormat.value === 'a5' ? 'A5' : 'A4';
+                const formatLabel = (plaqueFormat.value === 'a5' ? 'A5' : 'A4') + (exterieur ? ' extérieur' : '');
                 description.push(plaqueQty + ' plaque' + (plaqueQty > 1 ? 's' : '') + ' ' + formatLabel + ' : ' + plaqueCost.toFixed(2) + '€');
             }
 
@@ -1097,7 +1120,7 @@
             const plaqueQty = parseInt(document.getElementById('plaque-quantity').value) || 0;
             const total = document.getElementById('totalAmount').textContent.split('€')[0];
 
-            let options = 'Pack Découverte inclus (35€)';
+            let options = 'Pack Création (35€ HT)';
             if (plaqueQty > 0) {
                 options += ' + ' + plaqueQty + ' plaque' + (plaqueQty > 1 ? 's' : '');
             }
@@ -1243,6 +1266,7 @@
                     plan: plan.value,
                     plaqueQty: plaqueQty,
                     plaqueFormat: plaqueFormat ? plaqueFormat.value : 'a4',
+                    plaqueExterieur: (document.querySelector('input[name="plaque-usage"]:checked') || {}).value === 'exterieur',
                     customerInfo: {
                         firstName: formData.prenom,
                         lastName: formData.nom,
@@ -1319,6 +1343,7 @@
             radio.addEventListener('change', calculateTotal);
         });
 
+        document.getElementById('nombre').addEventListener('change', calculateTotal);
         document.getElementById('plaque-quantity').addEventListener('change', calculateTotal);
         document.getElementById('plaque-quantity').addEventListener('input', calculateTotal);
 

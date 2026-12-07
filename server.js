@@ -96,14 +96,14 @@ async function deliverMail(opts) {
 
 // Fonction pour envoyer email via Nodemailer
 async function sendConfirmationEmail(customerEmail, customerName, plan, plaques, total, plaqueFormat, propertyCount, propertyType, message, tempPassword = null, isNewUser = true) {
-    const planText = plan === 'mensuel' ? 'Mensuelle (8€/mois)' : 'Annuelle (75€/an)';
+    const planText = plan === 'mensuel' ? 'Mensuelle (9,89€ HT/mois par logement)' : 'Annuelle (98,90€ HT/an par logement, 2 mois offerts)';
     
     // Détails complets des plaques avec dimensions et prix
     let plaquesText = 'Aucune';
     if (plaques > 0) {
         const formatUpper = plaqueFormat.toUpperCase();
         const dimensions = plaqueFormat === 'a5' ? '14.8 × 21 cm' : '21 × 29.7 cm';
-        const pricePerPlaque = plaqueFormat === 'a5' ? 35 : 45;
+        const pricePerPlaque = plaqueFormat === 'a5' ? PRICES.plaqueA5 : PRICES.plaqueA4;
         const totalPlaques = plaques * pricePerPlaque;
         plaquesText = `${plaques} × Format ${formatUpper} (${dimensions}) à ${pricePerPlaque}€/unité = ${totalPlaques}€`;
     }
@@ -238,14 +238,14 @@ async function sendConfirmationEmail(customerEmail, customerName, plan, plaques,
 
 // Fonction pour notifier l'admin d'un nouvel achat
 async function sendAdminNotification(customerEmail, customerName, plan, plaques, total, plaqueFormat, propertyCount, propertyType, message) {
-    const planText = plan === 'mensuel' ? 'Mensuel (8€/mois)' : 'Annuel (75€/an)';
+    const planText = plan === 'mensuel' ? 'Mensuel (9,89€ HT/mois par logement)' : 'Annuel (98,90€ HT/an par logement, 2 mois offerts)';
     
     // Détails plaques avec format et prix
     let plaquesDetails = 'Aucune';
     if (plaques > 0) {
         const formatUpper = plaqueFormat.toUpperCase();
         const dimensions = plaqueFormat === 'a5' ? '14.8 × 21 cm' : '21 × 29.7 cm';
-        const pricePerPlaque = plaqueFormat === 'a5' ? 35 : 45;
+        const pricePerPlaque = plaqueFormat === 'a5' ? PRICES.plaqueA5 : PRICES.plaqueA4;
         const totalPlaques = plaques * pricePerPlaque;
         plaquesDetails = `${plaques} × ${formatUpper} (${dimensions}) = ${totalPlaques}€`;
     }
@@ -332,9 +332,9 @@ const getConfirmationEmailTemplate = () => `
             
             <div class="info-box">
                 <strong>📋 Récapitulatif de votre commande :</strong><br><br>
-                <strong>Formule :</strong> ${plan === 'mensuel' ? 'Mensuelle (8€/mois)' : 'Annuelle (75€/an)'}<br>
+                <strong>Formule :</strong> ${plan === 'mensuel' ? 'Mensuelle (9,89€ HT/mois par logement)' : 'Annuelle (98,90€ HT/an par logement, 2 mois offerts)'}<br>
                 ${plaques > 0 ? `<strong>Plaques QR :</strong> ${plaques} plaque${plaques > 1 ? 's' : ''}<br>` : ''}
-                <strong>Pack Création :</strong> 35€ (inclus)<br><br>
+                <strong>Pack Création :</strong> 35€ HT<br><br>
                 <strong style="font-size: 20px; color: #C7A961;">Total payé : ${total}€</strong>
             </div>
             
@@ -356,7 +356,7 @@ const getConfirmationEmailTemplate = () => `
                 <div class="step">
                     <span class="step-number">3</span>
                     <strong>Livraison plaques (si commandées)</strong><br>
-                    Réception de vos plaques QR sous 2 à 3 semaines
+                    Nous vous recontactons pour la livraison de vos plaques QR (frais calculés selon votre adresse), puis réception sous 2 à 3 semaines
                 </div>
             </div>
             
@@ -420,8 +420,9 @@ app.get('/', (req, res) => {
 // ===========================
 const PRICES = {
     packCreation: 35,  // Pack Création obligatoire
-    mensuel: 8,         // Abonnement mensuel
-    annuel: 75,         // Abonnement annuel
+    mensuel: 9.89,      // Abonnement mensuel, HT par logement
+    annuel: 98.90,      // Abonnement annuel, HT par logement (2 mois offerts)
+    plaqueExterieur: 10, // Supplément aludibon (extérieur), par plaque
     plaqueA4: 58.90,       // Prix plaque QR format A4
     plaqueA5: 52.90        // Prix plaque QR format A5
 };
@@ -449,10 +450,12 @@ app.post('/create-checkout-session', async (req, res) => {
         let setupFeeAmount = PRICES.packCreation; // 35€
         const plaques = parseInt(plaqueQty) || 0;
         const plaqueFormat = req.body.plaqueFormat || 'a4'; // A4 ou A5
+        const plaqueExterieur = req.body.plaqueExterieur === true; // aludibon (+10€)
+        const nbLogements = Math.min(5, Math.max(1, parseInt(customerInfo && customerInfo.propertyCount) || 1));
         
         if (plaques > 0) {
-            // Utiliser le bon prix selon le format
-            const pricePerPlaque = plaqueFormat === 'a5' ? PRICES.plaqueA5 : PRICES.plaqueA4;
+            // Utiliser le bon prix selon le format (+10€ si extérieur)
+            const pricePerPlaque = (plaqueFormat === 'a5' ? PRICES.plaqueA5 : PRICES.plaqueA4) + (plaqueExterieur ? PRICES.plaqueExterieur : 0);
             setupFeeAmount += pricePerPlaque * plaques;
             console.log(`📦 ${plaques} plaque(s) ${plaqueFormat.toUpperCase()} × ${pricePerPlaque}€ = ${pricePerPlaque * plaques}€`);
         }
@@ -461,17 +464,22 @@ app.post('/create-checkout-session', async (req, res) => {
         // Line items : Abonnement + Frais uniques
         // ===========================
         const line_items = [
-            // 1. Abonnement récurrent (8€/mois ou 75€/an)
+            // 1. Abonnement récurrent (9,89€ HT/mois ou 98,90€ HT/an, par logement)
             {
-                price: STRIPE_PRICE_IDS[plan],
-                quantity: 1
+                price_data: {
+                    currency: 'eur',
+                    product_data: { name: plan === 'mensuel' ? 'Abonnement QR Guide mensuel (HT, par logement)' : 'Abonnement QR Guide annuel (HT, par logement, 2 mois offerts)' },
+                    unit_amount: Math.round((plan === 'mensuel' ? PRICES.mensuel : PRICES.annuel) * 100),
+                    recurring: { interval: plan === 'mensuel' ? 'month' : 'year' }
+                },
+                quantity: nbLogements
             },
             // 2. Pack Création + Plaques (paiement unique)
             {
                 price_data: {
                     currency: 'eur',
                     product_data: {
-                        name: 'Pack Création QRGUIDE' + (plaques > 0 ? ` + ${plaques} plaque(s) QR` : ''),
+                        name: 'Pack Création QRGUIDE' + (plaques > 0 ? ` + ${plaques} autocollant(s)/plaque(s) QR${plaqueExterieur ? ' (extérieur, aludibon)' : ''}` : ''),
                         description: 'Paiement unique (non récurrent)'
                     },
                     unit_amount: Math.round(setupFeeAmount * 100)
@@ -482,7 +490,7 @@ app.post('/create-checkout-session', async (req, res) => {
 
         // Calcul total premier paiement
         const abonnementPrice = plan === 'mensuel' ? PRICES.mensuel : PRICES.annuel;
-        const totalAmount = setupFeeAmount + abonnementPrice;
+        const totalAmount = Math.round((setupFeeAmount + abonnementPrice * nbLogements) * 100) / 100;
 
         // ===========================
         // Créer la session Stripe en mode SUBSCRIPTION
@@ -502,12 +510,13 @@ app.post('/create-checkout-session', async (req, res) => {
                 plan: plan,
                 plaqueQty: plaques.toString(),
                 plaqueFormat: req.body.plaqueFormat || 'a4',
+                plaqueExterieur: plaqueExterieur ? 'oui' : 'non',
                 firstName: customerInfo.firstName,
                 lastName: customerInfo.lastName,
                 customerPhone: customerInfo.phone,
                 postalCode: customerInfo.postalCode || '',
                 propertyType: customerInfo.propertyType || '',
-                propertyCount: customerInfo.propertyCount || '1',
+                propertyCount: String(nbLogements),
                 message: customerInfo.message || '',
                 totalAmount: totalAmount.toString()
             }
@@ -1175,7 +1184,7 @@ app.post('/webhook', async (req, res) => {
                             postalCode: postalCode,
                             role: 'client',
                             plan: plan,
-                            maxLogements: 3,
+                            maxLogements: Math.min(5, Math.max(1, parseInt(session.metadata.propertyCount) || 1)),
                             stripeCustomerId: session.customer,
                             stripeSubscriptionId: session.subscription || null,
                             tempPassword: tempPassword, // Sauvegarder le mot de passe temporaire
