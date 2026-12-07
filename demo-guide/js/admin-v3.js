@@ -187,8 +187,10 @@ function updateDashboardStats() {
     
     // Répartition par abonnement : clients actifs (hors admin, suspendus et résiliés), en nombre de clients et de QR Guide facturés
     // Seuls comptent les clients qui paient vraiment (prélèvement Stripe en place) : la formule choisie seule ne suffit pas
-    const payants = allUsers.filter(u => u.role !== 'admin' && !u.isDemo && u.status !== 'suspendu' && u.stripeSubscriptionId && u.billingStatus !== 'resilie' && u.billingStatus !== 'introuvable');
-    const enAttente = allUsers.filter(u => u.role !== 'admin' && u.status !== 'suspendu' && ['mensuel', 'annuel'].includes(u.plan) && !u.stripeSubscriptionId).length;
+    // payants = prélèvement réellement validé ; en attente = formule choisie sans prélèvement, ou SEPA pas encore validé (même règle que la liste des clients)
+    const clientsReels = allUsers.filter(u => u.role !== 'admin' && !u.isDemo && u.status !== 'suspendu');
+    const payants = clientsReels.filter(u => u.stripeSubscriptionId && (u.billingStatus === 'active' || u.billingStatus === undefined));
+    const enAttente = clientsReels.filter(u => ['mensuel', 'annuel'].includes(u.plan) && (!u.stripeSubscriptionId || u.billingStatus === 'en_attente' || u.billingStatus === 'introuvable')).length;
     const qrOf = u => (typeof accQty === 'function' ? accReal(u).billed : 1);
     const listMensuel = payants.filter(u => u.plan === 'mensuel');
     const listAnnuel = payants.filter(u => u.plan === 'annuel');

@@ -141,6 +141,8 @@ async function accSyncBilling() {
         if (!r.ok) return;
         const map = (await r.json()).users || {};
         accUsers.forEach(u => { if (map[u.id]) Object.assign(u, map[u.id]); });
+        if (typeof allUsers !== 'undefined') allUsers.forEach(u => { if (map[u.id]) Object.assign(u, map[u.id]); });
+        if (typeof updateDashboardStats === 'function' && typeof allUsers !== 'undefined' && allUsers.length) updateDashboardStats();
         accRender();
     } catch (e) { console.warn('Synchronisation des prélèvements indisponible', e); }
 }
@@ -176,14 +178,29 @@ const ACC_STATUS = { active: 'Actif', suspendu: 'Suspendu' };
 function accRender() {
     const q = (document.getElementById('adm-search').value || '').toLowerCase().trim();
     const f = document.getElementById('adm-filter').value;
+    const val = id => (document.getElementById(id) || {}).value || 'all';
+    const showSpecial = !!(document.getElementById('adm-showspecial') || {}).checked;
+    const isCompany = u => !!(u.company || u.siret);
+    const etat = u => {
+        if (u.status === 'suspendu') return 'suspendu';
+        if (u.billingStatus === 'impaye') return 'impaye';
+        if (u.plan === 'offert' || !u.plan) return 'actif';
+        return u.stripeSubscriptionId && u.billingStatus === 'active' ? 'actif' : 'attente';
+    };
     const rows = accUsers.filter(u => {
+        if (!showSpecial && (u.role === 'admin' || u.isDemo)) return false;
+        if (val('adm-type') === 'entreprise' && !isCompany(u)) return false;
+        if (val('adm-type') === 'particulier' && isCompany(u)) return false;
+        if (val('adm-etat') !== 'all' && etat(u) !== val('adm-etat')) return false;
         if (q && !(String(u.displayName || '') + ' ' + String(u.email || '') + ' ' + String(u.company || '') + ' ' + String(u.siret || '')).toLowerCase().includes(q)) return false;
         if (f === 'suspendu') return u.status === 'suspendu';
         if (f && f !== 'all') return grantedServices(u, u._hasResto)[f];
         return true;
     });
+    if (val('adm-sort') === 'recent') rows.sort((a, b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0)));
+    else rows.sort((a, b) => String(a.company || a.displayName || a.email || '').localeCompare(String(b.company || b.displayName || b.email || ''), 'fr'));
     const nouveaux = accUsers.filter(u => u.billingSince && u.billingSince.toDate && (Date.now() - u.billingSince.toDate().getTime()) < 14 * 864e5);
-    document.getElementById('adm-count').textContent = rows.length + ' compte(s) sur ' + accUsers.length + (nouveaux.length ? ' · 🆕 ' + nouveaux.length + ' prélèvement(s) enregistré(s) ces 14 derniers jours : ' + nouveaux.map(u => u.company || u.displayName).join(', ') : '');
+    document.getElementById('adm-count').textContent = rows.length + ' compte(s) affiché(s) sur ' + accUsers.length + (showSpecial ? '' : ' (comptes démo et admin masqués)') + (nouveaux.length ? ' · 🆕 ' + nouveaux.length + ' prélèvement(s) enregistré(s) ces 14 derniers jours : ' + nouveaux.map(u => u.company || u.displayName).join(', ') : '');
     const eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     const btn = (cls, js, label, title) => `<button type="button" class="cl-btn ${cls || ''}" onclick="${js}" title="${accEsc(title || '')}">${label}</button>`;
     document.getElementById('adm-list').innerHTML = rows.map(u => {

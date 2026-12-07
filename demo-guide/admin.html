@@ -340,6 +340,23 @@
                             <option value="voitures">🚗 Location de voitures</option>
                             <option value="suspendu">⏸️ Suspendus</option>
                         </select>
+                        <select id="adm-type" onchange="accRender()" title="Entreprise ou particulier" style="padding:10px 12px;border:1px solid #ddd;border-radius:8px;">
+                            <option value="all">Entreprises et particuliers</option>
+                            <option value="entreprise">🏢 Entreprises</option>
+                            <option value="particulier">👤 Particuliers</option>
+                        </select>
+                        <select id="adm-etat" onchange="accRender()" title="Situation du client" style="padding:10px 12px;border:1px solid #ddd;border-radius:8px;">
+                            <option value="all">Toutes les situations</option>
+                            <option value="actif">✅ Actifs (prélèvement validé ou accès offert)</option>
+                            <option value="attente">⏳ En attente de paiement</option>
+                            <option value="impaye">⚠️ Impayés</option>
+                            <option value="suspendu">⏸️ Suspendus</option>
+                        </select>
+                        <select id="adm-sort" onchange="accRender()" title="Tri" style="padding:10px 12px;border:1px solid #ddd;border-radius:8px;">
+                            <option value="nom">Tri : nom A → Z</option>
+                            <option value="recent">Tri : plus récents d'abord</option>
+                        </select>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:.9rem;color:#555;cursor:pointer;"><input type="checkbox" id="adm-showspecial" onchange="accRender()"> Afficher comptes démo &amp; admin</label>
                         <button type="button" class="btn-secondary" onclick="accLoad()">↻ Actualiser</button>
                         <button type="button" class="btn-secondary" onclick="accInitLegacy()" title="Enregistre les droits actuels des comptes qui n'en ont pas encore">Initialiser les comptes existants</button>
                     </div>
@@ -1067,7 +1084,7 @@
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="../js/services.js?v=5.0.0"></script>
-    <script src="js/accounts.js?v=5.0.0"></script>
-    <script src="js/admin-v3.js?v=5.0.0"></script>
+    <script src="js/accounts.js?v=5.0.2"></script>
+    <script src="js/admin-v3.js?v=5.0.1"></script>
 </body>
 </html>
