@@ -175,7 +175,7 @@ function accRender() {
         const fresh = since && (Date.now() - since.getTime()) < 14 * 864e5;
         const stripe = (u.stripeSubscriptionId ? (bs === 'impaye' ? '<span class="adm-tag warn">⚠️ Prélèvement refusé</span>' : bs === 'resilie' ? '<span class="adm-tag warn">Résilié</span>' : '<span class="adm-tag ok">Prélèvement actif</span>' + (fresh ? ' <span class="adm-tag" style="background:#d4af37;color:#1a1a1a">🆕 enregistré le ' + since.toLocaleDateString('fr-FR') + '</span>' : '')) : (u.plan === 'offert' ? '<span class="adm-tag">Sans paiement</span>' : '<span class="adm-tag warn">Prélèvement non configuré</span>'))
             + (u.stripeSubscriptionId && u.plan === 'mensuel' && bs !== 'resilie' && !isAdm ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accBillingDay('${u.id}')" title="Choisir le jour du mois où le client est prélevé">📅 Jour de prélèvement</button>` : '')
-            + (u.plan && u.plan !== 'offert' && !isAdm && (!u.stripeSubscriptionId || bs === 'resilie' || bs === 'impaye') ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accPayLink('${u.id}',this)" title="Génère le lien où le client enregistre son IBAN ou sa carte (8 € HT / mois ou formule annuelle)">💳 Lien de prélèvement</button>` : '');
+            + (u.plan && u.plan !== 'offert' && !isAdm && (!u.stripeSubscriptionId || bs === 'resilie' || bs === 'impaye') ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accPayLink('${u.id}',this)" title="Génère le lien où le client enregistre son IBAN ou sa carte (9,89 € HT / mois par QR Guide, ou formule annuelle à 98,90 €)">💳 Lien de prélèvement</button>` : '');
         return `<div class="adm-row${u.status === 'suspendu' ? ' off' : ''}">
             <div><b>${accEsc(u.company || u.displayName || '(sans nom)')}${isAdm ? ' · admin' : ''}</b><small>${u.company ? accEsc(u.displayName || '') + '<br>' : ''}${u.siret ? 'SIRET ' + accEsc(u.siret) + '<br>' : ''}${accEsc(u.email || '')}${u.phone ? ' · ' + accEsc(u.phone) : ''}${created ? '<br>Créé le ' + created : ''}</small></div>
             <div class="adm-svc">${Object.keys(SERVICES).map(k => `<label><input type="checkbox" ${sv[k] ? 'checked' : ''} ${isAdm ? 'disabled' : ''} onchange="accToggle('${u.id}','${k}',this)"> ${SERVICES[k].icon} ${SERVICES[k].label}</label>`).join('')}</div>
@@ -186,7 +186,8 @@ function accRender() {
                 ${sv.restaurant ? `<label class="adm-max" title="Nombre de restaurants que ce client peut gérer dans son compte">Restaurants max <input type="number" min="1" max="99" value="${accQty(u).resto}" onchange="accSetQty('${u.id}','maxRestaurants',this)"></label>` : ''}
                 ${sv.voitures ? `<label class="adm-max" title="Nombre de sites / agences de location de voitures">Voitures max <input type="number" min="1" max="99" value="${accQty(u).voit}" onchange="accSetQty('${u.id}','maxVoitures',this)"></label>` : ''}
                 ${sv.restaurant ? Array.from({ length: accQty(u).resto }, (_, i) => { const rid = i === 0 ? u.id : u.id + '__' + (i + 1); const jo = (accResto[rid] || {}).jorders || ''; return `<label class="adm-max" title="Identifiant du restaurant dans JORDERS© : la carte vient de la caisse et les commandes à table y arrivent">Caisse JORDERS©${accQty(u).resto > 1 ? ' n°' + (i + 1) : ''} <input type="text" placeholder="identifiant" style="width:150px" value="${accEsc(jo)}" onchange="accSetJorders('${rid}',this)"></label>${jo ? ` <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accTablesQR('${rid}')" title="Planche de QR codes à imprimer, un par table">🍽️ QR des tables${accQty(u).resto > 1 ? ' n°' + (i + 1) : ''}</button>` : ''}`; }).join(' ') : ''}
-                <span class="adm-tag" style="background:#fff7d6;color:#1a1a1a" title="Total des guides, restaurants et sites de location : c'est ce qui est facturé 8 € HT par mois (ou 75 € HT par an) chacun">${accQty(u).total} QR Guide à facturer</span>
+                <span class="adm-tag" style="background:#fff7d6;color:#1a1a1a" title="Total des guides, restaurants et sites de location : c'est ce qui est facturé 9,89 € HT par mois (ou 98,90 € HT par an) chacun">${accQty(u).total} QR Guide à facturer</span>
+                ${u.stripeSubscriptionId ? `<button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accShowBilling('${u.id}')" title="Affiche ce que Stripe prélève réellement à ce client aujourd'hui">💶 Ce qu'il paye</button>` : ''}
                 ${u.stripeSubscriptionId && u.billingStatus !== 'resilie' ? `<button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accSyncQty('${u.id}')" title="Met à jour le montant de l'abonnement Stripe selon le nombre de QR Guide ci-dessus">🔄 Mettre à jour le prélèvement</button>` : ''}
                 ${sv.restaurant && accResto[u.id] ? `<a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Transformer le menu en cours en menu papier imprimable (service à facturer)" style="color:#1a1a1a;font-weight:700;font-size:.8rem;text-decoration:none;border:1px solid #ddd;border-radius:8px;padding:6px 10px;background:#fff;white-space:nowrap">🖨️ Menu papier</a>` : ''}
                 <button type="button" class="adm-tag" style="cursor:pointer;border:0" onclick="accResetMail('${u.id}')" title="Envoie au client un e-mail pour choisir un nouveau mot de passe (sert aussi de nouvelle invitation)">✉️ Mot de passe</button>
@@ -319,7 +320,7 @@ async function accPayLink(uid, btn) {
         const j = await r.json();
         if (!r.ok || !j.url) throw new Error(j.error || 'Erreur ' + r.status);
         try { await navigator.clipboard.writeText(j.url); } catch (e) {}
-        const subj = 'Votre abonnement QR Guide', body = 'Bonjour ' + (u.firstname || '') + ',\n\nPour activer votre abonnement QR Guide (' + (u.plan === 'annuel' ? 'formule annuelle' : '8 € HT / mois') + '), enregistrez votre moyen de paiement (prélèvement SEPA ou carte) sur ce lien sécurisé Stripe :\n' + j.url + '\n\nCordialement,\nClub Marketing — QR Guide';
+        const subj = 'Votre abonnement QR Guide', body = 'Bonjour ' + (u.firstname || '') + ',\n\nPour activer votre abonnement QR Guide (' + (u.plan === 'annuel' ? 'formule annuelle' : '9,89 € HT / mois par QR Guide') + '), enregistrez votre moyen de paiement (prélèvement SEPA ou carte) sur ce lien sécurisé Stripe :\n' + j.url + '\n\nCordialement,\nClub Marketing — QR Guide';
         st.className = 'adm-state'; st.innerHTML = (j.sent ? '✓ Lien envoyé par e-mail à ' + accEsc(j.email) + ' (et copié). ' : '✓ Lien copié. ') + '<a href="mailto:' + encodeURIComponent(u.email) + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body) + '">Envoyer par e-mail au client</a>';
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Lien impossible : ' + e.message; console.error(e);
@@ -340,10 +341,27 @@ async function accSetQty(uid, field, input) {
     await accSet(uid, field, v);
     accRender();
 }
+async function accShowBilling(uid) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    st.className = 'adm-state'; st.textContent = 'Lecture de Stripe… (le serveur peut mettre 30 s à se réveiller)';
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/billing-current', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        const eur = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        const q = accQty(u).total;
+        st.textContent = 'Stripe prélève ' + j.quantity + ' × ' + eur(j.unit) + ' = ' + eur(j.totalHT) + ' HT ' + (j.interval === 'year' ? 'par an' : 'par mois')
+            + ' (statut : ' + j.status + (j.nextInvoice ? ', prochain prélèvement le ' + new Date(j.nextInvoice * 1000).toLocaleDateString('fr-FR') : '') + ')'
+            + (j.quantity !== q ? ' ⚠️ ' + q + ' QR Guide dans le dashboard : cliquez sur « Mettre à jour le prélèvement »' : ' ✓ conforme au dashboard');
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Lecture impossible : ' + e.message;
+    }
+}
 async function accSyncQty(uid) {
     const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
     const q = accQty(u);
-    if (!confirm('Passer l\'abonnement de ' + (u.company || u.displayName || u.email) + ' à ' + q.total + ' QR Guide ?\n\nLe prélèvement sera de ' + q.total + ' × ' + (u.plan === 'annuel' ? '75' : '8') + ' € HT (+ TVA), avec ajustement au prorata sur la prochaine échéance.')) return;
+    if (!confirm('Passer l\'abonnement de ' + (u.company || u.displayName || u.email) + ' à ' + q.total + ' QR Guide ?\n\nLe prélèvement sera de ' + q.total + ' × ' + (u.plan === 'annuel' ? '98,90' : '9,89') + ' € HT (+ TVA), avec ajustement au prorata sur la prochaine échéance.')) return;
     st.className = 'adm-state'; st.textContent = 'Mise à jour… (le serveur peut mettre 30 s à se réveiller)';
     try {
         const token = await auth.currentUser.getIdToken();

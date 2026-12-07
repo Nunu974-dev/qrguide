@@ -891,6 +891,28 @@ app.post('/admin/billing-day', async (req, res) => {
 });
 
 // Admin : aligne le montant de l'abonnement Stripe sur le nombre de QR Guide du client (quantité × prix unitaire)
+// Admin : ce que Stripe prélève réellement à un client (quantité, prix unitaire, prochaine échéance)
+app.post('/admin/billing-current', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+        const cu = await fs.collection('users').doc((req.body || {}).uid || '-').get();
+        if (!cu.exists || !cu.data().stripeSubscriptionId) return res.status(404).json({ error: 'Aucun abonnement Stripe lié à ce client' });
+        const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
+        const item = sub.items.data[0];
+        const unit = item.price.unit_amount / 100;
+        const statuts = { active: 'actif', trialing: 'en essai', past_due: 'impayé', canceled: 'résilié', incomplete: 'incomplet', unpaid: 'impayé', paused: 'en pause' };
+        res.json({ quantity: item.quantity, unit, totalHT: unit * item.quantity, interval: item.price.recurring && item.price.recurring.interval, status: statuts[sub.status] || sub.status, nextInvoice: sub.current_period_end || (item.current_period_end) || null });
+    } catch (e) {
+        console.error('❌ billing-current:', e.message);
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.post('/admin/sync-quantity', async (req, res) => {
     try {
         const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');

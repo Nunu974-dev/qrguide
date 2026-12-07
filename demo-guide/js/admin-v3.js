@@ -185,17 +185,20 @@ function updateDashboardStats() {
         return createdAt && createdAt >= startOfMonth;
     });
     
-    // Répartition par plan
-    const planMensuel = allUsers.filter(u => u.plan === 'mensuel').length;
-    const planAnnuel = allUsers.filter(u => u.plan === 'annuel').length;
-    
-    // Calcul des revenus (avec Pack Création 35€ inclus)
-    // Mensuel : 35€ (pack) + 8€/mois
-    // Annuel : 35€ (pack) + 75€/an
-    const revenueMensuelRecurrent = (planMensuel * 8) + (planAnnuel * 75 / 12);
-    const revenuePackCreation = (planMensuel + planAnnuel) * 35; // Pack Création pour chaque client
+    // Répartition par abonnement : clients actifs (hors admin, suspendus et résiliés), en nombre de clients et de QR Guide facturés
+    const payants = allUsers.filter(u => u.role !== 'admin' && u.status !== 'suspendu' && u.billingStatus !== 'resilie');
+    const qrOf = u => (typeof accQty === 'function' ? accQty(u).total : 1);
+    const listMensuel = payants.filter(u => u.plan === 'mensuel');
+    const listAnnuel = payants.filter(u => u.plan === 'annuel');
+    const planMensuel = listMensuel.length, planAnnuel = listAnnuel.length;
+    const qrMensuel = listMensuel.reduce((t, u) => t + qrOf(u), 0);
+    const qrAnnuel = listAnnuel.reduce((t, u) => t + qrOf(u), 0);
+
+    // Revenus récurrents HT estimés au tarif actuel : 9,89 € par mois et par QR Guide, 98,90 € par an et par QR Guide
+    const revenueMensuelRecurrent = (qrMensuel * 9.89) + (qrAnnuel * 98.90 / 12);
+    const revenuePackCreation = (planMensuel + planAnnuel) * 35; // Pack Création (35 € HT, une fois par client)
     const revenueTotal = revenuePackCreation + (revenueMensuelRecurrent * 12); // Total annuel
-    
+
     // Compter les plaques A4 (1 par client avec Pack Création) et A5 (option, non tracké pour l'instant)
     const plaquesA4 = planMensuel + planAnnuel; // 1 plaque A4 offerte par client
     const plaquesA5 = 0; // À tracker plus tard dans Firestore
@@ -206,9 +209,10 @@ function updateDashboardStats() {
     document.getElementById('stats-month').textContent = clientsThisMonth.length;
     document.getElementById('stats-total').textContent = allUsers.length;
     
-    document.getElementById('plan-mensuel').textContent = planMensuel;
-    document.getElementById('plan-annuel').textContent = planAnnuel;
-    document.getElementById('revenue-monthly').textContent = Math.round(revenueMensuelRecurrent) + '€/mois';
+    const sub = '<span style="font-size:.85rem;font-weight:400;color:#666;"> client' + '(s)</span>';
+    document.getElementById('plan-mensuel').innerHTML = planMensuel + sub + '<div style="font-size:.85rem;font-weight:400;color:#666;">' + qrMensuel + ' QR Guide facturé' + (qrMensuel > 1 ? 's' : '') + '</div>';
+    document.getElementById('plan-annuel').innerHTML = planAnnuel + sub + '<div style="font-size:.85rem;font-weight:400;color:#666;">' + qrAnnuel + ' QR Guide facturé' + (qrAnnuel > 1 ? 's' : '') + '</div>';
+    document.getElementById('revenue-monthly').textContent = Math.round(revenueMensuelRecurrent) + '€ HT/mois';
     
     // Mettre à jour les statistiques de plaques si les éléments existent
     const plaquesA4El = document.getElementById('plaques-a4');
@@ -283,7 +287,7 @@ function renderClients() {
     
     container.innerHTML = allUsers.map(user => {
         const createdDate = user.createdAt ? new Date(user.createdAt.toDate()).toLocaleDateString('fr-FR') : 'N/A';
-        const planText = user.plan === 'mensuel' ? '8€/mois' : '75€/an';
+        const planText = user.plan === 'mensuel' ? '9,89€ HT/mois par QR Guide' : '98,90€ HT/an par QR Guide';
         const logementsCount = user.logements ? user.logements.length : 0;
         
         return `
@@ -332,7 +336,7 @@ function viewUserDetails(userId) {
             <p><strong>Email:</strong> ${user.email}</p>
             <p><strong>Téléphone:</strong> ${user.phone || 'N/A'}</p>
             <p><strong>Code postal:</strong> ${user.postalCode || 'N/A'}</p>
-            <p><strong>Plan:</strong> ${user.plan === 'mensuel' ? 'Mensuel (8€/mois)' : 'Annuel (75€/an)'}</p>
+            <p><strong>Plan:</strong> ${user.plan === 'mensuel' ? 'Mensuel (9,89€ HT/mois par QR Guide)' : 'Annuel (98,90€ HT/an par QR Guide)'}</p>
             <p><strong>Statut:</strong> ${user.status || 'active'}</p>
             <p><strong>Inscrit le:</strong> ${user.createdAt ? new Date(user.createdAt.toDate()).toLocaleDateString('fr-FR') : 'N/A'}</p>
             
@@ -374,7 +378,7 @@ function filterClients() {
     
     container.innerHTML = filtered.map(user => {
         const createdDate = user.createdAt ? new Date(user.createdAt.toDate()).toLocaleDateString('fr-FR') : 'N/A';
-        const planText = user.plan === 'mensuel' ? '8€/mois' : '75€/an';
+        const planText = user.plan === 'mensuel' ? '9,89€ HT/mois par QR Guide' : '98,90€ HT/an par QR Guide';
         const logementsCount = user.logements ? user.logements.length : 0;
         
         return `
