@@ -95,7 +95,7 @@ async function deliverMail(opts) {
 }
 
 // Fonction pour envoyer email via Nodemailer
-async function sendConfirmationEmail(customerEmail, customerName, plan, plaques, total, plaqueFormat, propertyCount, propertyType, message, tempPassword = null, isNewUser = true) {
+async function sendConfirmationEmail(customerEmail, customerName, plan, plaques, total, plaqueFormat, propertyCount, propertyType, message, tempPassword = null, isNewUser = true, plaqueExterieur = false) {
     const planText = plan === 'mensuel' ? 'Mensuelle (9,89€ HT/mois par logement)' : 'Annuelle (98,90€ HT/an par logement, 2 mois offerts)';
     
     // Détails complets des plaques avec dimensions et prix
@@ -103,9 +103,9 @@ async function sendConfirmationEmail(customerEmail, customerName, plan, plaques,
     if (plaques > 0) {
         const formatUpper = plaqueFormat.toUpperCase();
         const dimensions = plaqueFormat === 'a5' ? '14.8 × 21 cm' : '21 × 29.7 cm';
-        const pricePerPlaque = plaqueFormat === 'a5' ? PRICES.plaqueA5 : PRICES.plaqueA4;
+        const pricePerPlaque = (plaqueFormat === 'a5' ? PRICES.plaqueA5 : PRICES.plaqueA4) + (plaqueExterieur ? PRICES.plaqueExterieur : 0);
         const totalPlaques = plaques * pricePerPlaque;
-        plaquesText = `${plaques} × Format ${formatUpper} (${dimensions}) à ${pricePerPlaque}€/unité = ${totalPlaques}€`;
+        plaquesText = `${plaques} × ${formatUpper} (${dimensions}) ${plaqueExterieur ? 'extérieur aludibon' : 'intérieur autocollant'} : ${totalPlaques.toFixed(2).replace('.', ',')} €`;
     }
     
     const propertyText = propertyCount ? `${propertyCount} logement${propertyCount > 1 ? 's' : ''}${propertyType ? ' (' + propertyType + ')' : ''}` : 'Non spécifié';
@@ -115,109 +115,92 @@ async function sendConfirmationEmail(customerEmail, customerName, plan, plaques,
         ? 'Votre compte a été créé avec succès.' 
         : 'Votre abonnement a été mis à jour.';
     
-    const htmlContent = `
-<!DOCTYPE html>
-<html>
+    const nb = Math.max(1, parseInt(propertyCount) || 1);
+    const unit = plan === 'mensuel' ? PRICES.mensuel : PRICES.annuel;
+    const fmt = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' €';
+    const abonnementLine = plan === 'mensuel'
+        ? `${nb} × ${fmt(unit)} HT par mois`
+        : `${nb} × ${fmt(unit)} HT par an (2 mois offerts)`;
+    const planLabel = plan === 'mensuel' ? 'Abonnement mensuel, sans engagement' : 'Abonnement annuel (2 mois offerts)';
+    const totalNum = parseFloat(String(total).replace(',', '.')) || 0;
+    const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+    const row = (label, value) => `<tr>
+        <td style="padding:14px 0;border-bottom:1px solid #eeeeee;font-size:17px;color:#555555;" bgcolor="#ffffff">${label}</td>
+        <td align="right" style="padding:14px 0 14px 12px;border-bottom:1px solid #eeeeee;font-size:17px;color:#111111;font-weight:bold;" bgcolor="#ffffff">${value}</td>
+    </tr>`;
+
+    const loginUrl = 'https://qrguide.fr/login.html' + (tempPassword ? '#e=' + encodeURIComponent(customerEmail) + '&p=' + encodeURIComponent(tempPassword) : '#e=' + encodeURIComponent(customerEmail));
+    const htmlContent = `<!DOCTYPE html>
+<html lang="fr">
 <head>
-    <meta charset="UTF-8">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<style>:root{color-scheme:light only;supported-color-schemes:light only;} body,table,td,div,p,a{background-color:#ffffff;} </style>
 </head>
-<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f8f9fa;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8f9fa; padding: 40px 0;">
-        <tr>
-            <td align="center">
-                <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
-                    <tr>
-                        <td style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px; text-align: center;">
-                            <img src="https://qrguide.fr/img/logo.png" alt="QRGUIDE" style="height: 150px; margin-bottom: 20px;">
-                            <h1 style="color: #ffffff; margin: 0; font-size: 28px;">${titleText}</h1>
-                            <p style="color: #ffffff; margin: 10px 0 0 0; opacity: 0.9;">${messageText}</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 40px;">
-                            <p style="font-size: 16px; color: #333; margin: 0 0 20px 0;">Bonjour <strong>${customerName}</strong>,</p>
-                            <p style="font-size: 16px; color: #666; line-height: 1.6; margin: 0 0 30px 0;">
-                                Nous vous remercions pour votre abonnement ! Votre paiement a bien été enregistré et votre compte est maintenant actif.
-                            </p>
-                            <table width="100%" cellpadding="12" cellspacing="0" style="background: #f8f9fa; border-radius: 8px; margin-bottom: 30px;">
-                                <tr>
-                                    <td style="color: #666; font-size: 14px;"><strong>📋 Formule :</strong></td>
-                                    <td style="color: #333; font-size: 14px; text-align: right;">${planText}</td>
-                                </tr>
-                                <tr>
-                                    <td style="color: #666; font-size: 14px;"><strong>🏠 Logements :</strong></td>
-                                    <td style="color: #333; font-size: 14px; text-align: right;">${propertyText}</td>
-                                </tr>
-                                <tr>
-                                    <td style="color: #666; font-size: 14px;"><strong>🏷️ Plaques QR :</strong></td>
-                                    <td style="color: #333; font-size: 14px; text-align: right;">${plaquesText}</td>
-                                </tr>
-                                ${message ? `
-                                <tr>
-                                    <td colspan="2" style="color: #666; font-size: 14px; padding-top: 12px; border-top: 1px solid #e9ecef;"><strong>💬 Commentaire :</strong><br><span style="color: #333; font-style: italic;">"${message}"</span></td>
-                                </tr>
-                                ` : ''}
-                                <tr>
-                                    <td style="color: #666; font-size: 14px; padding-top: 8px; border-top: 2px solid #e9ecef;"><strong>💰 Total :</strong></td>
-                                    <td style="color: #667eea; font-size: 18px; font-weight: bold; text-align: right; padding-top: 8px; border-top: 2px solid #e9ecef;">${total}€</td>
-                                </tr>
-                            </table>
-                            ${tempPassword ? `
-                            <table width="100%" cellpadding="20" cellspacing="0" style="background: linear-gradient(135deg, #fff3cd 0%, #ffe8a1 100%); border-radius: 8px; border: 2px solid #ffc107; margin-bottom: 30px;">
-                                <tr>
-                                    <td>
-                                        <h2 style="color: #856404; margin: 0 0 15px 0; font-size: 20px;">🔐 Vos identifiants de connexion</h2>
-                                        <p style="color: #856404; margin: 0 0 10px 0; font-size: 14px;"><strong>Email :</strong> ${customerEmail}</p>
-                                        <p style="color: #856404; margin: 0 0 20px 0; font-size: 14px;"><strong>Mot de passe temporaire :</strong></p>
-                                        <div style="background: #ffffff; padding: 12px; border-radius: 6px; font-family: monospace; font-size: 18px; font-weight: bold; color: #333; text-align: center; letter-spacing: 2px; margin-bottom: 20px;">
-                                            ${tempPassword}
-                                        </div>
-                                        <p style="color: #856404; margin: 0; font-size: 13px;">⚠️ Changez ce mot de passe dès votre première connexion</p>
-                                    </td>
-                                </tr>
-                            </table>
-                            ` : ''}
-                            <table width="100%" cellpadding="0" cellspacing="0">
-                                <tr>
-                                    <td align="center" style="padding: 20px 0;">
-                                        <a href="https://qrguide.fr/login.html" style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; text-decoration: none; padding: 16px 40px; border-radius: 8px; font-size: 16px; font-weight: bold; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);">
-                                            🚀 Se connecter maintenant
-                                        </a>
-                                    </td>
-                                </tr>
-                            </table>
-                            <div style="background: #e3f2fd; padding: 20px; border-radius: 8px; margin: 30px 0; border-left: 4px solid #2196f3;">
-                                <h3 style="color: #1565c0; margin: 0 0 15px 0; font-size: 18px;">📝 Prochaines étapes :</h3>
-                                <ol style="color: #555; margin: 0; padding-left: 20px; line-height: 1.8;">
-                                    <li><strong>Connectez-vous</strong> sur <a href="https://qrguide.fr/login.html" style="color: #667eea;">qrguide.fr/login.html</a> avec vos identifiants</li>
-                                    <li><strong>Créez votre premier logement</strong> dans l'onglet "Mes Logements"</li>
-                                    <li>Remplissez les informations de votre logement (équipements, Wi-Fi, recommandations...)</li>
-                                    <li><strong>Notre équipe vérifie</strong> votre guide sous 24h</li>
-                                    <li><strong>Vous recevez votre lien QRGUIDE</strong> + QR code à imprimer par email</li>
-                                </ol>
-                            </div>
-                            <p style="font-size: 14px; color: #666; line-height: 1.6; margin: 20px 0 0 0;">
-                                Vous pouvez créer jusqu'à <strong>3 logements</strong> avec votre abonnement et modifier vos guides à tout moment depuis votre espace personnel.
-                            </p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td style="background: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #e9ecef;">
-                            <p style="margin: 0 0 10px 0; font-size: 13px; color: #999;">
-                                Besoin d'aide ? Contactez-nous à <a href="mailto:contact@qrguide.fr" style="color: #667eea; text-decoration: none;">contact@qrguide.fr</a>
-                            </p>
-                            <p style="margin: 0; font-size: 12px; color: #999;">
-                                © 2024 QRGUIDE - Tous droits réservés
-                            </p>
-                        </td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
+<body bgcolor="#ffffff" style="margin:0;padding:0;background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#222222;">
+<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff;">
+<tr><td align="center" bgcolor="#ffffff" style="padding:24px 12px;background-color:#ffffff;">
+<table width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;width:100%;background-color:#ffffff;">
+  <tr><td bgcolor="#ffffff" style="padding:8px 8px 20px;border-bottom:4px solid #d4af37;background-color:#ffffff;">
+    <img src="https://qrguide.fr/img/logo-email.png" width="200" alt="QR Guide" style="display:block;border:0;height:auto;">
+  </td></tr>
+  <tr><td bgcolor="#ffffff" style="padding:28px 8px 8px;background-color:#ffffff;">
+    <h1 style="margin:0 0 8px;font-size:28px;line-height:1.3;color:#111111;">${titleText}</h1>
+    <p style="margin:0 0 22px;font-size:18px;color:#555555;">${messageText}</p>
+    <p style="margin:0 0 16px;font-size:18px;line-height:1.6;color:#222222;">Bonjour <strong>${esc(customerName)}</strong>,</p>
+    <p style="margin:0 0 26px;font-size:18px;line-height:1.6;color:#222222;">Merci pour votre commande ! Votre paiement a bien été enregistré et votre compte est actif.</p>
+
+    <h2 style="margin:0 0 6px;font-size:20px;color:#111111;">Récapitulatif de votre commande</h2>
+    <table width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background-color:#ffffff;border-top:2px solid #d4af37;">
+      ${row('Formule', planLabel)}
+      ${row('Logements', esc(propertyText))}
+      ${row('Abonnement', abonnementLine)}
+      ${row('Pack création (une seule fois)', fmt(PRICES.packCreation) + ' HT')}
+      ${row('Autocollants / plaques QR', esc(plaquesText))}
+      ${message ? row('Commentaire', '<em style="font-weight:normal;">' + esc(message) + '</em>') : ''}
     </table>
+    <table width="100%" cellpadding="0" cellspacing="0" bgcolor="#fbf6e6" style="background-color:#fbf6e6;border:2px solid #d4af37;margin-top:18px;">
+      <tr><td bgcolor="#fbf6e6" style="padding:16px 18px;background-color:#fbf6e6;">
+        <div style="font-size:16px;color:#555555;margin-bottom:4px;">Total payé aujourd'hui (HT, hors livraison des plaques)</div>
+        <div style="font-size:30px;font-weight:bold;color:#111111;">${fmt(totalNum)}</div>
+      </td></tr>
+    </table>
+    ${plaques > 0 ? '<p style="margin:14px 0 0;font-size:16px;line-height:1.6;color:#555555;">Livraison des plaques : nous vous recontactons pour confirmer votre adresse et le prix de la livraison.</p>' : ''}
+
+    ${tempPassword ? `
+    <table width="100%" cellpadding="0" cellspacing="0" bgcolor="#fff8e1" style="background-color:#fff8e1;border:2px solid #d4af37;margin-top:28px;">
+      <tr><td bgcolor="#fff8e1" style="padding:20px;background-color:#fff8e1;">
+        <h2 style="margin:0 0 12px;font-size:20px;color:#111111;">🔐 Vos identifiants de connexion</h2>
+        <p style="margin:0 0 8px;font-size:17px;color:#222222;"><strong>Email :</strong> ${esc(customerEmail)}</p>
+        <p style="margin:0 0 8px;font-size:17px;color:#222222;"><strong>Mot de passe temporaire :</strong></p>
+        <div style="background-color:#ffffff;border:1px solid #d4af37;padding:12px;font-family:'Courier New',monospace;font-size:22px;font-weight:bold;color:#111111;text-align:center;letter-spacing:2px;">${tempPassword}</div>
+        <p style="margin:12px 0 0;font-size:15px;color:#555555;">Changez ce mot de passe dès votre première connexion.</p>
+      </td></tr>
+    </table>` : ''}
+
+    <p style="text-align:center;margin:30px 0;"><a href="${loginUrl}" style="background-color:#d4af37;color:#1a1a1a;text-decoration:none;padding:16px 36px;font-size:18px;font-weight:bold;display:inline-block;border-radius:10px;">Se connecter</a></p>
+
+    <h2 style="margin:0 0 10px;font-size:20px;color:#111111;">Prochaines étapes</h2>
+    <ol style="margin:0 0 20px;padding-left:22px;font-size:17px;line-height:1.8;color:#222222;">
+      <li><strong>Cliquez sur « Se connecter »</strong> : vos identifiants sont déjà remplis</li>
+      <li><strong>Créez votre guide</strong> dans l'onglet « Mes Logements » (équipements, Wi-Fi, recommandations…)</li>
+      <li><strong>Notre équipe vérifie</strong> votre guide sous 24 h</li>
+      <li><strong>Vous recevez votre lien et votre QR code</strong> à imprimer</li>
+    </ol>
+    <p style="margin:0 0 8px;font-size:17px;line-height:1.6;color:#222222;">Votre abonnement vous donne droit à <strong>${nb} logement${nb > 1 ? 's' : ''}</strong>. Vous modifiez vos guides à tout moment depuis votre espace.</p>
+    <p style="margin:0 0 24px;font-size:17px;line-height:1.6;color:#222222;">Une question ? Répondez simplement à cet e-mail ou écrivez-nous à <a href="mailto:contact@qrguide.fr" style="color:#9a7b1c;">contact@qrguide.fr</a>.</p>
+  </td></tr>
+  <tr><td bgcolor="#f3f3f3" style="padding:20px 18px;background-color:#f3f3f3;border-top:1px solid #dddddd;font-size:14px;line-height:1.7;color:#555555;">
+    <strong style="color:#111111;">QR Guide</strong>, service édité par <strong style="color:#111111;">EURL Club Marketing</strong><br>
+    Capital 1 000 € · SIRET 919 489 021 00015 · RCS Saint-Pierre<br>
+    <a href="mailto:contact@qrguide.fr" style="color:#9a7b1c;">contact@qrguide.fr</a> · 06 92 63 03 64 · <a href="https://qrguide.fr" style="color:#9a7b1c;">qrguide.fr</a>
+  </td></tr>
+</table>
+</td></tr></table>
 </body>
-</html>
-    `;
+</html>`;
 
     const mailOptions = {
         from: '"QRGUIDE" <noreply@qrguide.fr>',
@@ -1228,7 +1211,8 @@ app.post('/webhook', async (req, res) => {
                 propertyType,
                 message,
                 tempPassword,
-                isNewUser
+                isNewUser,
+                session.metadata.plaqueExterieur === 'oui'
             );
             
             // Envoyer notification à l'admin

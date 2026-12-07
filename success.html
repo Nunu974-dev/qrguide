@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Commande confirmée - QRGUIDE.FR</title>
     <link rel="icon" type="image/jpeg" href="img/logo_icone.jpg">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         .success-container {
@@ -146,120 +146,9 @@
     <script src="firebase-config.js"></script>
 
     <script>
-        // Fonction pour générer un mot de passe aléatoire sécurisé
-        function generatePassword() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%';
-            let password = '';
-            for (let i = 0; i < 12; i++) {
-                password += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            return password;
-        }
-
-        // Créer le compte Firebase et envoyer l'email de confirmation
-        async function setupUserAccount() {
-            // Récupérer les infos du localStorage
-            const orderData = localStorage.getItem('qrguide_order');
-            
-            if (!orderData) {
-                console.log('Aucune donnée de commande trouvée');
-                return;
-            }
-            
-            try {
-                const data = JSON.parse(orderData);
-                const generatedPassword = generatePassword();
-                
-                console.log('📧 Création du compte pour:', data.email);
-                
-                // 1. Créer le compte Firebase
-                const userCredential = await firebase.auth().createUserWithEmailAndPassword(
-                    data.email,
-                    generatedPassword
-                );
-                
-                const user = userCredential.user;
-                console.log('✅ Compte Firebase créé:', user.uid);
-                
-                // 2. Ajouter les informations utilisateur dans Firestore
-                await firebase.firestore().collection('users').doc(user.uid).set({
-                    email: data.email,
-                    firstname: data.firstname,
-                    lastname: data.lastname,
-                    displayName: `${data.firstname} ${data.lastname}`,
-                    phone: data.phone,
-                    postalCode: data.postalCode,
-                    role: 'client',
-                    plan: data.planType,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    status: 'active'
-                });
-                
-                console.log('✅ Données Firestore enregistrées');
-                
-                // 3. Envoyer l'email avec les identifiants
-                const response = await fetch('send-confirmation-email.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        email: data.email,
-                        name: `${data.firstname} ${data.lastname}`,
-                        amount: data.amount / 100,
-                        planType: data.planType,
-                        plaqueQty: data.plaqueQty || 0,
-                        password: generatedPassword
-                    })
-                });
-                
-                const result = await response.json();
-                
-                if (result.success) {
-                    console.log('✅ Email de confirmation envoyé avec identifiants');
-                    // Déconnecter l'utilisateur (il devra se reconnecter avec ses identifiants)
-                    await firebase.auth().signOut();
-                    // Supprimer les données
-                    localStorage.removeItem('qrguide_order');
-                } else {
-                    console.error('❌ Erreur envoi email:', result.error);
-                }
-                
-            } catch (error) {
-                console.error('❌ Erreur:', error);
-                // Si le compte existe déjà, envoyer quand même l'email
-                if (error.code === 'auth/email-already-in-use') {
-                    console.log('⚠️ Compte existant, envoi email sans mot de passe');
-                    try {
-                        const data = JSON.parse(orderData);
-                        await fetch('send-confirmation-email.php', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                email: data.email,
-                                name: `${data.firstname} ${data.lastname}`,
-                                amount: data.amount / 100,
-                                planType: data.planType,
-                                existingAccount: true
-                            })
-                        });
-                        localStorage.removeItem('qrguide_order');
-                    } catch (e) {
-                        console.error('Erreur envoi email:', e);
-                    }
-                }
-            }
-        }
-        
-        // Exécuter APRÈS que Firebase soit chargé
-        window.addEventListener('load', async () => {
-            // Attendre que Firebase soit initialisé
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            console.log('🔥 Firebase prêt, création du compte...');
-            setupUserAccount();
-        });
+        // Le compte client et l'e-mail de bienvenue (identifiants, récapitulatif) sont créés par le serveur
+        // dès que Stripe confirme le paiement : rien à faire ici, et surtout pas d'e-mail en double.
+        localStorage.removeItem('qrguide_order');
     </script>
 </body>
 </html>

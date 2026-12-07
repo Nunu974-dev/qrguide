@@ -2531,3 +2531,8 @@ body.menu-open { overflow: hidden; }
     .header .nav-links a { font-size: 13.5px; }
     .header .nav-links .btn-primary { padding: 8px 14px; font-size: 13.5px; }
 }
+
+
+/* Hamburger toujours visible : blanc fusionné avec le fond du bandeau (noir sur fond clair, blanc sur fond sombre),
+   même si le téléphone force le mode sombre sans que le navigateur le signale */
+.mobile-menu-toggle span, .header .mobile-menu-toggle span { background: #ffffff !important; mix-blend-mode: difference; }

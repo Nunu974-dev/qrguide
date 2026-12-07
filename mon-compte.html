@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mon Compte - QRGUIDE</title>
     <link rel="icon" type="image/jpeg" href="img/logo_icone.jpg">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
@@ -19,6 +19,13 @@
             padding: 32px 24px;
         }
         
+        @media (max-width: 700px) {
+            .tabs { flex-wrap: wrap; gap: 6px; border-bottom: 0; }
+            .tab { flex: 1 1 calc(50% - 6px); padding: 12px 8px; font-size: .95rem; text-align: center; margin-bottom: 0; background: #fff; border: 1px solid #e9ecef; border-radius: 10px; }
+            .tab.active { border-color: #d4af37; background: #fffbea; }
+            html, body { overflow-x: hidden; }
+            .page-container { padding-left: 14px; padding-right: 14px; }
+        }
         .tabs {
             display: flex;
             gap: 8px;
@@ -1766,6 +1773,9 @@
                 return;
             }
             
+            // Première connexion (compte créé après paiement) : le client choisit son propre mot de passe
+            if (userData.role === 'client' && userData.firstLogin === true) forcePasswordChange(user);
+
             // Mettre à jour le nom dans le header
             const userName = (userData.firstname && userData.lastname) 
                 ? `${userData.firstname} ${userData.lastname}` 
@@ -1783,7 +1793,7 @@
             document.getElementById('account-phone').value = userData.phone || '';
             
             // Charger abonnement
-            document.getElementById('sub-plan').textContent = `Formule : ${userData.plan === 'mensuel' ? 'Mensuelle (8€/mois)' : userData.plan === 'offert' ? 'Accès offert par QR Guide' : userData.plan === 'annuel' ? 'Annuelle (75€/an)' : 'Accès géré par QR Guide'}`;
+            document.getElementById('sub-plan').textContent = `Formule : ${userData.plan === 'mensuel' ? 'Mensuelle (9,89€ HT/mois par QR Guide)' : userData.plan === 'offert' ? 'Accès offert par QR Guide' : userData.plan === 'annuel' ? 'Annuelle (98,90€ HT/an par QR Guide)' : 'Accès géré par QR Guide'}`;
             
             // Abonnement : moyen de paiement et prochaine échéance (lus chez Stripe)
             loadBilling(userData);
@@ -1918,7 +1928,7 @@
         let billingInfo = null;
 
         function planLabel(u) {
-            return u.plan === 'mensuel' ? 'Mensuelle (8 € HT par mois)' : u.plan === 'offert' ? 'Accès offert par QR Guide' : u.plan === 'annuel' ? 'Annuelle (75 € HT par an)' : 'Accès géré par QR Guide';
+            return u.plan === 'mensuel' ? 'Mensuelle (9,89 € HT par mois et par QR Guide)' : u.plan === 'offert' ? 'Accès offert par QR Guide' : u.plan === 'annuel' ? 'Annuelle (98,90 € HT par an et par QR Guide)' : 'Accès géré par QR Guide';
         }
 
         async function loadBilling(u) {
@@ -3772,6 +3782,37 @@
                     alert('Erreur : ' + error.message);
                 }
             }
+        }
+
+        // Fenêtre bloquante : choisir un mot de passe personnel à la première connexion
+        function forcePasswordChange(user) {
+            const ov = document.createElement('div');
+            ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px;';
+            ov.innerHTML = '<div style="background:#fff;color:#222;border-radius:16px;max-width:420px;width:100%;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.4);">'
+                + '<h2 style="margin:0 0 8px;font-size:1.4rem;">🔐 Choisissez votre mot de passe</h2>'
+                + '<p style="margin:0 0 16px;color:#555;line-height:1.5;font-size:1rem;">Pour votre sécurité, remplacez le mot de passe temporaire reçu par e-mail par un mot de passe que vous retiendrez.</p>'
+                + '<input id="fp-new" type="password" autocomplete="new-password" placeholder="Nouveau mot de passe (6 caractères minimum)" style="width:100%;padding:14px;font-size:1rem;border:2px solid #ddd;border-radius:10px;margin-bottom:10px;box-sizing:border-box;background:#fff;color:#222;">'
+                + '<input id="fp-confirm" type="password" autocomplete="new-password" placeholder="Confirmer le mot de passe" style="width:100%;padding:14px;font-size:1rem;border:2px solid #ddd;border-radius:10px;margin-bottom:10px;box-sizing:border-box;background:#fff;color:#222;">'
+                + '<div id="fp-msg" style="color:#c0392b;min-height:20px;font-size:.95rem;margin-bottom:8px;"></div>'
+                + '<button id="fp-btn" style="width:100%;padding:15px;font-size:1.05rem;font-weight:700;border:0;border-radius:10px;background:#d4af37;color:#1a1a1a;cursor:pointer;">Enregistrer mon mot de passe</button>'
+                + '</div>';
+            document.body.appendChild(ov);
+            const msg = ov.querySelector('#fp-msg'), btn = ov.querySelector('#fp-btn');
+            btn.onclick = async () => {
+                const n = ov.querySelector('#fp-new').value, c = ov.querySelector('#fp-confirm').value;
+                if (n.length < 6) { msg.textContent = 'Au moins 6 caractères.'; return; }
+                if (n !== c) { msg.textContent = 'Les deux mots de passe sont différents.'; return; }
+                btn.disabled = true; btn.textContent = 'Enregistrement…';
+                try {
+                    await user.updatePassword(n);
+                    await db.collection('users').doc(user.uid).update({ firstLogin: false, tempPassword: firebase.firestore.FieldValue.delete() });
+                    ov.remove();
+                    showAlert('Mot de passe enregistré', 'success');
+                } catch (e) {
+                    btn.disabled = false; btn.textContent = 'Enregistrer mon mot de passe';
+                    msg.textContent = e.code === 'auth/requires-recent-login' ? 'Session trop ancienne : déconnectez-vous puis reconnectez-vous avec le mot de passe reçu.' : 'Erreur : ' + e.message;
+                }
+            };
         }
 
         async function openStripePortal() {

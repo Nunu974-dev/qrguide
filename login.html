@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion - QRGUIDE.FR</title>
     <link rel="icon" type="image/jpeg" href="img/logo_icone.jpg">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         .login-section {
@@ -345,6 +345,18 @@
                 toggleBtn.textContent = '👁️';
             }
         }
+
+        // Pré-remplissage depuis le lien de l'e-mail de bienvenue (#e=...&p=...) : le client n'a rien à saisir.
+        // Les infos sont dans le fragment (jamais envoyé aux serveurs) et effacées de l'adresse aussitôt.
+        (function prefillFromLink() {
+            if (!location.hash || location.hash.length < 2) return;
+            try {
+                const q = new URLSearchParams(location.hash.slice(1));
+                if (q.get('e')) document.getElementById('email').value = q.get('e');
+                if (q.get('p')) document.getElementById('password').value = q.get('p');
+                history.replaceState(null, '', location.pathname + location.search);
+            } catch (e) {}
+        })();
 
         // Connexion
         loginForm.addEventListener('submit', async (e) => {
