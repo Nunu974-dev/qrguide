@@ -77,6 +77,8 @@ const RC = (() => {
             promo: { on: !!pr.on, cat: str(pr.cat), pct: pnum(pr.pct) || 20, label: str(pr.label), label_en: str(pr.label_en) },
             jorders: JORDERS_RE.test(r.jorders || '') ? r.jorders : '',
             jordersOn: r.jordersOn !== false,
+            logo: str(r.logo),
+            colors: { c1: /^#[0-9a-f]{6}$/i.test(r.colors && r.colors.c1) ? r.colors.c1 : '', c2: /^#[0-9a-f]{6}$/i.test(r.colors && r.colors.c2) ? r.colors.c2 : '' },
             tabsMode: ['scroll', 'wrap', 'menu'].includes(r.tabsMode) ? r.tabsMode : 'scroll',
             allergens: { on: !!(r.allergens && r.allergens.on), list: (r.allergens && Array.isArray(r.allergens.list)) ? r.allergens.list.map(a => ({ name: str(a && a.name), kw: str(a && a.kw) })) : algDefault() },
             updated,
@@ -102,7 +104,7 @@ const RC = (() => {
             name: d.name, tagline: d.tagline, tagline_en: d.tagline_en, title: d.title, title_en: d.title_en,
             special: d.special, hours: d.hours, hours_en: d.hours_en, hoursWeek: normWeek(d.hoursWeek).map(x => ({ o: x.o, s: x.s.map(p => ({ a: p[0], b: p[1] })) })), phone: d.phone, wifi: d.wifi,
             wifi_ssid: d.wifi_ssid, wifi_pass: d.wifi_pass, address: d.address, instagram: d.instagram, facebook: d.facebook,
-            cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn, allergens: d.allergens, tabsMode: d.tabsMode,
+            cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn, allergens: d.allergens, tabsMode: d.tabsMode, logo: d.logo, colors: d.colors,
             categories: d.categories.map(c => ({
                 name: c.name, en: c.en, es: c.es, de: c.de, hide: c.hide,
                 items: c.items.filter(i => (i.nom || '').trim()).map(i => ({
@@ -276,7 +278,7 @@ const RC = (() => {
     }
 
     // ===================== Images : redimensionnement avant envoi (photo de fond) =====================
-    function resizeImage(file, maxW, quality) {
+    function resizeImage(file, maxW, quality, mime) {
         return new Promise((resolve, reject) => {
             if (!file || !/^image\//.test(file.type)) { reject(new Error('Choisissez une image (JPG ou PNG).')); return; }
             const img = new Image(), url = URL.createObjectURL(file);
@@ -285,7 +287,7 @@ const RC = (() => {
                 c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
                 c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
                 URL.revokeObjectURL(url);
-                c.toBlob(b => b ? resolve(b) : reject(new Error('Image illisible.')), 'image/jpeg', quality || 0.82);
+                c.toBlob(b => b ? resolve(b) : reject(new Error('Image illisible.')), mime === 'image/png' ? 'image/png' : 'image/jpeg', quality || 0.82);
             };
             img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image illisible.')); };
             img.src = url;

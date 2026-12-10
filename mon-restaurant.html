@@ -188,6 +188,20 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
             <button type="button" class="btn d" id="cover-del" onclick="coverRemove()">Retirer</button>
             <div class="hint" id="cover-msg"></div></div>
         </div>
+        <label>Logo du restaurant <small class="hint">Affiché en haut de votre menu, sur une pastille blanche. Idéalement un PNG (fond transparent possible).</small></label>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <div id="logo-prev" style="width:150px;height:84px;border-radius:10px;background:#fff center/contain no-repeat;border:1px solid #d9dce1"></div>
+          <div><input type="file" id="logo-file" accept="image/*" hidden>
+            <button type="button" class="btn s" onclick="$('logo-file').click()">🖼️ Importer mon logo</button>
+            <button type="button" class="btn d" id="logo-del" onclick="logoRemove()">Retirer</button>
+            <div class="hint" id="logo-msg"></div></div>
+        </div>
+        <label style="margin-top:14px">Couleurs de votre marque <small class="hint">Deux couleurs pour garder votre identité : la 1re pour les titres, boutons et catégories actives ; la 2e pour les accents (filets, étoiles, bandeau du titre).</small></label>
+        <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center">
+          <div><input type="color" id="col1" value="#1a1a1a" oninput="D.colors.c1=this.value"> <b style="font-size:.85rem">Couleur 1</b> <button type="button" class="btn" onclick="colReset('c1')" style="padding:4px 10px">Par défaut</button></div>
+          <div><input type="color" id="col2" value="#d4af37" oninput="D.colors.c2=this.value"> <b style="font-size:.85rem">Couleur 2</b> <button type="button" class="btn" onclick="colReset('c2')" style="padding:4px 10px">Par défaut</button></div>
+        </div>
+        <div class="hint" id="col-msg"></div>
       </div>
       <div class="card">
         <h3>🕒 Horaires d'ouverture</h3><p class="sub">Cliquez sur un jour pour l'ouvrir ou le fermer, puis ajoutez vos créneaux (midi, soir…). Le menu affiche « Ouvert maintenant » automatiquement.</p>
@@ -272,7 +286,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="js/services.js?v=4.0.0"></script>
-<script src="js/resto-common.js?v=9"></script>
+<script src="js/resto-common.js?v=10"></script>
 <script>
 var $=function(i){return document.getElementById(i)},esc=RC.esc,pnum=RC.pnum;
 var D=null,uid=null,acct=null,adminMode=false,saved=false,statsDone=false,joChecked=false;
@@ -304,7 +318,7 @@ auth.onAuthStateChanged(async function(user){
     $('loading').hidden=true;$('app').hidden=false;
     if(adminMode){var bn=document.createElement('div');bn.style.cssText='background:#1a1a1a;color:#d4af37;padding:10px 16px;font-weight:700;text-align:center;font-size:.9rem';bn.innerHTML='🛠️ Mode administrateur : vous modifiez le menu de '+esc(u.company||u.displayName||u.email||'ce client')+' · <a href="demo-guide/admin.html" style="color:#fff">Retour à l\'admin</a>';document.body.insertBefore(bn,document.body.firstChild)}
     RC.injectCss(RC.HED_CSS);RC.hoursEditor($('hours-ed'),D);presets();
-    alRender();fill();applyMode();markTheme();markTabs();qr();pvReload();
+    alRender();fill();logoShow();colFill();applyMode();markTheme();markTabs();qr();pvReload();
   }catch(e){console.error(e);$('loading').innerHTML='Impossible de charger votre tableau de bord ('+esc(e.message||e)+'). <a href="mon-compte.html">Retour à mon espace</a>'}
 });
 
@@ -356,6 +370,23 @@ function alRender(){
 function alAdd(){D.allergens.list.push({name:'',kw:''});alRender()}
 function alDel(i){D.allergens.list.splice(i,1);alRender()}
 function alReset(){if(confirm('Remettre la liste par défaut ? Vos modifications de la liste seront perdues.')){D.allergens.list=RC.algDefault();alRender()}}
+
+// ===== Logo et couleurs de la marque =====
+function logoShow(){var has=!!D.logo;$('logo-prev').style.backgroundImage=has?'url("'+D.logo.replace(/"/g,'')+'")':'none';$('logo-del').hidden=!has;if(!has)$('logo-msg').textContent='Aucun logo.'}
+$('logo-file').onchange=async function(){
+  var f=this.files[0];this.value='';if(!f)return;
+  var m=$('logo-msg');m.style.color='#777';m.textContent='Envoi du logo…';
+  try{
+    var blob=await RC.resizeImage(f,700,.92,'image/png');
+    var ref=firebase.storage().ref('restaurants/'+uid+'/logo-'+Date.now()+'.png');
+    await ref.put(blob,{contentType:'image/png'});
+    D.logo=await ref.getDownloadURL();logoShow();
+    m.style.color='#1e7a45';m.textContent='✓ Logo importé : cliquez sur « Publier » pour l\'afficher sur le menu.';
+  }catch(e){console.error(e);m.style.color='#c0392b';m.textContent='Envoi impossible : '+(e.message||e)}
+};
+function logoRemove(){D.logo='';logoShow();$('logo-msg').textContent='Logo retiré : cliquez sur « Publier » pour valider.'}
+function colFill(){$('col1').value=D.colors.c1||'#1a1a1a';$('col2').value=D.colors.c2||'#d4af37';$('col-msg').textContent=(D.colors.c1||D.colors.c2)?'':'Couleurs du design choisi (Standard, Luxe ou Classique). Cliquez sur une pastille pour personnaliser, puis sur « Publier ».'}
+function colReset(k){D.colors[k]='';colFill()}
 function promoCats(){$('pr-cat').innerHTML=D.categories.map(function(c){return '<option'+(c.name===D.promo.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function cats(){
   $('cats').innerHTML=D.categories.map(function(c,ci){

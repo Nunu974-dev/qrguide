@@ -23,6 +23,7 @@ header{position:relative;background:#1a1a1a url('img/resto-fond.jpg') center/cov
 header:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.65) 50%,rgba(26,26,26,.95) 100%)}
 header>*{position:relative}
 header h1,header p,.stars,.upd{text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.logo{max-height:96px;max-width:72%;object-fit:contain;background:#fff;border-radius:16px;padding:8px 16px;margin-bottom:12px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 .stars{color:var(--g);letter-spacing:3px;font-size:.9rem;margin-bottom:4px}
 .powered{text-align:center;margin-top:28px;opacity:.7;font-size:.72rem}
 .powered .lg{margin:6px auto 0}
@@ -106,6 +107,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <body class="th-standard">
 <div class="top"><span></span><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button><button id="l-es" onclick="setLang('es')">🇪🇸</button><button id="l-de" onclick="setLang('de')">🇩🇪</button></div></div>
 <header>
+  <img id="logo" class="logo" alt="" hidden>
   <div class="stars">★★★★★</div>
   <h1 id="name" translate="no">…</h1><p id="tagline"></p>
   <div class="title" id="title"></div>
@@ -125,7 +127,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="js/resto-common.js?v=9"></script>
+<script src="js/resto-common.js?v=10"></script>
 <script src="js/jorders-menu.js?v=4"></script>
 <script>
 const esc = RC.esc, $ = id => document.getElementById(id);
@@ -156,10 +158,23 @@ function optHtml(it) {
   if (su) h += '<div class="opt">' + esc(T.fr.supp) + X(su.split(';').map(s => s.trim()).filter(Boolean).join(' · '), en && it.suppEn && it.suppEn.split(';').map(s => s.trim()).filter(Boolean).join(' · ')) + '</div>';
   return h;
 }
+// Couleurs du restaurant (2 couleurs) : posées sur <body>, elles passent avant celles du thème
+const BGS = { standard: '#fffaf0', luxe: '#121212', classique: '#f6efe2' };
+const lum = h => { const c = [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const onColor = h => (lum(h) > 0.4 ? '#1a1a1a' : '#ffffff');
+function applyBrand() {
+  const st = document.body.style, c = D.colors || {}, bg = BGS[D.theme] || BGS.standard;
+  ['--on-bg', '--on-fg', '--h2', '--y', '--g', '--dark'].forEach(k => st.removeProperty(k));
+  if (c.c1) { st.setProperty('--on-bg', c.c1); st.setProperty('--on-fg', onColor(c.c1)); if (contrast(c.c1, bg) >= 3) st.setProperty('--h2', c.c1); else if (c.c2 && contrast(c.c2, bg) >= 3) st.setProperty('--h2', c.c2); }
+  if (c.c2) { if (D.theme !== 'luxe' || contrast(c.c2, bg) >= 3) { st.setProperty('--y', c.c2); st.setProperty('--g', c.c2); } st.setProperty('--dark', onColor(c.c2)); }
+  const lg = $('logo'); if (/^https?:\/\//.test(D.logo)) { lg.src = D.logo; lg.hidden = false; } else lg.hidden = true;
+}
 function render() {
   if (!D) return;
   const t = T[lang];
   document.body.className = 'th-' + D.theme;
+  applyBrand();
   document.documentElement.lang = lang;
   $('pw').textContent = t.pw;
   document.title = (D.name || 'Menu') + ' - Menu';
