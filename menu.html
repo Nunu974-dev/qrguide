@@ -145,7 +145,7 @@ const esc = RC.esc, $ = id => document.getElementById(id);
 RC.injectCss(RC.INFO_CSS);
 const QP = new URLSearchParams(location.search);
 const T = {
-  fr: { soldout: 'Épuisé', hours: 'Horaires', wifi: 'WiFi', review: '⭐ Laisser un avis Google', upd: 'Mis à jour le ', pw: 'Menu digital propulsé par', notfound: 'Menu introuvable.', error: 'Impossible de charger le menu.', choix: '', supp: 'Suppléments : ', dish: 'Plat du jour' },
+  fr: { promoOn: 'sur', soldout: 'Épuisé', hours: 'Horaires', wifi: 'WiFi', review: '⭐ Laisser un avis Google', upd: 'Mis à jour le ', pw: 'Menu digital propulsé par', notfound: 'Menu introuvable.', error: 'Impossible de charger le menu.', choix: '', supp: 'Suppléments : ', dish: 'Plat du jour' },
   en: { soldout: 'Sold out', hours: 'Opening hours', wifi: 'WiFi', review: '⭐ Leave a Google review', upd: 'Updated ', pw: 'Digital menu powered by', notfound: 'Menu not found.', error: 'Unable to load the menu.', choix: '', supp: 'Extras: ', dish: 'Dish of the day' }
 };
 let lang = 'fr', tgt = QGT.auto, D = null, linked = false, table = '';
@@ -200,7 +200,10 @@ function render() {
   if (/^https?:\/\//.test(D.reviewUrl)) { r.hidden = false; r.textContent = t.review; r.href = D.reviewUrl; } else r.hidden = true;
   if (linked) { $('promo').innerHTML = ''; $('special').innerHTML = ''; $('tabs').innerHTML = ''; $('tabs').hidden = true; return; }
 
-  $('promo').innerHTML = D.promo.on && D.promo.label ? '<div class="promo">🏷️ ' + X(D.promo.label, tgt === 'en' && D.promo.label_en) + '</div>' : '';
+  // Bandeau promotion : « -20 % sur Salades » (catégorie + remise saisies) suivi du message libre ; pas de doublon si le message contient déjà le pourcentage
+  const pr = D.promo, prPct = +pr.pct || 0, prHas = pr.cat && prPct && D.categories.some(c => c.name === pr.cat), prMsg = (tgt === 'en' && pr.label_en) || pr.label || '';
+  const prAuto = prHas && !/%/.test(prMsg) ? '−' + prPct + ' % ' + T.fr.promoOn + ' ' + pr.cat : '';
+  $('promo').innerHTML = pr.on && (prAuto || pr.label) ? '<div class="promo">🏷️ ' + (prAuto ? esc(prAuto) + (pr.label ? ' · ' : '') : '') + (pr.label ? X(pr.label, tgt === 'en' && pr.label_en) : '') + '</div>' : '';
   const sp = D.special;
   $('special').innerHTML = sp.on && sp.text ? '<div class="special"><div>' + (sp.note ? '<small>' + X(sp.note, tgt === 'en' && (sp.note_en || (RC.SPECIAL_PRESETS.find(x => x.fr === sp.note) || {}).en)) + '</small>' : '') + '<div style="font-weight:600;margin-top:4px">' + X(sp.text, tgt === 'en' && sp.text_en) + '</div></div>' + (sp.price ? '<div class="right"><b>' + esc(sp.price) + ' €</b></div>' : '') + '</div>' : '';
   const cats = D.categories.filter(c => !c.hide && c.items.some(i => !i.hide));
