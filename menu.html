@@ -195,7 +195,7 @@ function render() {
   const cats = D.categories.filter(c => !c.hide && c.items.some(i => !i.hide));
   found = new Set();
   $('tabs').hidden = !cats.length;
-  const links = cats.map((c, i) => '<a href="#c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</a>').join('');
+  const links = cats.map((c, i) => '<a href="#c' + i + '" data-n="' + esc(c.name) + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</a>').join('');
   $('tabs').className = 'tabs ' + (D.tabsMode || 'scroll');
   $('tabs').innerHTML = D.tabsMode === 'menu' ? '<button type="button" class="tabs-btn" id="tbtn"><span>☰ Catégories</span><small id="tcur"></small></button><div class="tabs-pop" id="tpop" hidden>' + links + '</div>' : links;
   $('menu').innerHTML = cats.map((c, i) => '<h2 id="c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</h2>' + c.items.filter(it => !it.hide).map(it => {
@@ -210,6 +210,11 @@ function render() {
   al.hidden = !names.length;
   al.innerHTML = names.length ? '<b>⚠️ Allergènes</b><br>Le signe <span class="astar">*</span> repère un ingrédient pouvant contenir un allergène.<div class="chips">' + names.map(n => '<span>' + esc(n) + '</span>').join('') + '</div><div style="margin-top:8px">Une question ? N\'hésitez pas à demander à notre équipe.</div>' : '';
 }
+// Dans l'aperçu de l'éditeur : un clic sur une catégorie prévient l'éditeur, qui descend à la même catégorie
+document.addEventListener('click', e => {
+  const a = e.target.closest('#tabs a[data-n]');
+  if (a && window.parent !== window) window.parent.postMessage({ qg: 'cat', name: a.dataset.n }, location.origin);
+});
 document.addEventListener('click', e => {
   const pop = $('tpop'); if (!pop) return;
   if (e.target.closest('#tbtn')) pop.hidden = !pop.hidden;
@@ -260,9 +265,10 @@ function countScan(id) {
     if (RC.caisseOn(D)) {
       const tp = (QP.get('table') || '').trim();
       table = /^[A-Za-z0-9 _-]{1,20}$/.test(tp) ? tp : '';
-      const box = document.createElement('div'); $('menu').appendChild(box);
+      $('menu').innerHTML = '<p class="msg">…</p>';
+      const box = document.createElement('div'); box.hidden = true; $('menu').after(box);
       linked = await JordersMenu.mount({ el: box, slug: D.jorders, table, onTitle: h => { $('tbl').innerHTML = h; }, onRestaurant: r => { if (!D.name && r && r.name) { D.name = r.name; } } });
-      if (!linked) $('menu').innerHTML = '';   // commande à table non activée dans JORDERS© : carte simple ci-dessous
+      if (linked) { box.hidden = false; $('menu').innerHTML = ''; } else box.remove();   // sinon : commande à table non activée dans JORDERS©, carte simple ci-dessous
     }
     render();
     QGT.start();

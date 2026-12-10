@@ -340,6 +340,15 @@ function restoSwitcher(maxR,cur){
   document.querySelector('.bar-r').insertBefore(sel,document.querySelector('.bar-r').firstChild);
   ids.forEach(function(n){db.collection('restaurants').doc(n>1?acct+'__'+n:acct).get().then(function(d){if(d.exists&&d.data().name){sel.options[n-1].textContent='🍽️ '+d.data().name}}).catch(function(){})});
 }
+// Clic sur une catégorie dans l'aperçu téléphone : l'éditeur descend jusqu'à cette catégorie
+window.addEventListener('message',function(e){
+  var d=e.data;if(!d||d.qg!=='cat'||e.source!==$('pv').contentWindow)return;
+  if(!document.querySelector('.side a.on')||document.querySelector('.side a.on').dataset.p!=='menu')goPane('menu');
+  var i=D.categories.findIndex(function(c){return c.name===d.name});
+  var el=document.querySelectorAll('#cats>.cat')[i];if(!el)return;
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+  el.style.transition='box-shadow .3s';el.style.boxShadow='0 0 0 3px var(--g)';setTimeout(function(){el.style.boxShadow=''},1600);
+});
 function goPane(p){document.querySelector('.side a[data-p='+p+']').click()}
 document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){document.querySelectorAll('.side a,.pane').forEach(function(e){e.classList.remove('on')});a.classList.add('on');$('p-'+a.dataset.p).classList.add('on');updPub();if(a.dataset.p==='stats')stats();if(a.dataset.p==='orders')ordState();}});
 
@@ -423,8 +432,7 @@ function delItem(c,i){D.categories[c].items.splice(i,1);cats();}
 // L'administrateur QR Guide relie le restaurant à sa caisse (identifiant JORDERS©) ; le restaurateur l'allume ou l'éteint ici.
 function applyMode(){
   var jo=RC.caisseOn(D);
-  // Le commutateur « Carte seule / Avec caisse » n'apparaît que si l'administrateur a relié une caisse JORDERS© à ce restaurant
-  document.querySelector('.bar-r .seg').style.display=D.jorders?'':'none';
+  // Le commutateur « Carte seule / Avec caisse » est toujours visible : sans caisse reliée, « Avec caisse » ouvre la demande de rappel (openJo)
   $('m-solo').classList.toggle('on',!jo);$('m-jorders').classList.toggle('on',jo);
   $('lk').hidden=!jo;$('lk2').hidden=!jo;$('lk3').hidden=!jo;$('menu-card').hidden=jo;$('promocard').hidden=jo;$('spcard').hidden=jo;
   document.querySelector('[data-p=orders]').style.display=jo?'':'none';
