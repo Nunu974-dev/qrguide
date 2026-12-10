@@ -242,8 +242,21 @@ function accRender() {
             }
         }
 
+        // ---- Option « menu à imprimer » : offerte 3 mois après la création du compte, puis 2 € HT/mois ----
+        const printBlock = (isAdm || !sv.restaurant) ? '' : (() => {
+            const po = !!(u.printOption && u.printOption.active);
+            let until = null; if (u.createdAt && u.createdAt.toDate) { until = new Date(u.createdAt.toDate()); until.setMonth(until.getMonth() + 3); }
+            const d = until ? until.toLocaleDateString('fr-FR') : '';
+            const st = po ? '<b style="color:#1e7a45">✓ activée (2 € HT/mois)</b>'
+                : !until ? '<b>offerte (date de création inconnue)</b>'
+                : Date.now() < until.getTime() ? '<b style="color:#1e7a45">🎁 offerte jusqu\'au ' + d + '</b>'
+                : '<b style="color:#c0392b">🔒 verrouillée depuis le ' + d + '</b>';
+            const open = accResto[u.id] ? `<a class="cl-btn" href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener">🖨️ Ouvrir le menu à imprimer</a>` : '<span class="cl-muted">Menu pas encore créé</span>';
+            return `<div class="cl-line"><span>🖨️ Menu à imprimer</span>${st}</div><div class="cl-act-tags" style="margin-bottom:6px">${open}${po ? btn('', `accPrintOptionRemove('${u.id}')`, '✖ Retirer l\'option', 'Supprime la ligne à 2 € de l\'abonnement Stripe du client et verrouille de nouveau le menu à imprimer') : ''}</div>`;
+        })();
+
         // ---- Bloc « Activité » : ce qu'il consomme ----
-        const activity = isAdm ? '' : `<div class="cl-line"><span>Compte créé</span><b>${created || '—'}</b></div><div class="cl-act-tags">${accActivityTags(u) || '<span class="adm-tag">Pas encore d\'information de connexion</span>'}</div>`;
+        const activity = isAdm ? '' : `<div class="cl-line"><span>Compte créé</span><b>${created || '—'}</b></div>${printBlock}<div class="cl-act-tags">${accActivityTags(u) || '<span class="adm-tag">Pas encore d\'information de connexion</span>'}</div>`;
 
         // ---- Réglages (repliés) ----
         const settings = isAdm ? '' : `
@@ -268,8 +281,6 @@ function accRender() {
             btn('', `accChangeEmail('${u.id}')`, '✏️ Changer l\'e-mail', 'Changer l\'adresse e-mail de connexion'),
             hasSub && u.plan === 'mensuel' ? btn('', `accBillingDay('${u.id}')`, '📅 Jour de prélèvement', 'Choisir le jour du mois où le client est prélevé') : '',
             payant && (hasSub && bs === 'impaye') ? btn('', `accPayLink('${u.id}',this)`, '💳 Nouveau lien de prélèvement', '') : '',
-            sv.restaurant && accResto[u.id] ? `<a class="cl-btn" href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Menu papier imprimable">🖨️ Menu papier</a>` : '',
-            u.printOption && u.printOption.active ? btn('', `accPrintOptionRemove('${u.id}')`, '🖨️ Retirer l\'option menu à imprimer', 'Supprime la ligne à 2 € de l\'abonnement Stripe du client et verrouille de nouveau le menu à imprimer') : '',
             u.isDemo ? btn('', `accMakeDemo('${u.id}', false)`, '🎬 Retirer le statut démo', '') : btn('', `accMakeDemo('${u.id}', true)`, '🎬 Transformer en compte démo', 'Accès offert, tous les services, aucun prélèvement : pour présenter le produit aux clients'),
             btn('danger', `accClose('${u.id}')`, '🗑️ Clôturer / supprimer', 'Résilier l\'abonnement et fermer le compte, ou le supprimer définitivement')
         ].join('');
