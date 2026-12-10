@@ -13,6 +13,17 @@ const RC = (() => {
     const ALL_EN = { 'gluten': 'Gluten', 'lait': 'Milk', 'œuf': 'Egg', 'oeuf': 'Egg', 'œufs': 'Eggs', 'oeufs': 'Eggs', 'poisson': 'Fish', 'crustacés': 'Shellfish', 'crustaces': 'Shellfish', 'arachides': 'Peanuts', 'soja': 'Soy', 'fruits à coque': 'Tree nuts', 'céleri': 'Celery', 'celeri': 'Celery', 'moutarde': 'Mustard', 'sésame': 'Sesame', 'sesame': 'Sesame', 'sulfites': 'Sulphites', 'lupin': 'Lupin', 'mollusques': 'Molluscs' };
     const allEn = a => { const k = String(a).trim().toLowerCase(); return ALL_EN[k] || String(a).trim(); };
 
+
+    // Option « menu à imprimer » : offerte 3 mois à partir de la création du compte, puis payante (2 € HT / mois). L'admin y a toujours accès.
+    function printAccess(u, au) {
+        u = u || {};
+        if (u.role === 'admin') return { ok: true, state: 'admin' };
+        if (u.printOption && u.printOption.active) return { ok: true, state: 'paid' };
+        const c = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate() : (au && au.metadata && au.metadata.creationTime ? new Date(au.metadata.creationTime) : null);
+        if (!c || isNaN(c)) return { ok: true, state: 'free', until: null };
+        const until = new Date(c); until.setMonth(until.getMonth() + 3);
+        return Date.now() < until.getTime() ? { ok: true, state: 'free', until } : { ok: false, state: 'locked', until };
+    }
     const str = v => (typeof v === 'string' ? v : (v == null ? '' : String(v)));
 
     // ===== Allergènes : liste modifiable par le restaurateur ; chaque ingrédient qui en contient un reçoit une étoile (*) sur la carte =====
@@ -377,7 +388,7 @@ const RC = (() => {
     const menuUrl = uid => 'https://qrguide.fr/menu.html?id=' + encodeURIComponent(uid);
     const qrImg = (url, size) => 'https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 300) + 'x' + (size || 300) + '&data=' + encodeURIComponent(url);
 
-    return { esc, pnum, fmt, allEn, starText, algDefault, normalize, caisseOn, serialize, menuUrl, qrImg, THEMES, JORDERS_RE,
+    return { esc, pnum, fmt, allEn, printAccess, starText, algDefault, normalize, caisseOn, serialize, menuUrl, qrImg, THEMES, JORDERS_RE,
         DAYS_FR, DAYS_EN, SHORT_FR, normWeek, emptyWeek, hasHours, openStatus, hoursSummary, infoHtml, INFO_CSS, HED_CSS, hoursEditor, copy: copyText,
         resizeImage, blobToDataUrl, SPECIAL_PRESETS, injectCss, HOME_CSS, homeCardHtml, scansStats };
 })();

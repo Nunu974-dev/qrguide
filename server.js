@@ -536,7 +536,7 @@ app.post('/create-checkout-session', async (req, res) => {
 // Photo de l'abonnement chez Stripe : quantité, prix, rythme, moyen de paiement (SEPA / carte) et état réel du prélèvement
 async function stripeSnapshot(subId) {
     const sub = await stripe.subscriptions.retrieve(subId, { expand: ['default_payment_method', 'latest_invoice.payment_intent'] });
-    const item = sub.items.data[0];
+    const item = mainItem(sub);
     const inv = sub.latest_invoice && typeof sub.latest_invoice === 'object' ? sub.latest_invoice : null;
     const pi = inv && inv.payment_intent && typeof inv.payment_intent === 'object' ? inv.payment_intent : null;
     let pm = sub.default_payment_method && typeof sub.default_payment_method === 'object' ? sub.default_payment_method : null;
@@ -961,7 +961,7 @@ app.post('/admin/billing-day', async (req, res) => {
         if (!cu.exists || !cu.data().stripeSubscriptionId) return res.status(404).json({ error: 'Aucun abonnement Stripe lié à ce client' });
 
         const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
-        const item = sub.items && sub.items.data[0];
+        const item = mainItem(sub);
         if (sub.status === 'canceled') return res.status(400).json({ error: 'Abonnement résilié' });
         if (item && item.price && item.price.recurring && item.price.recurring.interval !== 'month') return res.status(400).json({ error: 'Le jour ne se règle que sur un abonnement mensuel' });
         const end = sub.current_period_end || (item && item.current_period_end) || Math.floor(Date.now() / 1000);
@@ -992,7 +992,7 @@ app.post('/admin/billing-current', async (req, res) => {
         const cu = await fs.collection('users').doc((req.body || {}).uid || '-').get();
         if (!cu.exists || !cu.data().stripeSubscriptionId) return res.status(404).json({ error: 'Aucun abonnement Stripe lié à ce client' });
         const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId);
-        const item = sub.items.data[0];
+        const item = mainItem(sub);
         const unit = item.price.unit_amount / 100;
         await saveBilling(cu.id, sub);
         const statuts = { active: 'actif', trialing: 'en essai', past_due: 'impayé', canceled: 'résilié', incomplete: 'incomplet', unpaid: 'impayé', paused: 'en pause' };
@@ -1018,7 +1018,7 @@ app.post('/admin/sync-quantity', async (req, res) => {
         const quantity = await billedQuantityReal(uid, cu.data());
         const sub = await stripe.subscriptions.retrieve(cu.data().stripeSubscriptionId, { expand: ['latest_invoice'] });
         if (sub.status === 'canceled') return res.status(400).json({ error: 'Abonnement résilié' });
-        const item = sub.items.data[0];
+        const item = mainItem(sub);
         // Prix voulu : prix spécial du client, sinon tarif standard (9,89 € par mois / 98,90 € par an)
         const std = item.price.recurring && item.price.recurring.interval === 'year' ? PRICES.annuel : PRICES.mensuel;
         const wanted = Math.round((Number(cu.data().unitPrice) > 0 ? Number(cu.data().unitPrice) : std) * 100);
@@ -1090,6 +1090,11 @@ app.post('/admin/close-account', async (req, res) => {
 // Espace client : état de l'abonnement (moyen de paiement, prochaine échéance) et portail Stripe
 // Le client connecté ne peut lire que SON abonnement (jeton Firebase).
 // ===========================
+// Ligne principale de l'abonnement (les options ajoutées plus tard, comme le menu à imprimer, portent metadata.qg_option)
+function mainItem(sub) {
+    const all = (sub && sub.items && sub.items.data) || [];
+    return all.find(i => !(i.metadata && i.metadata.qg_option)) || all[0];
+}
 async function clientBilling(req) {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) { const e = new Error('Non connecté'); e.status = 401; throw e; }
@@ -1112,7 +1117,7 @@ app.post('/billing/info', async (req, res) => {
         if (pm && pm.type === 'sepa_debit') method = { type: 'sepa', last4: pm.sepa_debit.last4, country: pm.sepa_debit.country, bank: pm.sepa_debit.bank_code || null };
         else if (pm && pm.type === 'card') method = { type: 'card', brand: pm.card.brand, last4: pm.card.last4, exp_month: pm.card.exp_month, exp_year: pm.card.exp_year };
         else if (pm) method = { type: pm.type };
-        const item = sub.items && sub.items.data[0];
+        const item = mainItem(sub);
         const end = sub.current_period_end || (item && item.current_period_end) || null;
         const price = item && item.price;
         let pending = null;
@@ -1147,6 +1152,45 @@ app.post('/billing/invoices', async (req, res) => {
         })) });
     } catch (e) {
         console.error('❌ billing/invoices:', e.message);
+        res.status(e.status || 500).json({ error: e.message });
+    }
+});
+// ===========================
+// Option « menu à imprimer » : gratuite 3 mois après la création du compte, ensuite 2 € HT par mois (24 € HT par an
+// pour un abonnement annuel), ajoutée à l'abonnement Stripe en cours, sans prorata (facturée dès la prochaine échéance).
+// ===========================
+app.post('/billing/print-option', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const ref = admin.firestore().collection('users').doc(decoded.uid);
+        const snap = await ref.get();
+        const u = snap.exists ? snap.data() : {};
+        if (u.printOption && u.printOption.active) return res.json({ ok: true, already: true });
+        if (!u.stripeSubscriptionId) return res.status(400).json({ error: 'Aucun abonnement payant lié à ce compte : contactez-nous à contact@qrguide.fr pour activer cette option.' });
+        const sub = await stripe.subscriptions.retrieve(u.stripeSubscriptionId);
+        if (!['active', 'trialing', 'past_due'].includes(sub.status)) return res.status(400).json({ error: 'Votre abonnement n\'est pas actif : contactez-nous à contact@qrguide.fr.' });
+        const main = mainItem(sub);
+        const interval = main && main.price && main.price.recurring ? main.price.recurring.interval : 'month';
+        const cfgRef = admin.firestore().collection('config').doc('print-option');
+        let cfg = await cfgRef.get(), productId = cfg.exists ? cfg.data().productId : null;
+        if (!productId) {
+            const prod = await stripe.products.create({ name: 'Option menu à imprimer QR Guide (HT)', metadata: { qg_option: 'print' } });
+            productId = prod.id; await cfgRef.set({ productId });
+        }
+        const item = await stripe.subscriptionItems.create({
+            subscription: sub.id, quantity: 1, proration_behavior: 'none', metadata: { qg_option: 'print' },
+            price_data: { currency: 'eur', product: productId, unit_amount: interval === 'year' ? 2400 : 200, recurring: { interval } }
+        });
+        await ref.set({ printOption: { active: true, since: admin.firestore.FieldValue.serverTimestamp(), itemId: item.id, interval } }, { merge: true });
+        try {
+            await deliverMail({ from: '"QR Guide" <' + process.env.SMTP_USER + '>', to: 'contact@qrguide.fr', subject: '🖨️ Option menu à imprimer activée : ' + (u.company || u.displayName || u.email),
+                text: 'Le client ' + (u.company || u.displayName || '') + ' (' + (u.email || '') + ') a activé l\'option « menu à imprimer » : ' + (interval === 'year' ? '24 € HT par an' : '2 € HT par mois') + ', ajoutée à son abonnement Stripe ' + sub.id + '.' });
+        } catch (e) { console.error('mail option:', e.message); }
+        res.json({ ok: true });
+    } catch (e) {
+        console.error('❌ billing/print-option:', e.message);
         res.status(e.status || 500).json({ error: e.message });
     }
 });

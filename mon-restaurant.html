@@ -244,7 +244,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <p style="word-break:break-all;color:#666;font-size:.85rem" id="qrurl"></p>
         <a class="btn s" id="qrdl" style="text-decoration:none;display:inline-block">📥 Télécharger</a>
         <a class="btn p" id="qropen" href="#" target="_blank" style="text-decoration:none;display:inline-block">👁️ Ouvrir le menu</a><button class="btn s" onclick="copyLink()">📋 Copier le lien</button>
-        <a class="btn p" id="qrprint" href="#" target="_blank" style="text-decoration:none;display:inline-block;background:#8e44ad;color:#fff">🖨️ Menu à imprimer</a>
+        <a class="btn p" id="qrprint" href="#" target="_blank" onclick="return printClick()" style="text-decoration:none;display:inline-block;background:#8e44ad;color:#fff">🖨️ Menu à imprimer</a><div class="hint" id="qrprint-note" style="margin-top:4px"></div>
         <a class="btn p" href="#sup-card" onclick="document.getElementById('sup-card').scrollIntoView({behavior:'smooth',block:'start'});return false" style="text-decoration:none;display:inline-block;background:#2ecc71;color:#fff">🛒 Commander</a>
         <p style="margin-top:18px"><img src="img/resto-supports.jpg" alt="Supports" style="max-width:100%;border-radius:12px"></p>
       </div>
@@ -278,6 +278,17 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 
   <aside><div class="stk"><div class="phone"><div class="pvbox"><iframe id="pv" title="Aperçu client"></iframe></div></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour à chaque publication<br>👆 Touchez un plat ou une catégorie : l'éditeur s'y place. Faites défiler : il suit.</span></p></div></aside>
 </div>
+<div class="mbg" id="po" hidden onclick="if(event.target===this)$('po').hidden=true">
+  <div class="mbox">
+    <button class="mx" onclick="$('po').hidden=true" aria-label="Fermer">✕</button>
+    <h3>🖨️ Option « Menu à imprimer »</h3>
+    <p>Vos <b>3 mois offerts</b> sont terminés. Pour continuer à générer vos menus papier (A4, A3, plusieurs colonnes, PDF…) à chaque modification de votre carte :</p>
+    <p style="font-size:1.15rem;margin:10px 0"><b>2 € HT par mois</b> <small style="color:#666">(24 € HT par an si votre abonnement est annuel)</small></p>
+    <p>Elle est <b>ajoutée à votre abonnement en cours</b> (même moyen de paiement, aucune démarche), à partir de la prochaine échéance.</p>
+    <button class="btn p" id="po-ok" style="width:100%;margin-top:10px" onclick="printActivate()">✅ Activer l'option</button>
+    <p id="po-msg" style="font-size:.88rem;margin:10px 0 0"></p>
+  </div>
+</div>
 <div class="mbg" id="jo" hidden onclick="if(event.target===this)closeJo()">
   <div class="mbox">
     <button class="mx" onclick="closeJo()" aria-label="Fermer">✕</button>
@@ -297,7 +308,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="js/services.js?v=4.0.0"></script>
-<script src="js/resto-common.js?v=11"></script>
+<script src="js/resto-common.js?v=12"></script>
 <script>
 var $=function(i){return document.getElementById(i)},esc=RC.esc,pnum=RC.pnum;
 var D=null,uid=null,acct=null,adminMode=false,saved=false,statsDone=false,joChecked=false;
@@ -329,7 +340,8 @@ auth.onAuthStateChanged(async function(user){
     $('loading').hidden=true;$('app').hidden=false;
     if(adminMode){var bn=document.createElement('div');bn.style.cssText='background:#1a1a1a;color:#d4af37;padding:10px 16px;font-weight:700;text-align:center;font-size:.9rem';bn.innerHTML='🛠️ Mode administrateur : vous modifiez le menu de '+esc(u.company||u.displayName||u.email||'ce client')+' · <a href="demo-guide/admin.html" style="color:#fff">Retour à l\'admin</a>';document.body.insertBefore(bn,document.body.firstChild)}
     RC.injectCss(RC.HED_CSS);RC.hoursEditor($('hours-ed'),D);presets();
-    alRender();fill();logoShow();colFill();applyMode();markTheme();markTabs();qr();pvReload();
+    PA=RC.printAccess(adminMode?{role:'admin'}:u,auth.currentUser);
+    alRender();fill();logoShow();colFill();applyMode();markTheme();markTabs();qr();pvReload();if(location.hash==='#qr')goPane('qr');
   }catch(e){console.error(e);$('loading').innerHTML='Impossible de charger votre tableau de bord ('+esc(e.message||e)+'). <a href="mon-compte.html">Retour à mon espace</a>'}
 });
 
@@ -431,6 +443,28 @@ async function dishPhoto(ci,ii,inp){
   }catch(e){console.error(e);toast('Envoi impossible : '+(e.message||e),true)}
 }
 function dishPhotoDel(ci,ii){var it=D.categories[ci].items[ii];it.photo='';it.thumb='';cats();toast('Photo retirée : cliquez sur « Publier » pour valider')}
+
+// ===== Option « menu à imprimer » : 3 mois offerts, puis 2 € HT / mois ajoutés à l'abonnement =====
+var PA={ok:true,state:'free'};
+function printUi(){
+  var n=$('qrprint-note'),b=$('qrprint');if(!n)return;
+  if(PA.state==='free'&&PA.until){n.textContent='Offert jusqu\'au '+PA.until.toLocaleDateString('fr-FR')+' · ensuite 2 € HT/mois'}
+  else if(PA.state==='locked'){n.textContent='Option payante : 2 € HT/mois';b.textContent='🔒 Menu à imprimer'}
+  else n.textContent='';
+}
+function printClick(){if(PA.ok)return true;$('po-msg').textContent='';$('po').hidden=false;return false}
+async function printActivate(){
+  var m=$('po-msg'),b=$('po-ok');b.disabled=true;m.style.color='#777';m.textContent='Activation en cours…';
+  try{
+    var token=await auth.currentUser.getIdToken();
+    var r=await fetch('https://qrguide-backend.onrender.com/billing/print-option',{method:'POST',headers:{Authorization:'Bearer '+token}});
+    var j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Activation impossible');
+    PA={ok:true,state:'paid'};$('qrprint').textContent='🖨️ Menu à imprimer';printUi();
+    m.style.color='#1e7a45';m.textContent='✓ Option activée. Vous pouvez imprimer votre menu.';
+    setTimeout(function(){$('po').hidden=true;window.open($('qrprint').href,'_blank')},900);
+  }catch(e){m.style.color='#c0392b';m.textContent=e.message||String(e)}
+  b.disabled=false;
+}
 function promoCats(){$('pr-cat').innerHTML=D.categories.map(function(c){return '<option'+(c.name===D.promo.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function cats(){
   $('cats').innerHTML=D.categories.map(function(c,ci){
@@ -519,7 +553,7 @@ async function ordState(){
 // ===== QR code : toujours le même lien, quelles que soient les modifications =====
 function qr(){
   var u=RC.menuUrl(uid);
-  $('qrimg').src=RC.qrImg(u,400);$('qrurl').textContent=u;$('qropen').href=u;$('qrprint').href='menu-print.html?id='+encodeURIComponent(uid);$('viewlink').href=u;$('qrnote').hidden=saved;
+  $('qrimg').src=RC.qrImg(u,400);$('qrurl').textContent=u;$('qropen').href=u;$('qrprint').href='menu-print.html?id='+encodeURIComponent(uid);printUi();$('viewlink').href=u;$('qrnote').hidden=saved;
   $('qrdl').href='#';$('qrdl').onclick=async function(e){e.preventDefault();try{var r=await fetch(RC.qrImg(u,800)),a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='qrcode-menu-restaurant.png';a.click()}catch(x){window.open(RC.qrImg(u,800),'_blank')}};
 }
 function copyLink(){var u=RC.menuUrl(uid);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('✓ Lien copié')}).catch(function(){prompt('Copiez ce lien :',u)})}

@@ -26,7 +26,7 @@ service cloud.firestore {
       // Modification de son propre document, SAUF le rôle, les services, la formule, le statut et la limite de guides
       // (un client ne peut ni se donner le rôle admin, ni activer un service, ni lever sa suspension)
       allow update: if request.auth != null && request.auth.uid == userId
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'services', 'status', 'plan', 'maxLogements', 'maxRestaurants', 'maxVoitures', 'createdBy', 'unitPrice', 'isDemo']);
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'services', 'status', 'plan', 'maxLogements', 'maxRestaurants', 'maxVoitures', 'createdBy', 'unitPrice', 'isDemo', 'printOption']);
 
       // L'admin peut modifier n'importe quel client (droits de services, rôle...)
       allow update: if isAdmin();

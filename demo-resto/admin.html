@@ -243,7 +243,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <div class="toast" id="toast">✓ Menu publié</div>
 
 <script src="data.js?v=19"></script>
-<script src="../js/resto-common.js?v=11"></script>
+<script src="../js/resto-common.js?v=12"></script>
 <script>
 var D=demoLoad(),$=function(i){return document.getElementById(i)};
 document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){document.querySelectorAll('.side a,.pane').forEach(function(e){e.classList.remove('on')});a.classList.add('on');$('p-'+a.dataset.p).classList.add('on');updPub();if(a.dataset.p==='orders')ordRender();}});
