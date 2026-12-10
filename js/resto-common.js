@@ -85,7 +85,7 @@ const RC = (() => {
             address: str(r.address), instagram: str(r.instagram), facebook: str(r.facebook),
             cover: str(r.cover), reviewUrl: str(r.reviewUrl),
             theme: THEMES.includes(r.theme) ? r.theme : 'standard',
-            promo: { on: !!pr.on, cat: str(pr.cat), pct: pnum(pr.pct) || 20, label: str(pr.label), label_en: str(pr.label_en) },
+            promo: { on: !!pr.on, cat: str(pr.cat), type: pr.type === 'eur' ? 'eur' : 'pct', eur: str(pr.eur), pct: pnum(pr.pct) || 20, label: str(pr.label), label_en: str(pr.label_en) },
             jorders: JORDERS_RE.test(r.jorders || '') ? r.jorders : '',
             jordersOn: r.jordersOn !== false,
             logo: str(r.logo),
