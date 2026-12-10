@@ -77,6 +77,7 @@ const RC = (() => {
             promo: { on: !!pr.on, cat: str(pr.cat), pct: pnum(pr.pct) || 20, label: str(pr.label), label_en: str(pr.label_en) },
             jorders: JORDERS_RE.test(r.jorders || '') ? r.jorders : '',
             jordersOn: r.jordersOn !== false,
+            tabsMode: ['scroll', 'wrap', 'menu'].includes(r.tabsMode) ? r.tabsMode : 'scroll',
             allergens: { on: !!(r.allergens && r.allergens.on), list: (r.allergens && Array.isArray(r.allergens.list)) ? r.allergens.list.map(a => ({ name: str(a && a.name), kw: str(a && a.kw) })) : algDefault() },
             updated,
             categories: (Array.isArray(r.categories) ? r.categories : []).map(c => ({
@@ -101,7 +102,7 @@ const RC = (() => {
             name: d.name, tagline: d.tagline, tagline_en: d.tagline_en, title: d.title, title_en: d.title_en,
             special: d.special, hours: d.hours, hours_en: d.hours_en, hoursWeek: normWeek(d.hoursWeek).map(x => ({ o: x.o, s: x.s.map(p => ({ a: p[0], b: p[1] })) })), phone: d.phone, wifi: d.wifi,
             wifi_ssid: d.wifi_ssid, wifi_pass: d.wifi_pass, address: d.address, instagram: d.instagram, facebook: d.facebook,
-            cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn, allergens: d.allergens,
+            cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn, allergens: d.allergens, tabsMode: d.tabsMode,
             categories: d.categories.map(c => ({
                 name: c.name, en: c.en, es: c.es, de: c.de, hide: c.hide,
                 items: c.items.filter(i => (i.nom || '').trim()).map(i => ({

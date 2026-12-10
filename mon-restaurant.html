@@ -251,7 +251,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="stk"><div class="phone"><div class="pvbox"><iframe id="pv" title="Aperçu client"></iframe></div></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour à chaque publication</span></p><div class="themes"><span>🎨 Design du menu</span><div class="tb"><button data-t="standard" onclick="setTheme('standard')"><i style="background:linear-gradient(135deg,#f7971e,#ffd200)"></i>Standard</button><button data-t="luxe" onclick="setTheme('luxe')"><i style="background:linear-gradient(135deg,#121212,#d4af5a)"></i>Luxe</button><button data-t="classique" onclick="setTheme('classique')"><i style="background:linear-gradient(135deg,#8c2f26,#f6efe2)"></i>Classique</button></div></div></div></aside>
+  <aside><div class="stk"><div class="phone"><div class="pvbox"><iframe id="pv" title="Aperçu client"></iframe></div></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour à chaque publication</span></p><div class="themes"><span>🎨 Design du menu</span><div class="tb"><button data-t="standard" onclick="setTheme('standard')"><i style="background:linear-gradient(135deg,#f7971e,#ffd200)"></i>Standard</button><button data-t="luxe" onclick="setTheme('luxe')"><i style="background:linear-gradient(135deg,#121212,#d4af5a)"></i>Luxe</button><button data-t="classique" onclick="setTheme('classique')"><i style="background:linear-gradient(135deg,#8c2f26,#f6efe2)"></i>Classique</button></div></div><div class="themes"><span>📑 Affichage des catégories</span><div class="tb" id="tm"><button data-m="scroll" onclick="setTabs('scroll')">Une ligne</button><button data-m="wrap" onclick="setTabs('wrap')">Plusieurs lignes</button><button data-m="menu" onclick="setTabs('menu')">☰ Liste</button></div></div></div></aside>
 </div>
 <div class="mbg" id="jo" hidden onclick="if(event.target===this)closeJo()">
   <div class="mbox">
@@ -272,7 +272,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="js/services.js?v=4.0.0"></script>
-<script src="js/resto-common.js?v=8"></script>
+<script src="js/resto-common.js?v=9"></script>
 <script>
 var $=function(i){return document.getElementById(i)},esc=RC.esc,pnum=RC.pnum;
 var D=null,uid=null,acct=null,adminMode=false,saved=false,statsDone=false,joChecked=false;
@@ -304,7 +304,7 @@ auth.onAuthStateChanged(async function(user){
     $('loading').hidden=true;$('app').hidden=false;
     if(adminMode){var bn=document.createElement('div');bn.style.cssText='background:#1a1a1a;color:#d4af37;padding:10px 16px;font-weight:700;text-align:center;font-size:.9rem';bn.innerHTML='🛠️ Mode administrateur : vous modifiez le menu de '+esc(u.company||u.displayName||u.email||'ce client')+' · <a href="demo-guide/admin.html" style="color:#fff">Retour à l\'admin</a>';document.body.insertBefore(bn,document.body.firstChild)}
     RC.injectCss(RC.HED_CSS);RC.hoursEditor($('hours-ed'),D);presets();
-    alRender();fill();applyMode();markTheme();qr();pvReload();
+    alRender();fill();applyMode();markTheme();markTabs();qr();pvReload();
   }catch(e){console.error(e);$('loading').innerHTML='Impossible de charger votre tableau de bord ('+esc(e.message||e)+'). <a href="mon-compte.html">Retour à mon espace</a>'}
 });
 
@@ -400,7 +400,9 @@ async function setMode(m){
   await saveNow({jordersOn:D.jordersOn},'✓ '+(D.jordersOn?'Caisse JORDERS© activée':'Carte seule activée'));
 }
 function updPub(){var cur=(document.querySelector('.side a.on')||{dataset:{}}).dataset.p,jo=RC.caisseOn(D);$('pubcard').style.display=(cur==='orders'||cur==='stats'||cur==='qr'||(jo&&(cur==='menu'||cur==='promo'||cur==='special')))?'none':'';}
-function markTheme(){document.querySelectorAll('.tb button').forEach(function(b){b.classList.toggle('on',b.dataset.t===D.theme)})}
+function markTheme(){document.querySelectorAll('.tb button[data-t]').forEach(function(b){b.classList.toggle('on',b.dataset.t===D.theme)})}
+function markTabs(){document.querySelectorAll('#tm button').forEach(function(b){b.classList.toggle('on',b.dataset.m===D.tabsMode)})}
+async function setTabs(m){D.tabsMode=m;markTabs();await saveNow({tabsMode:m},'✓ Affichage des catégories modifié')}
 async function setTheme(th){D.theme=th;markTheme();await saveNow({theme:th},'✓ Design « '+th+' » appliqué')}
 // Enregistre tout de suite un réglage (design, mode) si le menu est déjà publié ; sinon il part avec la première publication
 async function saveNow(fields,msg){

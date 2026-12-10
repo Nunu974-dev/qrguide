@@ -38,6 +38,13 @@ main{max-width:680px;margin:0 auto;padding:0 16px 110px}
 .special small{color:var(--h2);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
 .special b{font-size:1.3rem;white-space:nowrap}
 .tabs,.jm-tabs{position:sticky;top:56px!important;background:var(--bg)!important;display:flex;gap:8px;overflow-x:auto;padding:12px 0;z-index:10}
+.tabs.wrap{flex-wrap:wrap;overflow:visible;position:static!important;justify-content:center}
+.tabs.menu{overflow:visible}
+.tabs-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;font:700 .95rem var(--ff,Inter,sans-serif);color:var(--on-fg);background:var(--on-bg);border:0;border-radius:24px;padding:11px 18px;text-align:left}
+.tabs-btn small{font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+.tabs-pop{position:absolute;left:0;right:0;top:calc(100% - 4px);background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.28);max-height:62vh;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px}
+.tabs.menu .tabs-pop a{border:0;border-radius:10px;padding:12px 14px;background:none;white-space:normal;font-size:.95rem}
+.tabs.menu .tabs-pop a.on{background:var(--on-bg);color:var(--on-fg)}
 .stuck .top:before{content:'';position:fixed;left:0;right:0;top:0;height:56px;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.08);z-index:-1}
 .tabs a{white-space:nowrap;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-weight:600;font-size:.85rem;background:var(--paper)}
 .tabs a.on{background:var(--on-bg);color:var(--on-fg);border-color:var(--on-bg)}
@@ -118,7 +125,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="js/resto-common.js?v=8"></script>
+<script src="js/resto-common.js?v=9"></script>
 <script src="js/jorders-menu.js?v=4"></script>
 <script>
 const esc = RC.esc, $ = id => document.getElementById(id);
@@ -173,7 +180,9 @@ function render() {
   const cats = D.categories.filter(c => !c.hide && c.items.some(i => !i.hide));
   found = new Set();
   $('tabs').hidden = !cats.length;
-  $('tabs').innerHTML = cats.map((c, i) => '<a href="#c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</a>').join('');
+  const links = cats.map((c, i) => '<a href="#c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</a>').join('');
+  $('tabs').className = 'tabs ' + (D.tabsMode || 'scroll');
+  $('tabs').innerHTML = D.tabsMode === 'menu' ? '<button type="button" class="tabs-btn" id="tbtn"><span>☰ Catégories</span><small id="tcur"></small></button><div class="tabs-pop" id="tpop" hidden>' + links + '</div>' : links;
   $('menu').innerHTML = cats.map((c, i) => '<h2 id="c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</h2>' + c.items.filter(it => !it.hide).map(it => {
     const off = it.dispo === false;
     return '<div class="item' + (off ? ' off' : '') + '"><div><div class="n">' + XS(it.nom, pick(it, 'en', 'es', 'de')) + '</div>' +
@@ -186,6 +195,11 @@ function render() {
   al.hidden = !names.length;
   al.innerHTML = names.length ? '<b>⚠️ Allergènes</b><br>Le signe <span class="astar">*</span> repère un ingrédient pouvant contenir un allergène.<div class="chips">' + names.map(n => '<span>' + esc(n) + '</span>').join('') + '</div><div style="margin-top:8px">Une question ? N\'hésitez pas à demander à notre équipe.</div>' : '';
 }
+document.addEventListener('click', e => {
+  const pop = $('tpop'); if (!pop) return;
+  if (e.target.closest('#tbtn')) pop.hidden = !pop.hidden;
+  else if (e.target.closest('#tpop a') || !e.target.closest('#tabs')) pop.hidden = true;
+});
 const tabsWatch = () => document.querySelector('.tabs:not([hidden]), .jm-tabs');
 window.addEventListener('scroll', () => {
   const te = tabsWatch(); if (!te) return;
@@ -193,6 +207,7 @@ window.addEventListener('scroll', () => {
   if (te.classList.contains('tabs')) {
     let cur = 0; document.querySelectorAll('h2').forEach((h, i) => { if (h.getBoundingClientRect().top < 150) cur = i; });
     te.querySelectorAll('a').forEach((a, i) => { a.className = i === cur ? 'on' : ''; });
+    const tc = $('tcur'), ta = te.querySelectorAll('a')[cur]; if (tc && ta) tc.textContent = ta.textContent;
   }
 });
 
