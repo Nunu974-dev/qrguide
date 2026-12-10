@@ -88,12 +88,13 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 .jm-bar{background:var(--on-bg)!important;color:var(--on-fg)!important}
 .jm-add,.jm-big:not(.ghost){background:linear-gradient(135deg,var(--y),var(--g))!important;color:var(--dark)!important}
 </style>
+<script src="js/menu-translate.js"></script>
 </head>
 <body class="th-standard">
-<div class="top"><span></span><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button></div></div>
+<div class="top"><span></span><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button><button id="l-es" onclick="setLang('es')">🇪🇸</button><button id="l-de" onclick="setLang('de')">🇩🇪</button></div></div>
 <header>
   <div class="stars">★★★★★</div>
-  <h1 id="name">…</h1><p id="tagline"></p>
+  <h1 id="name" translate="no">…</h1><p id="tagline"></p>
   <div class="title" id="title"></div>
   <div class="tbl" id="tbl"></div>
   <div class="upd" id="upd"></div>
@@ -122,7 +123,7 @@ const T = {
 };
 let lang = QP.get('lang') === 'en' ? 'en' : 'fr', D = null, linked = false, table = '';
 const L = (fr, en) => (lang === 'en' && en ? en : fr);
-function setLang(l) { lang = l; $('l-fr').className = l === 'fr' ? 'on' : ''; $('l-en').className = l === 'en' ? 'on' : ''; render(); }
+function setLang(l) { if (l === 'es' || l === 'de' || QGT.auto) { QGT.go(l); return; } lang = l; $('l-fr').className = l === 'fr' ? 'on' : ''; $('l-en').className = l === 'en' ? 'on' : ''; render(); }
 const pct = c => D.promo.on && D.promo.cat === c.name ? (+D.promo.pct || 0) : 0;
 function priceHtml(c, it) {
   const b = RC.pnum(it.prix), p = pct(c);
@@ -218,6 +219,7 @@ function countScan(id) {
       if (!linked) $('menu').innerHTML = '';   // commande à table non activée dans JORDERS© : carte simple ci-dessous
     }
     if (QP.get('lang') === 'en') setLang('en'); else render();
+    QGT.start();
   } catch (e) { console.error(e); $('menu').innerHTML = '<p class="msg">' + T.fr.error + '</p>'; }
 })();
 </script>

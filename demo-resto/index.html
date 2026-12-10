@@ -113,13 +113,14 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 .th-classique .item{border-bottom:1px dotted #cdb894}
 .th-classique .special{border-color:var(--h2)}
 </style>
+<script src="../js/menu-translate.js"></script>
 </head>
 <body>
 <div class="dashbar" id="dashbar"></div>
-<div class="top"><span></span><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button></div></div>
+<div class="top"><span></span><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button><button id="l-es" onclick="setLang('es')">🇪🇸</button><button id="l-de" onclick="setLang('de')">🇩🇪</button></div></div>
 <header>
   <div class="stars">★★★★★</div>
-  <h1 id="name"></h1><p id="tagline"></p>
+  <h1 id="name" translate="no"></h1><p id="tagline"></p>
   <div class="title" id="title"></div>
   <div class="tbl" id="tbl" onclick="chTable()"></div>
   <div class="upd" id="upd"></div>
@@ -144,7 +145,7 @@ var T={fr:{soldout:'Épuisé',allergens:'Allergènes',hours:'Horaires',wifi:'WiF
 RC.injectCss(RC.INFO_CSS);
 var QP=new URLSearchParams(location.search),lang=QP.get('lang')==='en'?'en':'fr',D=demoLoad();
 if(['standard','luxe','classique'].indexOf(QP.get('theme'))>-1)D.theme=QP.get('theme');
-function setLang(l){lang=l;document.getElementById('l-fr').className=l=='fr'?'on':'';document.getElementById('l-en').className=l=='en'?'on':'';render();}
+function setLang(l){if(l==='es'||l==='de'||QGT.auto){QGT.go(l);return}lang=l;document.getElementById('l-fr').className=l=='fr'?'on':'';document.getElementById('l-en').className=l=='en'?'on':'';render();}
 function L(fr,en){return lang=='en'&&en?en:fr}
 function spNote(){var n=D.special.note,p=RC.SPECIAL_PRESETS.filter(function(x){return x.fr===n})[0];return L(n,D.special.note_en||(p&&p.en)||n)}
 function render(){
@@ -244,7 +245,7 @@ function sendOrder(){
   cart=[];saveCart();
   sheet('<div class="ok"><div style="font-size:2.4rem">✅</div><h3>'+tt('done')+'</h3><div class="num">N° '+pad3(r.no)+'</div><b>'+tt('table')+' '+esc(TABLE)+'</b> · '+(r.joined?tt('joined'):tt('fresh'))+'<p class="hint2">'+tt('pay')+'</p><div class="due"><small>'+tt('due')+'</small><b>'+fmt(r.due)+'</b></div><button class="big ghost" onclick="closeSheet()">'+tt('more')+'</button></div>');
 }
-window.addEventListener('storage',function(e){if(e.key===ORD_KEY||e.key===DEMO_KEY){if(e.key===DEMO_KEY)D=demoLoad();render()}});if(lang==='en')setLang('en');else render();
+window.addEventListener('storage',function(e){if(e.key===ORD_KEY||e.key===DEMO_KEY){if(e.key===DEMO_KEY)D=demoLoad();render()}});if(lang==='en')setLang('en');else render();QGT.start();
 </script>
 </body>
 </html>
