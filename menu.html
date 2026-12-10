@@ -94,7 +94,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 .jm-bar{background:var(--on-bg)!important;color:var(--on-fg)!important}
 .jm-add,.jm-big:not(.ghost){background:linear-gradient(135deg,var(--y),var(--g))!important;color:var(--dark)!important}
 </style>
-<script src="js/menu-translate.js"></script>
+<script src="js/menu-translate.js?v=2"></script>
 </head>
 <body class="th-standard">
 <div class="top"><span></span><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button><button id="l-es" onclick="setLang('es')">🇪🇸</button><button id="l-de" onclick="setLang('de')">🇩🇪</button></div></div>
@@ -118,7 +118,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="js/resto-common.js?v=5"></script>
+<script src="js/resto-common.js?v=8"></script>
 <script src="js/jorders-menu.js?v=4"></script>
 <script>
 const esc = RC.esc, $ = id => document.getElementById(id);
@@ -132,7 +132,7 @@ let lang = 'fr', tgt = QGT.auto, D = null, linked = false, table = '';
 // Texte affiché : traduction manuelle du restaurateur si elle existe (protégée de Google), sinon le français que Google traduit
 const X = (fr, ov) => (tgt && ov ? '<span translate="no">' + esc(ov) + '</span>' : esc(fr));
 let found = new Set();
-const ALG = () => (D.allergens && D.allergens.on && !linked ? D.allergens.list : null);
+const ALG = () => (D.allergens && D.allergens.on && !linked && RC.starText ? D.allergens.list : null);
 const XS = (fr, ov) => (tgt && ov ? X(fr, ov) : ALG() ? RC.starText(fr, ALG(), found) : esc(fr));
 const pick = (it, en, es, de) => (tgt === 'en' ? it[en] : tgt === 'es' ? it[es] : tgt === 'de' ? it[de] : '');
 function setLang(l) { if (l !== 'fr' || QGT.auto) { QGT.go(l); return; } lang = l; $('l-fr').className = l === 'fr' ? 'on' : ''; $('l-en').className = l === 'en' ? 'on' : ''; render(); }
@@ -182,7 +182,7 @@ function render() {
       (it.all ? it.all.split(',').filter(a => a.trim()).map(a => '<span class="badge">' + esc(a.trim()) + '</span>').join('') : '') +
       '</div></div><div class="right"><b>' + priceHtml(c, it) + '</b></div></div>';
   }).join('')).join('');
-  const al = $('alg'), names = D.allergens.list.map(a => a.name).filter(n => found.has(n));
+  const al = $('alg'), names = ((D.allergens && D.allergens.list) || []).map(a => a.name).filter(n => found.has(n));
   al.hidden = !names.length;
   al.innerHTML = names.length ? '<b>⚠️ Allergènes</b><br>Le signe <span class="astar">*</span> repère un ingrédient pouvant contenir un allergène.<div class="chips">' + names.map(n => '<span>' + esc(n) + '</span>').join('') + '</div><div style="margin-top:8px">Une question ? N\'hésitez pas à demander à notre équipe.</div>' : '';
 }
