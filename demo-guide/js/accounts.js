@@ -253,6 +253,7 @@ function accRender() {
                     <select onchange="accSet('${u.id}','plan',this.value)" title="Formule">${Object.keys(ACC_PLANS).map(p => `<option value="${p}" ${u.plan === p ? 'selected' : ''}>${ACC_PLANS[p]}</option>`).join('')}${u.plan && !ACC_PLANS[u.plan] ? `<option selected>${accEsc(u.plan)}</option>` : ''}</select>
                     <select onchange="accSet('${u.id}','status',this.value)" title="Statut" class="st-${u.status === 'suspendu' ? 'off' : 'on'}">${Object.keys(ACC_STATUS).map(s => `<option value="${s}" ${(u.status || 'active') === s ? 'selected' : ''}>${ACC_STATUS[s]}</option>`).join('')}</select></div>
                 <div><h6>Prix par QR Guide (HT)</h6><label class="adm-max" title="Prix de lancement ou tarif négocié. Vide = tarif standard (9,89 € par mois, 98,90 € par an)"><input type="number" step="0.01" min="0" style="width:90px" placeholder="${std.toLocaleString('fr-FR')}" value="${custom || ''}" onchange="accSetPrice('${u.id}',this)"> € ${per}</label>${custom ? '<div class="cl-muted" style="margin-top:4px">🚀 Prix spécial (standard : ' + std.toLocaleString('fr-FR') + ' €)</div>' : ''}</div>
+                <div><h6>Frais de création et personnalisation du menu digital QRGuide (HT)</h6><label class="adm-max" title="Frais uniques ajoutés au lien de prélèvement (première facture). Vide = aucun frais"><input type="number" step="0.01" min="0" style="width:90px" placeholder="0" value="${Number(u.setupFee) > 0 ? Number(u.setupFee) : ''}" onchange="accSetSetupFee('${u.id}',this)"> € une seule fois</label>${Number(u.setupFee) > 0 ? '<div class="cl-muted" style="margin-top:4px">Ajoutés au prochain lien de prélèvement</div>' : ''}</div>
                 <div><h6>Disponibles pour ce client (max)</h6>
                     ${sv.logements ? `<label class="adm-max">Guides logements <input type="number" min="1" max="99" value="${qty.guides}" onchange="accSet('${u.id}','maxLogements',Math.max(1,Math.min(99,parseInt(this.value,10)||5)))"></label>` : ''}
                     ${sv.restaurant ? `<label class="adm-max">Restaurants <input type="number" min="1" max="99" value="${qty.resto}" onchange="accSetQty('${u.id}','maxRestaurants',this)"></label>` : ''}
@@ -440,6 +441,18 @@ async function accSetPrice(uid, input) {
         if (val === null) delete u.unitPrice; else u.unitPrice = val;
         accRender();
         const s2 = document.getElementById('adm-st-' + uid); if (s2) s2.textContent = val === null ? '✓ Tarif standard' : '✓ Prix spécial enregistré : ' + val.toLocaleString('fr-FR') + ' € HT';
+    } catch (e) { st.className = 'adm-state err'; st.textContent = 'Erreur : ' + e.message; console.error(e); }
+}
+async function accSetSetupFee(uid, input) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    const v = parseFloat(String(input.value).replace(',', '.'));
+    const val = v > 0 ? Math.round(v * 100) / 100 : null;
+    st.className = 'adm-state'; st.textContent = 'Enregistrement…';
+    try {
+        await db.collection('users').doc(uid).update({ setupFee: val === null ? firebase.firestore.FieldValue.delete() : val });
+        if (val === null) delete u.setupFee; else u.setupFee = val;
+        accRender();
+        const s2 = document.getElementById('adm-st-' + uid); if (s2) s2.textContent = val === null ? '✓ Aucun frais de création' : '✓ Frais de création enregistrés : ' + val.toLocaleString('fr-FR') + ' € HT (ajoutés au prochain lien de prélèvement)';
     } catch (e) { st.className = 'adm-state err'; st.textContent = 'Erreur : ' + e.message; console.error(e); }
 }
 async function accSetQty(uid, field, input) {

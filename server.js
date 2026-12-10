@@ -656,7 +656,13 @@ app.post('/admin/subscription-link', async (req, res) => {
             success_url: 'https://qrguide.fr/success.html?prelevement=ok',
             cancel_url: 'https://qrguide.fr/'
         };
-        if (process.env.STRIPE_TAX_RATE) params.line_items[0].tax_rates = [process.env.STRIPE_TAX_RATE];
+        // Frais uniques de création et personnalisation du menu digital (montant choisi par client dans l'admin) : ajoutés à la première facture
+        const setupFee = Number(c.setupFee) > 0 ? Math.round(Number(c.setupFee) * 100) : 0;
+        if (setupFee) params.line_items.push({
+            price_data: { currency: 'eur', product_data: { name: 'Création et personnalisation du menu digital QRGuide (frais uniques, HT)' }, unit_amount: setupFee },
+            quantity: 1
+        });
+        if (process.env.STRIPE_TAX_RATE) params.line_items.forEach(li => { li.tax_rates = [process.env.STRIPE_TAX_RATE]; });
         // Jour de prélèvement fixe (1 à 28) : le premier prélèvement couvre le début de période (au prorata), puis tous les mois ce jour-là
         const day = parseInt((req.body || {}).billingDay, 10);
         if (day >= 1 && day <= 28) {
@@ -677,7 +683,7 @@ app.post('/admin/subscription-link', async (req, res) => {
 <tr><td style="background:#ffffff;padding:26px 28px 18px;border-bottom:4px solid #d4af37;"><img src="https://qrguide.fr/img/logo-email.png" width="190" alt="QRguide.fr" style="display:block;border:0;height:auto;"></td></tr>
 <tr><td style="padding:28px;line-height:1.6;font-size:15px;">
 <p style="margin:0 0 14px;">${hello}</p>
-<p style="margin:0 0 14px;">Pour activer votre abonnement QR Guide, ${offre}, enregistrez votre moyen de paiement : prélèvement SEPA (IBAN) ou carte bancaire. Le paiement est sécurisé par Stripe.</p>
+<p style="margin:0 0 14px;">Pour activer votre abonnement QR Guide, ${offre}, enregistrez votre moyen de paiement : prélèvement SEPA (IBAN) ou carte bancaire. ${setupFee ? 'Ce premier paiement inclut les frais uniques de création et personnalisation de votre menu digital QRGuide (' + (setupFee / 100).toLocaleString('fr-FR') + ' € HT). ' : ''}Le paiement est sécurisé par Stripe.</p>
 <p style="text-align:center;margin:26px 0;"><a href="${session.url}" style="background:#d4af37;color:#1a1a1a;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;display:inline-block;">Enregistrer mon moyen de paiement</a></p>
 <p style="margin:0 0 14px;font-size:13px;color:#666;">Le prélèvement est ensuite automatique et vous pouvez demander l'arrêt à tout moment. Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :<br><span style="word-break:break-all;">${session.url}</span></p>
 <p style="margin:0;">Une question ? Répondez simplement à cet e-mail.<br><b>L'équipe QR Guide</b></p>
