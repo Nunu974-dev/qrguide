@@ -120,13 +120,14 @@ let S = Object.assign({ theme: 'standard', size: 'A4', cols: '2', lang: 'fr', fs
 
 function msg(h) { $('root').innerHTML = '<div class="msg">' + h + '</div>'; $('bar').hidden = true; $('hint').hidden = true; }
 
-// Réservé à l'administrateur QR Guide (le menu papier est un service à facturer)
+// Réservé à l'administrateur QR Guide et au restaurateur propriétaire de la carte
 auth.onAuthStateChanged(async user => {
-  if (!user) { location.href = 'admin-login.html'; return; }
+  if (!user) { location.href = 'login.html'; return; }
   try {
     const u = await db.collection('users').doc(user.uid).get();
-    if (!u.exists || u.data().role !== 'admin') { msg('<h3>Accès réservé</h3><p>Le menu papier est un service proposé par QR Guide.<br>Contactez-nous à <a href="mailto:contact@qrguide.fr">contact@qrguide.fr</a>.</p>'); return; }
-    if (!ID) { msg('Restaurant non précisé. Ouvrez cette page depuis l\'admin (« Menu papier »).'); return; }
+    const owner = !!ID && user.uid === ID.split('__')[0];
+    if (!owner && (!u.exists || u.data().role !== 'admin')) { msg('<h3>Accès réservé</h3><p>Le menu papier est un service proposé par QR Guide.<br>Contactez-nous à <a href="mailto:contact@qrguide.fr">contact@qrguide.fr</a>.</p>'); return; }
+    if (!ID) { msg('Restaurant non précisé. Ouvrez cette page depuis votre tableau de bord (« Menu à imprimer »).'); return; }
     const doc = await db.collection('restaurants').doc(ID).get();
     if (!doc.exists) { msg('Ce client n\'a pas encore créé son menu.'); return; }
     D = RC.normalize(doc.data());

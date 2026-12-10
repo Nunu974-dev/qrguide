@@ -244,6 +244,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <p style="word-break:break-all;color:#666;font-size:.85rem" id="qrurl"></p>
         <a class="btn s" id="qrdl" style="text-decoration:none;display:inline-block">📥 Télécharger</a>
         <a class="btn p" id="qropen" href="#" target="_blank" style="text-decoration:none;display:inline-block">👁️ Ouvrir le menu</a><button class="btn s" onclick="copyLink()">📋 Copier le lien</button>
+        <a class="btn p" id="qrprint" href="#" target="_blank" style="text-decoration:none;display:inline-block;background:#8e44ad;color:#fff">🖨️ Menu à imprimer</a>
         <a class="btn p" href="#sup-card" onclick="document.getElementById('sup-card').scrollIntoView({behavior:'smooth',block:'start'});return false" style="text-decoration:none;display:inline-block;background:#2ecc71;color:#fff">🛒 Commander</a>
         <p style="margin-top:18px"><img src="img/resto-supports.jpg" alt="Supports" style="max-width:100%;border-radius:12px"></p>
       </div>
@@ -518,7 +519,7 @@ async function ordState(){
 // ===== QR code : toujours le même lien, quelles que soient les modifications =====
 function qr(){
   var u=RC.menuUrl(uid);
-  $('qrimg').src=RC.qrImg(u,400);$('qrurl').textContent=u;$('qropen').href=u;$('viewlink').href=u;$('qrnote').hidden=saved;
+  $('qrimg').src=RC.qrImg(u,400);$('qrurl').textContent=u;$('qropen').href=u;$('qrprint').href='menu-print.html?id='+encodeURIComponent(uid);$('viewlink').href=u;$('qrnote').hidden=saved;
   $('qrdl').href='#';$('qrdl').onclick=async function(e){e.preventDefault();try{var r=await fetch(RC.qrImg(u,800)),a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='qrcode-menu-restaurant.png';a.click()}catch(x){window.open(RC.qrImg(u,800),'_blank')}};
 }
 function copyLink(){var u=RC.menuUrl(uid);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('✓ Lien copié')}).catch(function(){prompt('Copiez ce lien :',u)})}
