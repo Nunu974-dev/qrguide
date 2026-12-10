@@ -296,7 +296,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="js/services.js?v=4.0.0"></script>
-<script src="js/resto-common.js?v=10"></script>
+<script src="js/resto-common.js?v=11"></script>
 <script>
 var $=function(i){return document.getElementById(i)},esc=RC.esc,pnum=RC.pnum;
 var D=null,uid=null,acct=null,adminMode=false,saved=false,statsDone=false,joChecked=false;
@@ -406,6 +406,25 @@ $('logo-file').onchange=async function(){
 function logoRemove(){D.logo='';logoShow();$('logo-msg').textContent='Logo retiré : cliquez sur « Publier » pour valider.'}
 function colFill(){$('col1').value=D.colors.c1||'#1a1a1a';$('col2').value=D.colors.c2||'#d4af37';$('col-msg').textContent=(D.colors.c1||D.colors.c2)?'':'Couleurs du design choisi (Standard, Luxe ou Classique). Cliquez sur une pastille pour personnaliser, puis sur « Publier ».'}
 function colReset(k){D.colors[k]='';colFill()}
+
+// ===== Photo d'un plat : petite vignette sur la carte, agrandie au toucher =====
+function dishPhotoUi(it,ci,ii){var has=!!(it.thumb||it.photo),id='ph-'+ci+'-'+ii;
+  return '<div style="display:flex;gap:12px;align-items:center;margin:10px 0;flex-wrap:wrap"><div style="width:64px;height:64px;border-radius:10px;border:1px solid #d9dce1;background:#f3f3f3 center/cover no-repeat'+(has?';background-image:url(\''+esc(it.thumb||it.photo)+'\')':'')+'"></div>'+
+  '<div><input type="file" id="'+id+'" accept="image/*" hidden onchange="dishPhoto('+ci+','+ii+',this)"><button type="button" class="btn s" onclick="document.getElementById(\''+id+'\').click()">📷 '+(has?'Changer la photo':'Ajouter une photo')+'</button>'+
+  (has?' <button type="button" class="btn d" onclick="dishPhotoDel('+ci+','+ii+')">Retirer</button>':'')+'<div class="hint">Affichée en petit sur la carte, agrandie quand le client appuie dessus.</div></div></div>';
+}
+async function dishPhoto(ci,ii,inp){
+  var f=inp.files[0];inp.value='';if(!f)return;var it=D.categories[ci].items[ii];
+  toast('Envoi de la photo…');
+  try{
+    var full=await RC.resizeImage(f,1200,.82),th=await RC.resizeImage(f,260,.8),t=Date.now(),base='restaurants/'+uid+'/dish-'+t;
+    var r1=firebase.storage().ref(base+'.jpg'),r2=firebase.storage().ref(base+'-t.jpg');
+    await r1.put(full,{contentType:'image/jpeg'});await r2.put(th,{contentType:'image/jpeg'});
+    it.photo=await r1.getDownloadURL();it.thumb=await r2.getDownloadURL();cats();
+    toast('✓ Photo ajoutée : cliquez sur « Publier » pour l\'afficher');
+  }catch(e){console.error(e);toast('Envoi impossible : '+(e.message||e),true)}
+}
+function dishPhotoDel(ci,ii){var it=D.categories[ci].items[ii];it.photo='';it.thumb='';cats();toast('Photo retirée : cliquez sur « Publier » pour valider')}
 function promoCats(){$('pr-cat').innerHTML=D.categories.map(function(c){return '<option'+(c.name===D.promo.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function cats(){
   $('cats').innerHTML=D.categories.map(function(c,ci){
@@ -415,6 +434,7 @@ function cats(){
       '<div class="row"><div><label>Nom du plat</label><input type="text" placeholder="Ex : Burger maison" value="'+esc(it.nom)+'" oninput="'+p+'.nom=this.value"></div>'+
       '<div><label>Prix (€)</label><input type="text" placeholder="Ex : 14,50" value="'+esc(it.prix)+'" oninput="'+p+'.prix=this.value"></div></div>'+
       '<label>Description <small>Ingrédients, accompagnement… (affiché sous le nom du plat)</small></label><input type="text" placeholder="Ex : Bœuf, cheddar, oignons confits, frites" value="'+esc(it.desc)+'" oninput="'+p+'.desc=this.value">'+
+      dishPhotoUi(it,ci,ii)+
       '<label>Allergènes <small>Facultatif, affichés aux clients</small></label><input type="text" placeholder="Ex : gluten, lait, œuf" value="'+esc(it.all)+'" oninput="'+p+'.all=this.value">'+
       '<div class="optf"><label>Choix obligatoire <small>Facultatif. Format : Titre : choix1, choix2 (ex : Cuisson : Saignant, À point, Bien cuit)</small></label><input type="text" placeholder="Cuisson : Saignant, À point, Bien cuit" value="'+esc(it.choix||'')+'" oninput="'+p+'.choix=this.value">'+
       '<label>Suppléments payants <small>Facultatif. Séparés par un point-virgule (ex : Œuf +1; Fromage +1,5)</small></label><input type="text" placeholder="Œuf +1; Fromage +1,5" value="'+esc(it.supp||'')+'" oninput="'+p+'.supp=this.value"></div>'+
@@ -425,7 +445,7 @@ function cats(){
 
 function addCat(){D.categories.push({name:'Nouvelle catégorie',en:'',es:'',de:'',hide:false,items:[]});cats();}
 function delCat(i){if(confirm('Supprimer cette catégorie et ses plats ?')){D.categories.splice(i,1);cats();}}
-function addItem(c){D.categories[c].items.push({nom:'',en:'',es:'',de:'',desc:'',descEn:'',descEs:'',descDe:'',prix:'',all:'',choix:'',choixEn:'',supp:'',suppEn:'',dispo:true,hide:false});cats();}
+function addItem(c){D.categories[c].items.push({nom:'',photo:'',thumb:'',en:'',es:'',de:'',desc:'',descEn:'',descEs:'',descDe:'',prix:'',all:'',choix:'',choixEn:'',supp:'',suppEn:'',dispo:true,hide:false});cats();}
 function delItem(c,i){D.categories[c].items.splice(i,1);cats();}
 
 // ===== Mode : carte seule / avec caisse JORDERS© =====

@@ -85,7 +85,7 @@ const RC = (() => {
             categories: (Array.isArray(r.categories) ? r.categories : []).map(c => ({
                 name: str(c && c.name), en: str(c && c.en), es: str(c && c.es), de: str(c && c.de), hide: !!(c && c.hide),
                 items: (Array.isArray(c && c.items) ? c.items : []).map(i => ({
-                    nom: str(i.nom), en: str(i.en), es: str(i.es), de: str(i.de), desc: str(i.desc), descEn: str(i.descEn), descEs: str(i.descEs), descDe: str(i.descDe), prix: str(i.prix),
+                    nom: str(i.nom), photo: str(i.photo), thumb: str(i.thumb), en: str(i.en), es: str(i.es), de: str(i.de), desc: str(i.desc), descEn: str(i.descEn), descEs: str(i.descEs), descDe: str(i.descDe), prix: str(i.prix),
                     all: str(i.all != null ? i.all : i.allergenes),
                     choix: str(i.choix), choixEn: str(i.choixEn), supp: str(i.supp), suppEn: str(i.suppEn),
                     dispo: i.dispo !== false, hide: !!i.hide
@@ -108,7 +108,7 @@ const RC = (() => {
             categories: d.categories.map(c => ({
                 name: c.name, en: c.en, es: c.es, de: c.de, hide: c.hide,
                 items: c.items.filter(i => (i.nom || '').trim()).map(i => ({
-                    nom: i.nom.trim(), en: i.en, es: i.es, de: i.de, desc: i.desc, descEn: i.descEn, descEs: i.descEs, descDe: i.descDe, prix: i.prix, all: i.all,
+                    nom: i.nom.trim(), photo: i.photo, thumb: i.thumb, en: i.en, es: i.es, de: i.de, desc: i.desc, descEn: i.descEn, descEs: i.descEs, descDe: i.descDe, prix: i.prix, all: i.all,
                     choix: i.choix, choixEn: i.choixEn, supp: i.supp, suppEn: i.suppEn, dispo: i.dispo, hide: i.hide
                 }))
             }))
