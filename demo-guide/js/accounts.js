@@ -269,6 +269,7 @@ function accRender() {
             hasSub && u.plan === 'mensuel' ? btn('', `accBillingDay('${u.id}')`, '📅 Jour de prélèvement', 'Choisir le jour du mois où le client est prélevé') : '',
             payant && (hasSub && bs === 'impaye') ? btn('', `accPayLink('${u.id}',this)`, '💳 Nouveau lien de prélèvement', '') : '',
             sv.restaurant && accResto[u.id] ? `<a class="cl-btn" href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Menu papier imprimable">🖨️ Menu papier</a>` : '',
+            u.printOption && u.printOption.active ? btn('', `accPrintOptionRemove('${u.id}')`, '🖨️ Retirer l\'option menu à imprimer', 'Supprime la ligne à 2 € de l\'abonnement Stripe du client et verrouille de nouveau le menu à imprimer') : '',
             u.isDemo ? btn('', `accMakeDemo('${u.id}', false)`, '🎬 Retirer le statut démo', '') : btn('', `accMakeDemo('${u.id}', true)`, '🎬 Transformer en compte démo', 'Accès offert, tous les services, aucun prélèvement : pour présenter le produit aux clients'),
             btn('danger', `accClose('${u.id}')`, '🗑️ Clôturer / supprimer', 'Résilier l\'abonnement et fermer le compte, ou le supprimer définitivement')
         ].join('');
@@ -386,6 +387,23 @@ async function accBillingDay(uid) {
         st.textContent = '✓ Prochain prélèvement le ' + new Date(j.nextBilling * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ', puis le ' + day + ' de chaque mois';
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Changement impossible : ' + e.message; console.error(e);
+    }
+}
+
+// Retire l'option « menu à imprimer » (ligne à 2 € de l'abonnement Stripe) : le client retrouve le verrou
+async function accPrintOptionRemove(uid) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid);
+    if (!confirm('Retirer l\'option « menu à imprimer » de ' + (u.company || u.displayName || '') + ' ?\n\nLa ligne à 2 € est supprimée de son abonnement Stripe (sans remboursement ni prorata) et le menu à imprimer est de nouveau verrouillé.')) return;
+    st.className = 'adm-state'; st.textContent = 'Retrait en cours… (le serveur peut mettre 30 s à se réveiller)';
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/print-option-remove', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        delete u.printOption; accRender();
+        const st2 = document.getElementById('adm-st-' + uid); if (st2) { st2.className = 'adm-state ok'; st2.textContent = '✓ Option retirée' + (j.stripeRemoved ? ' (ligne supprimée dans Stripe)' : ' (ligne déjà absente de Stripe)'); }
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Retrait impossible : ' + e.message; console.error(e);
     }
 }
 

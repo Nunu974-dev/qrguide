@@ -1194,6 +1194,32 @@ app.post('/billing/print-option', async (req, res) => {
         res.status(e.status || 500).json({ error: e.message });
     }
 });
+// Retire l'option « menu à imprimer » d'un client : supprime la ligne de son abonnement Stripe (sans prorata) et remet le verrou
+app.post('/admin/print-option-remove', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+        const ref = fs.collection('users').doc((req.body || {}).uid || '-');
+        const cu = await ref.get();
+        if (!cu.exists) return res.status(404).json({ error: 'Client introuvable' });
+        const po = cu.data().printOption;
+        if (!po || !po.active) return res.status(400).json({ error: 'Cette option n\'est pas active pour ce client' });
+        let removed = false;
+        if (po.itemId) {
+            try { await stripe.subscriptionItems.del(po.itemId, { proration_behavior: 'none' }); removed = true; }
+            catch (e) { if (!/No such subscription item|resource_missing/i.test(e.message || '')) throw e; }
+        }
+        await ref.update({ printOption: admin.firestore.FieldValue.delete() });
+        res.json({ ok: true, stripeRemoved: removed });
+    } catch (e) {
+        console.error('❌ print-option-remove:', e.message);
+        res.status(e.status || 500).json({ error: e.message });
+    }
+});
 app.post('/billing/portal', async (req, res) => {
     try {
         const u = await clientBilling(req);
