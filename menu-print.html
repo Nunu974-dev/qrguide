@@ -89,6 +89,7 @@ body{margin:0;background:#e9ebef;font-family:Inter,sans-serif;color:var(--ink);-
 <body>
 <div class="bar" id="bar" hidden>
   <span><b id="who">Menu papier</b> · aperçu</span>
+  <span id="trial" hidden style="background:#d4af37;color:#1a1a1a;border-radius:999px;padding:3px 12px;font-weight:700"></span>
   <label>Style <select id="o-theme"><option value="standard">Standard</option><option value="elegant">Élégant</option><option value="classique">Classique</option></select></label>
   <label>Format <select id="o-size"><option value="A4">A4</option><option value="A5">A5</option><option value="A3">A3</option></select></label>
   <label>Colonnes <select id="o-cols"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
@@ -99,7 +100,7 @@ body{margin:0;background:#e9ebef;font-family:Inter,sans-serif;color:var(--ink);-
   <label class="chk"><input type="checkbox" id="o-info"> Infos pratiques</label>
   <label class="chk"><input type="checkbox" id="o-qr"> QR code</label>
   <label class="chk"><input type="checkbox" id="o-cover"> Photo en en-tête</label>
-  <a href="demo-guide/admin.html">← Admin</a>
+  <a id="back" href="demo-guide/admin.html">← Admin</a>
   <button onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF</button>
 </div>
 <p class="hint" id="hint" hidden>Astuce : dans la fenêtre d'impression, choisissez « Enregistrer au format PDF » pour envoyer le fichier à l'imprimeur, et cochez « Graphiques d'arrière-plan » si vous gardez la photo en en-tête. L'aperçu se découpe en pages à l'impression.</p>
@@ -128,6 +129,9 @@ auth.onAuthStateChanged(async user => {
     const owner = !!ID && user.uid === ID.split('__')[0];
     if (owner && !(u.exists && u.data().role === 'admin')) {
       const pa = RC.printAccess(u.exists ? u.data() : {}, user);
+      if (pa.ok && pa.state === 'free' && pa.until) { $('trial').hidden = false; $('trial').textContent = '🎁 Option offerte jusqu\'au ' + pa.until.toLocaleDateString('fr-FR') + ' · ensuite 2 € HT/mois'; }
+      else if (pa.ok && pa.state === 'paid') { $('trial').hidden = false; $('trial').textContent = '✓ Option activée'; }
+      $('back').href = 'mon-restaurant.html#print'; $('back').textContent = '← Mon tableau de bord';
       if (!pa.ok) { msg('<h3>Option « Menu à imprimer »</h3><p>Vos 3 mois offerts sont terminés. Cette option coûte <b>2 € HT par mois</b>, ajoutée à votre abonnement.</p><p><a href="mon-restaurant.html#print">Activer l\'option depuis mon tableau de bord</a></p>'); return; }
     }
     if (!owner && (!u.exists || u.data().role !== 'admin')) { msg('<h3>Accès réservé</h3><p>Le menu papier est un service proposé par QR Guide.<br>Contactez-nous à <a href="mailto:contact@qrguide.fr">contact@qrguide.fr</a>.</p>'); return; }
