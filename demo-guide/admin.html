@@ -74,6 +74,13 @@
         .cl-set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 10px 0; }
         .cl-set-grid h6 { margin: 0 0 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: #888; }
         .cl-set-grid .adm-max { margin-bottom: 6px; } .cl-set-grid select { margin-right: 6px; margin-bottom: 6px; }
+        /* Réglages d'une fiche client : colonnes plus larges, services en une colonne (sinon ils débordent sur la colonne voisine), listes lisibles */
+        .cl-set-grid { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); align-items: start; gap: 20px 28px; }
+        .cl-set-grid > div { min-width: 0; }
+        .cl-set-grid .adm-svc { grid-template-columns: 1fr; gap: 10px; }
+        .cl-set-grid .adm-svc label { font-size: .92rem; }
+        .cl-set-grid select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; background: #fff; font-size: .9rem; min-width: 140px; }
+        .cl-set-grid input[type=number] { padding: 7px 10px; border: 1px solid #ddd; border-radius: 8px; }
         .cl-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
         @media (max-width: 760px) { .cl-cols { grid-template-columns: 1fr; } }
         @media (max-width: 760px) { .adm-form { grid-template-columns: 1fr; } .adm-row { grid-template-columns: 1fr; } .adm-state { text-align: left; } }
