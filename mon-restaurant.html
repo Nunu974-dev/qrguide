@@ -262,7 +262,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <script src="js/resto-common.js?v=5"></script>
 <script>
 var $=function(i){return document.getElementById(i)},esc=RC.esc,pnum=RC.pnum;
-var D=null,uid=null,acct=null,saved=false,statsDone=false,joChecked=false;
+var D=null,uid=null,acct=null,adminMode=false,saved=false,statsDone=false,joChecked=false;
 var DEFAULT_CATS=['Entrées','Plats','Desserts','Boissons'];
 
 // ===== Connexion et droits : il faut être connecté et avoir le service Restaurant =====
@@ -270,9 +270,16 @@ auth.onAuthStateChanged(async function(user){
   if(!user){location.href='login.html';return}
   acct=user.uid;uid=acct;
   try{
+    // Mode administrateur : ?client=<uid> ouvre l'éditeur du client (même panneau que lui)
+    var qc=new URLSearchParams(location.search).get('client');
+    if(qc&&qc!==user.uid){
+      var me=await db.collection('users').doc(user.uid).get();
+      if(!me.exists||me.data().role!=='admin'){location.href='mon-compte.html';return}
+      acct=qc;uid=acct;adminMode=true;
+    }
     var ud=await db.collection('users').doc(acct).get(),u=ud.exists?ud.data():{},hasResto=false;
     if(!u.services&&u.role!=='admin'){try{hasResto=(await db.collection('restaurants').doc(acct).get()).exists}catch(e){}}
-    if(!computeServices(u,hasResto).restaurant){location.href='mon-compte.html';return}
+    if(!adminMode&&!computeServices(u,hasResto).restaurant){location.href='mon-compte.html';return}
     // Plusieurs restaurants : le 1er a pour identifiant l'uid du compte, les suivants « uid__2 », « uid__3 »… (nombre fixé par l'administrateur)
     var maxR=Math.max(1,Math.floor(Number(u.maxRestaurants))||1),rn=parseInt(new URLSearchParams(location.search).get('r'),10)||1;
     if(rn<1||rn>maxR)rn=1;
@@ -282,6 +289,7 @@ auth.onAuthStateChanged(async function(user){
     saved=doc.exists;D=RC.normalize(doc.exists?doc.data():null);
     if(!D.categories.length)D.categories=DEFAULT_CATS.map(function(n){return{name:n,en:'',hide:false,items:[]}});
     $('loading').hidden=true;$('app').hidden=false;
+    if(adminMode){var bn=document.createElement('div');bn.style.cssText='background:#1a1a1a;color:#d4af37;padding:10px 16px;font-weight:700;text-align:center;font-size:.9rem';bn.innerHTML='🛠️ Mode administrateur : vous modifiez le menu de '+esc(u.company||u.displayName||u.email||'ce client')+' · <a href="demo-guide/admin.html" style="color:#fff">Retour à l\'admin</a>';document.body.insertBefore(bn,document.body.firstChild)}
     RC.injectCss(RC.HED_CSS);RC.hoursEditor($('hours-ed'),D);presets();
     fill();applyMode();markTheme();qr();pvReload();
   }catch(e){console.error(e);$('loading').innerHTML='Impossible de charger votre tableau de bord ('+esc(e.message||e)+'). <a href="mon-compte.html">Retour à mon espace</a>'}
@@ -291,7 +299,7 @@ function restoSwitcher(maxR,cur){
   var ids=[];for(var i=1;i<=maxR;i++)ids.push(i);
   var sel=document.createElement('select');sel.title='Changer de restaurant';sel.style.cssText='padding:6px 10px;border-radius:8px;border:1px solid #ccc;font-weight:700;max-width:220px';
   sel.innerHTML=ids.map(function(n){return '<option value="'+n+'"'+(n===cur?' selected':'')+'>🍽️ Restaurant '+n+'</option>'}).join('');
-  sel.onchange=function(){location.href='mon-restaurant.html'+(sel.value>1?'?r='+sel.value:'')};
+  sel.onchange=function(){location.href='mon-restaurant.html?'+(adminMode?'client='+acct+'&':'')+(sel.value>1?'r='+sel.value:'')};
   document.querySelector('.bar-r').insertBefore(sel,document.querySelector('.bar-r').firstChild);
   ids.forEach(function(n){db.collection('restaurants').doc(n>1?acct+'__'+n:acct).get().then(function(d){if(d.exists&&d.data().name){sel.options[n-1].textContent='🍽️ '+d.data().name}}).catch(function(){})});
 }

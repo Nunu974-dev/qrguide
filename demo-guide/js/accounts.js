@@ -649,9 +649,9 @@ async function accServiceView(key) {
         cols = '<th>Menu</th><th>Plats</th><th>Mis à jour</th><th></th>';
         rowExtra = u => {
             const r = accResto[u.id];
-            if (!r) return '<td colspan="4" style="color:#aaa;">Menu pas encore créé</td>';
+            if (!r) return `<td colspan="4" style="color:#aaa;">Menu pas encore créé<br><a href="../mon-restaurant.html?client=${u.id}" target="_blank" rel="noopener">✏️ Créer la carte</a></td>`;
             const items = (r.categories || []).reduce((n, c) => n + (c.items || []).length, 0);
-            return `<td>${accEsc(r.name || '')}</td><td>${items}</td><td>${accDate(r.updatedAt)}</td><td><a href="../menu.html?id=${u.id}" target="_blank" rel="noopener">Voir le menu ↗</a><br><a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Menu papier imprimable, à proposer en service payant">🖨️ Menu papier ↗</a></td>`;
+            return `<td>${accEsc(r.name || '')}</td><td>${items}</td><td>${accDate(r.updatedAt)}</td><td><a href="../mon-restaurant.html?client=${u.id}" target="_blank" rel="noopener"><b>✏️ Modifier la carte</b></a><br><a href="../menu.html?id=${u.id}" target="_blank" rel="noopener">Voir le menu ↗</a><br><a href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener" title="Menu papier imprimable, à proposer en service payant">🖨️ Menu papier ↗</a></td>`;
         };
     } else if (key === 'voitures') {
         note = '<p class="svc-note">Ce service est en préparation : activez-le pour les clients concernés, leur espace sera ouvert à la mise en service.</p>';

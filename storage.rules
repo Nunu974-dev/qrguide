@@ -23,10 +23,10 @@ service firebase.storage {
     // Photos des menus restaurant (photo de fond) : lecture publique, écriture par le propriétaire, images de 5 Mo maximum
     match /restaurants/{userId}/{fileName} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId.split('__')[0]
+      allow write: if request.auth != null && (request.auth.uid == userId.split('__')[0] || firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin')
                    && request.resource.size < 5 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*');
-      allow delete: if request.auth != null && request.auth.uid == userId.split('__')[0];
+      allow delete: if request.auth != null && (request.auth.uid == userId.split('__')[0] || firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin');
     }
 
     // Règles pour les autres fichiers (QR codes, etc.)
