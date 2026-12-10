@@ -121,9 +121,11 @@ const T = {
   fr: { soldout: 'Épuisé', hours: 'Horaires', wifi: 'WiFi', review: '⭐ Laisser un avis Google', upd: 'Mis à jour le ', pw: 'Menu digital propulsé par', notfound: 'Menu introuvable.', error: 'Impossible de charger le menu.', choix: '', supp: 'Suppléments : ', dish: 'Plat du jour' },
   en: { soldout: 'Sold out', hours: 'Opening hours', wifi: 'WiFi', review: '⭐ Leave a Google review', upd: 'Updated ', pw: 'Digital menu powered by', notfound: 'Menu not found.', error: 'Unable to load the menu.', choix: '', supp: 'Extras: ', dish: 'Dish of the day' }
 };
-let lang = QP.get('lang') === 'en' ? 'en' : 'fr', D = null, linked = false, table = '';
-const L = (fr, en) => (lang === 'en' && en ? en : fr);
-function setLang(l) { if (l === 'es' || l === 'de' || QGT.auto) { QGT.go(l); return; } lang = l; $('l-fr').className = l === 'fr' ? 'on' : ''; $('l-en').className = l === 'en' ? 'on' : ''; render(); }
+let lang = 'fr', tgt = QGT.auto, D = null, linked = false, table = '';
+// Texte affiché : traduction manuelle du restaurateur si elle existe (protégée de Google), sinon le français que Google traduit
+const X = (fr, ov) => (tgt && ov ? '<span translate="no">' + esc(ov) + '</span>' : esc(fr));
+const pick = (it, en, es, de) => (tgt === 'en' ? it[en] : tgt === 'es' ? it[es] : tgt === 'de' ? it[de] : '');
+function setLang(l) { if (l !== 'fr' || QGT.auto) { QGT.go(l); return; } lang = l; $('l-fr').className = l === 'fr' ? 'on' : ''; $('l-en').className = l === 'en' ? 'on' : ''; render(); }
 const pct = c => D.promo.on && D.promo.cat === c.name ? (+D.promo.pct || 0) : 0;
 function priceHtml(c, it) {
   const b = RC.pnum(it.prix), p = pct(c);
@@ -132,9 +134,9 @@ function priceHtml(c, it) {
 }
 function optHtml(it) {
   let h = '';
-  const ch = L(it.choix, it.choixEn), su = L(it.supp, it.suppEn);
-  if (ch) h += '<div class="opt">' + esc(ch) + '</div>';
-  if (su) h += '<div class="opt">' + esc(T[lang].supp + su.split(';').map(s => s.trim()).filter(Boolean).join(' · ')) + '</div>';
+  const ch = it.choix, su = it.supp, en = tgt === 'en';
+  if (ch) h += '<div class="opt">' + X(ch, en && it.choixEn) + '</div>';
+  if (su) h += '<div class="opt">' + esc(T.fr.supp) + X(su.split(';').map(s => s.trim()).filter(Boolean).join(' · '), en && it.suppEn && it.suppEn.split(';').map(s => s.trim()).filter(Boolean).join(' · ')) + '</div>';
   return h;
 }
 function render() {
@@ -146,27 +148,27 @@ function render() {
   document.title = (D.name || 'Menu') + ' - Menu';
   $('name').textContent = D.name || 'Menu';
   if (/^https?:\/\//.test(D.cover)) document.querySelector('header').style.backgroundImage = 'url("' + D.cover.replace(/"/g, '') + '")';
-  $('tagline').textContent = L(D.tagline, D.tagline_en);
-  $('title').textContent = L(D.title, D.title_en);
+  $('tagline').innerHTML = X(D.tagline, tgt === 'en' && D.tagline_en);
+  $('title').innerHTML = X(D.title, tgt === 'en' && D.title_en);
   const u = D.updated ? new Date(D.updated) : null;
   $('upd').textContent = u ? t.upd + u.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-  $('info').innerHTML = RC.infoHtml(D, lang);
+  $('info').innerHTML = RC.infoHtml(D, tgt === 'en' ? 'en' : 'fr');
   const r = $('review');
   if (/^https?:\/\//.test(D.reviewUrl)) { r.hidden = false; r.textContent = t.review; r.href = D.reviewUrl; } else r.hidden = true;
   if (linked) { $('promo').innerHTML = ''; $('special').innerHTML = ''; $('tabs').innerHTML = ''; $('tabs').hidden = true; return; }
 
-  $('promo').innerHTML = D.promo.on && D.promo.label ? '<div class="promo">🏷️ ' + esc(L(D.promo.label, D.promo.label_en)) + '</div>' : '';
+  $('promo').innerHTML = D.promo.on && D.promo.label ? '<div class="promo">🏷️ ' + X(D.promo.label, tgt === 'en' && D.promo.label_en) + '</div>' : '';
   const sp = D.special;
-  $('special').innerHTML = sp.on && sp.text ? '<div class="special"><div>' + (sp.note ? '<small>' + esc(L(sp.note, sp.note_en || ((RC.SPECIAL_PRESETS.find(x => x.fr === sp.note) || {}).en))) + '</small>' : '') + '<div style="font-weight:600;margin-top:4px">' + esc(L(sp.text, sp.text_en)) + '</div></div>' + (sp.price ? '<div class="right"><b>' + esc(sp.price) + ' €</b></div>' : '') + '</div>' : '';
+  $('special').innerHTML = sp.on && sp.text ? '<div class="special"><div>' + (sp.note ? '<small>' + X(sp.note, tgt === 'en' && (sp.note_en || (RC.SPECIAL_PRESETS.find(x => x.fr === sp.note) || {}).en)) + '</small>' : '') + '<div style="font-weight:600;margin-top:4px">' + X(sp.text, tgt === 'en' && sp.text_en) + '</div></div>' + (sp.price ? '<div class="right"><b>' + esc(sp.price) + ' €</b></div>' : '') + '</div>' : '';
   const cats = D.categories.filter(c => !c.hide && c.items.some(i => !i.hide));
   $('tabs').hidden = !cats.length;
-  $('tabs').innerHTML = cats.map((c, i) => '<a href="#c' + i + '">' + esc(lang === 'en' && c.en ? c.en : c.name) + '</a>').join('');
-  $('menu').innerHTML = cats.map((c, i) => '<h2 id="c' + i + '">' + esc(lang === 'en' && c.en ? c.en : c.name) + '</h2>' + c.items.filter(it => !it.hide).map(it => {
+  $('tabs').innerHTML = cats.map((c, i) => '<a href="#c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</a>').join('');
+  $('menu').innerHTML = cats.map((c, i) => '<h2 id="c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</h2>' + c.items.filter(it => !it.hide).map(it => {
     const off = it.dispo === false;
-    return '<div class="item' + (off ? ' off' : '') + '"><div><div class="n">' + esc(lang === 'en' && it.en ? it.en : it.nom) + '</div>' +
-      (it.desc ? '<div class="d">' + esc(L(it.desc, it.descEn)) + '</div>' : '') + optHtml(it) +
+    return '<div class="item' + (off ? ' off' : '') + '"><div><div class="n">' + X(it.nom, pick(it, 'en', 'es', 'de')) + '</div>' +
+      (it.desc ? '<div class="d">' + X(it.desc, pick(it, 'descEn', 'descEs', 'descDe')) + '</div>' : '') + optHtml(it) +
       '<div class="badges">' + (off ? '<span class="soldout">' + t.soldout + '</span>' : '') +
-      (it.all ? it.all.split(',').filter(a => a.trim()).map(a => '<span class="badge">' + esc(lang === 'en' ? RC.allEn(a) : a.trim()) + '</span>').join('') : '') +
+      (it.all ? it.all.split(',').filter(a => a.trim()).map(a => '<span class="badge">' + esc(a.trim()) + '</span>').join('') : '') +
       '</div></div><div class="right"><b>' + priceHtml(c, it) + '</b></div></div>';
   }).join('')).join('');
 }
@@ -218,7 +220,7 @@ function countScan(id) {
       linked = await JordersMenu.mount({ el: box, slug: D.jorders, table, onTitle: h => { $('tbl').innerHTML = h; }, onRestaurant: r => { if (!D.name && r && r.name) { D.name = r.name; } } });
       if (!linked) $('menu').innerHTML = '';   // commande à table non activée dans JORDERS© : carte simple ci-dessous
     }
-    if (QP.get('lang') === 'en') setLang('en'); else render();
+    render();
     QGT.start();
   } catch (e) { console.error(e); $('menu').innerHTML = '<p class="msg">' + T.fr.error + '</p>'; }
 })();

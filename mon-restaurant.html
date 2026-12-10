@@ -306,10 +306,30 @@ function fill(){
   $('pr-on').checked=!!D.promo.on;$('pr-pct').value=D.promo.pct;$('pr-label').value=D.promo.label;$('pr-label-en').value=D.promo.label_en||'';
   cats();promoCats();last();
 }
+
+// ===== Traduction : tout est traduit automatiquement (Google) à partir du français. La case « Traduction manuelle » permet d'imposer sa propre version (ex : garder « cari » ou « rougail » tel quel). Champ vide = traduction automatique. =====
+var TM_NOTE='<small style="display:block;margin:2px 0 8px;color:#777">Par défaut, tout est traduit automatiquement depuis le français. Remplissez seulement ce que vous voulez imposer (un mot créole à garder tel quel comme « cari » : recopiez-le). Champ vide = traduction automatique.</small>';
+function tmOn(o){return !!(o.tm||o.en||o.es||o.de||o.descEn||o.descEs||o.descDe||o.choixEn||o.suppEn)}
+function tmSet(ci,ii,on){var o=ii<0?D.categories[ci]:D.categories[ci].items[ii];
+  if(!on){if(tmOn(o)&&!confirm('Revenir à la traduction automatique ? Vos traductions manuelles seront effacées.')){cats();return}
+    ['en','es','de','descEn','descEs','descDe','choixEn','suppEn'].forEach(function(k){o[k]=''});o.tm=false}else o.tm=true;
+  cats();}
+function tmIn(label,p,k,v){return '<label>'+label+'</label><input type="text" value="'+esc(v||'')+'" oninput="'+p+'.'+k+'=this.value">'}
+function tmCat(c,ci){var on=tmOn(c),p='D.categories['+ci+']';
+  return '<label class="hid" style="margin:-4px 0 8px;display:block"><input class="keep" type="checkbox" '+(on?'checked':'')+' onchange="tmSet('+ci+',-1,this.checked)"> ✏️ Traduction manuelle du nom</label>'+
+  (on?'<div class="optf" style="margin:-4px 0 10px">'+TM_NOTE+tmIn('🇬🇧 English',p,'en',c.en)+tmIn('🇪🇸 Español',p,'es',c.es)+tmIn('🇩🇪 Deutsch',p,'de',c.de)+'</div>':'');
+}
+function tmItem(it,ci,ii){var on=tmOn(it),p='D.categories['+ci+'].items['+ii+']';
+  return '<label class="hid" style="margin-top:8px;display:block"><input class="keep" type="checkbox" '+(on?'checked':'')+' onchange="tmSet('+ci+','+ii+',this.checked)"> ✏️ Traduction manuelle</label>'+
+  (on?'<div class="optf">'+TM_NOTE+
+    '<b>🇬🇧 English</b>'+tmIn('Nom',p,'en',it.en)+tmIn('Description',p,'descEn',it.descEn)+tmIn('Choix obligatoire',p,'choixEn',it.choixEn)+tmIn('Suppléments',p,'suppEn',it.suppEn)+
+    '<b style="display:block;margin-top:10px">🇪🇸 Español</b>'+tmIn('Nom',p,'es',it.es)+tmIn('Description',p,'descEs',it.descEs)+
+    '<b style="display:block;margin-top:10px">🇩🇪 Deutsch</b>'+tmIn('Nom',p,'de',it.de)+tmIn('Description',p,'descDe',it.descDe)+'</div>':'');
+}
 function promoCats(){$('pr-cat').innerHTML=D.categories.map(function(c){return '<option'+(c.name===D.promo.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function cats(){
   $('cats').innerHTML=D.categories.map(function(c,ci){
-    return '<div class="cat'+(c.hide?' ishid':'')+'"><label class="cat-h-l">Nom de la catégorie <small class="hint">Ex : Entrées, Plats, Desserts, Boissons</small></label><div class="cat-h"><input type="text" value="'+esc(c.name)+'" oninput="D.categories['+ci+'].name=this.value"><label class="hid"><input class="keep" type="checkbox" '+(c.hide?'checked':'')+' onchange="D.categories['+ci+'].hide=this.checked;cats()"> Masquer sur le QR</label><button class="btn d" onclick="delCat('+ci+')">Supprimer la catégorie</button></div>'+'<input type="text" placeholder="🇬🇧 Category name in English (optional)" value="'+esc(c.en||'')+'" oninput="D.categories['+ci+'].en=this.value" style="margin:-4px 0 10px">'+
+    return '<div class="cat'+(c.hide?' ishid':'')+'"><label class="cat-h-l">Nom de la catégorie <small class="hint">Ex : Entrées, Plats, Desserts, Boissons</small></label><div class="cat-h"><input type="text" value="'+esc(c.name)+'" oninput="D.categories['+ci+'].name=this.value"><label class="hid"><input class="keep" type="checkbox" '+(c.hide?'checked':'')+' onchange="D.categories['+ci+'].hide=this.checked;cats()"> Masquer sur le QR</label><button class="btn d" onclick="delCat('+ci+')">Supprimer la catégorie</button></div>'+tmCat(c,ci)+
     c.items.map(function(it,ii){var p='D.categories['+ci+'].items['+ii+']';
       return '<div class="dish'+(it.hide?' ishid':'')+'"><div class="dish-h"><span>Plat n°'+(ii+1)+'</span></div>'+
       '<div class="row"><div><label>Nom du plat</label><input type="text" placeholder="Ex : Burger maison" value="'+esc(it.nom)+'" oninput="'+p+'.nom=this.value"></div>'+
@@ -318,14 +338,14 @@ function cats(){
       '<label>Allergènes <small>Facultatif, affichés aux clients</small></label><input type="text" placeholder="Ex : gluten, lait, œuf" value="'+esc(it.all)+'" oninput="'+p+'.all=this.value">'+
       '<div class="optf"><label>Choix obligatoire <small>Facultatif. Format : Titre : choix1, choix2 (ex : Cuisson : Saignant, À point, Bien cuit)</small></label><input type="text" placeholder="Cuisson : Saignant, À point, Bien cuit" value="'+esc(it.choix||'')+'" oninput="'+p+'.choix=this.value">'+
       '<label>Suppléments payants <small>Facultatif. Séparés par un point-virgule (ex : Œuf +1; Fromage +1,5)</small></label><input type="text" placeholder="Œuf +1; Fromage +1,5" value="'+esc(it.supp||'')+'" oninput="'+p+'.supp=this.value"></div>'+
-      '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:.82rem;color:#555">🇬🇧 Version anglaise (facultatif)</summary><label>Name</label><input type="text" value="'+esc(it.en||'')+'" oninput="'+p+'.en=this.value"><label>Description</label><input type="text" value="'+esc(it.descEn||'')+'" oninput="'+p+'.descEn=this.value"><div class="optf"><label>Required choice <small>Ex : Cooking : Rare, Medium, Well done</small></label><input type="text" value="'+esc(it.choixEn||'')+'" oninput="'+p+'.choixEn=this.value"><label>Paid extras <small>Ex : Egg +1; Cheese +1,5</small></label><input type="text" value="'+esc(it.suppEn||'')+'" oninput="'+p+'.suppEn=this.value"></div></details>'+
+      tmItem(it,ci,ii)+
       '<div class="dish-f"><label class="hid"><input class="keep" type="checkbox" '+(it.hide?'checked':'')+' onchange="'+p+'.hide=this.checked;cats()"> Masquer sur le QR</label><label class="dispo"><input type="checkbox" '+(it.dispo===false?'':'checked')+' onchange="'+p+'.dispo=this.checked"> Disponible aujourd\'hui <small style="display:inline;margin:0">(décochez en cas de rupture)</small></label><button class="btn d" onclick="delItem('+ci+','+ii+')">Supprimer ce plat</button></div></div>'}).join('')+
     '<button class="btn s" onclick="addItem('+ci+')">+ Ajouter un plat dans « '+esc(c.name)+' »</button></div>'}).join('');
 }
 
-function addCat(){D.categories.push({name:'Nouvelle catégorie',en:'',hide:false,items:[]});cats();}
+function addCat(){D.categories.push({name:'Nouvelle catégorie',en:'',es:'',de:'',hide:false,items:[]});cats();}
 function delCat(i){if(confirm('Supprimer cette catégorie et ses plats ?')){D.categories.splice(i,1);cats();}}
-function addItem(c){D.categories[c].items.push({nom:'',en:'',desc:'',descEn:'',prix:'',all:'',choix:'',choixEn:'',supp:'',suppEn:'',dispo:true,hide:false});cats();}
+function addItem(c){D.categories[c].items.push({nom:'',en:'',es:'',de:'',desc:'',descEn:'',descEs:'',descDe:'',prix:'',all:'',choix:'',choixEn:'',supp:'',suppEn:'',dispo:true,hide:false});cats();}
 function delItem(c,i){D.categories[c].items.splice(i,1);cats();}
 
 // ===== Mode : carte seule / avec caisse JORDERS© =====
