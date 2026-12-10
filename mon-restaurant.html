@@ -344,6 +344,7 @@ function restoSwitcher(maxR,cur){
 window.addEventListener('message',function(e){
   var d=e.data;if(!d||e.source!==$('pv').contentWindow)return;
   if(d.qg!=='cat'&&d.qg!=='dish')return;
+  if(d.follow&&Date.now()-(window.__pvClick||0)<1500)return;if(!d.follow)window.__pvClick=Date.now();
   var cur=document.querySelector('.side a.on');if(!cur||cur.dataset.p!=='menu'){if(d.follow)return;goPane('menu')}
   var ci=D.categories.findIndex(function(c){return c.name===(d.qg==='cat'?d.name:d.c)});if(ci<0)return;
   var cel=document.querySelectorAll('#cats>.cat')[ci];if(!cel)return;
