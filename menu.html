@@ -208,7 +208,7 @@ function render() {
   $('menu').innerHTML = cats.map((c, i) => '<h2 id="c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</h2>' + c.items.filter(it => !it.hide).map(it => {
     const off = it.dispo === false;
     const ph = /^https:\/\//.test(it.thumb || it.photo) ? '<img class="th" loading="lazy" src="' + esc(it.thumb || it.photo) + '" data-full="' + esc(/^https:\/\//.test(it.photo) ? it.photo : it.thumb) + '" alt="' + esc(it.nom) + '">' : '';
-    return '<div class="item' + (off ? ' off' : '') + '">' + ph + '<div class="tx"><div class="n">' + XS(it.nom, pick(it, 'en', 'es', 'de')) + '</div>' +
+    return '<div class="item' + (off ? ' off' : '') + '" data-c="' + esc(c.name) + '" data-i="' + esc(it.nom) + '">' + ph + '<div class="tx"><div class="n">' + XS(it.nom, pick(it, 'en', 'es', 'de')) + '</div>' +
       (it.desc ? '<div class="d">' + XS(it.desc, pick(it, 'descEn', 'descEs', 'descDe')) + '</div>' : '') + optHtml(it) +
       '<div class="badges">' + (off ? '<span class="soldout">' + t.soldout + '</span>' : '') +
       (it.all ? it.all.split(',').filter(a => a.trim()).map(a => '<span class="badge">' + esc(a.trim()) + '</span>').join('') : '') +
@@ -219,6 +219,27 @@ function render() {
   al.innerHTML = names.length ? '<b>⚠️ Allergènes</b><br>Le signe <span class="astar">*</span> repère un ingrédient pouvant contenir un allergène.<div class="chips">' + names.map(n => '<span>' + esc(n) + '</span>').join('') + '</div><div style="margin-top:8px">Une question ? N\'hésitez pas à demander à notre équipe.</div>' : '';
 }
 // Dans l'aperçu de l'éditeur : un clic sur une catégorie prévient l'éditeur, qui descend à la même catégorie
+// Aperçu de l'éditeur : l'éditeur suit le défilement (plat en haut de l'écran) et un clic sur un plat l'ouvre dans l'éditeur
+if (window.parent !== window) {
+  let lastKey = '', raf = 0;
+  const cur = () => {
+    const its = document.querySelectorAll('.item'); let pick = its[0];
+    its.forEach(el => { if (el.getBoundingClientRect().top < 170) pick = el; });
+    return pick;
+  };
+  window.addEventListener('scroll', () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0; const el = cur(); if (!el) return;
+      const key = el.dataset.c + '\u0001' + el.dataset.i;
+      if (key !== lastKey) { lastKey = key; window.parent.postMessage({ qg: 'dish', c: el.dataset.c, i: el.dataset.i, follow: true }, location.origin); }
+    });
+  }, { passive: true });
+  document.addEventListener('click', e => {
+    const el = e.target.closest('.item'); if (!el || e.target.closest('.th')) return;
+    window.parent.postMessage({ qg: 'dish', c: el.dataset.c, i: el.dataset.i }, location.origin);
+  });
+}
 document.addEventListener('click', e => {
   const a = e.target.closest('#tabs a[data-n]');
   if (a && window.parent !== window) window.parent.postMessage({ qg: 'cat', name: a.dataset.n }, location.origin);
