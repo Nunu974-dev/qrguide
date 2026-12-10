@@ -109,6 +109,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     <a data-p="orders">🧾 Commandes</a>
     <a data-p="promo">🏷️ Promotions</a>
     <a data-p="special">⭐ Mise en avant</a>
+    <a data-p="design">🎨 Design & logo</a>
     <a data-p="infos">ℹ️ Infos & horaires</a>
     <a data-p="qr">📱 Mon QR code</a>
     <a data-p="stats">📈 Statistiques</a>
@@ -135,6 +136,37 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <button class="btn s" onclick="alAdd()">+ Ajouter un allergène</button>
         <button class="btn" style="margin-left:8px" onclick="alReset()">Remettre la liste par défaut</button>
         <p class="sub" style="margin-top:14px">Les ingrédients sont recherchés dans le texte de vos plats (sans tenir compte des accents ni des majuscules). Vérifiez la liste : c'est vous qui restez responsable de l'information donnée à vos clients. Cliquez ensuite sur « Publier ».</p>
+      </div>
+    </section>
+
+    <section class="pane" id="p-design">
+      <div class="card">
+        <h3>🎨 Design de mon menu</h3>
+        <p class="sub">Choisissez le style, le logo, les couleurs et la photo de fond. Le design et l'affichage des catégories s'appliquent tout de suite ; logo, couleurs et photo s'affichent après « Publier ».</p>
+        <label>Style du menu</label>
+        <div class="themes" style="text-align:left"><span style="display:none"></span><div class="tb"><button data-t="standard" onclick="setTheme('standard')"><i style="background:linear-gradient(135deg,#f7971e,#ffd200)"></i>Standard</button><button data-t="luxe" onclick="setTheme('luxe')"><i style="background:linear-gradient(135deg,#121212,#d4af5a)"></i>Luxe</button><button data-t="classique" onclick="setTheme('classique')"><i style="background:linear-gradient(135deg,#8c2f26,#f6efe2)"></i>Classique</button></div></div><label style="margin-top:14px">Affichage des catégories <small class="hint">Une ligne défilante, plusieurs lignes, ou un bouton « ☰ Catégories » qui ouvre la liste (idéal si vous avez beaucoup de catégories)</small></label><div class="themes" style="text-align:left"><span style="display:none"></span><div class="tb" id="tm"><button data-m="scroll" onclick="setTabs('scroll')">Une ligne</button><button data-m="wrap" onclick="setTabs('wrap')">Plusieurs lignes</button><button data-m="menu" onclick="setTabs('menu')">☰ Liste</button></div></div>
+        <label style="margin-top:14px">Photo de fond du menu <small class="hint">Importez une photo depuis votre ordinateur ou votre téléphone (elle est redimensionnée automatiquement)</small></label>
+        <div id="cover-box" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <div id="cover-prev" style="width:150px;height:84px;border-radius:10px;background:#eee center/cover no-repeat;border:1px solid #d9dce1"></div>
+          <div><input type="file" id="cover-file" accept="image/*" hidden>
+            <button type="button" class="btn s" onclick="$('cover-file').click()">📷 Importer une photo</button>
+            <button type="button" class="btn d" id="cover-del" onclick="coverRemove()">Retirer</button>
+            <div class="hint" id="cover-msg"></div></div>
+        </div>
+        <label>Logo du restaurant <small class="hint">Affiché en haut de votre menu, sur une pastille blanche. Idéalement un PNG (fond transparent possible).</small></label>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <div id="logo-prev" style="width:150px;height:84px;border-radius:10px;background:#fff center/contain no-repeat;border:1px solid #d9dce1"></div>
+          <div><input type="file" id="logo-file" accept="image/*" hidden>
+            <button type="button" class="btn s" onclick="$('logo-file').click()">🖼️ Importer mon logo</button>
+            <button type="button" class="btn d" id="logo-del" onclick="logoRemove()">Retirer</button>
+            <div class="hint" id="logo-msg"></div></div>
+        </div>
+        <label style="margin-top:14px">Couleurs de votre marque <small class="hint">Deux couleurs pour garder votre identité : la 1re pour les titres, boutons et catégories actives ; la 2e pour les accents (filets, étoiles, bandeau du titre).</small></label>
+        <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center">
+          <div><input type="color" id="col1" value="#1a1a1a" oninput="D.colors.c1=this.value"> <b style="font-size:.85rem">Couleur 1</b> <button type="button" class="btn" onclick="colReset('c1')" style="padding:4px 10px">Par défaut</button></div>
+          <div><input type="color" id="col2" value="#d4af37" oninput="D.colors.c2=this.value"> <b style="font-size:.85rem">Couleur 2</b> <button type="button" class="btn" onclick="colReset('c2')" style="padding:4px 10px">Par défaut</button></div>
+        </div>
+        <div class="hint" id="col-msg"></div>
       </div>
     </section>
 
@@ -180,28 +212,6 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <label>🇬🇧 Slogan en anglais <small class="hint">Facultatif</small></label><input type="text" id="in-tag-en">
         <label>Titre du menu <small class="hint">Le titre affiché dans la pastille, sous le nom (ex : Menu de la semaine)</small></label><input type="text" id="title">
         <label>🇬🇧 Titre en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><input type="text" id="title-en">
-        <label>Photo de fond du menu <small class="hint">Importez une photo depuis votre ordinateur ou votre téléphone (elle est redimensionnée automatiquement)</small></label>
-        <div id="cover-box" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-          <div id="cover-prev" style="width:150px;height:84px;border-radius:10px;background:#eee center/cover no-repeat;border:1px solid #d9dce1"></div>
-          <div><input type="file" id="cover-file" accept="image/*" hidden>
-            <button type="button" class="btn s" onclick="$('cover-file').click()">📷 Importer une photo</button>
-            <button type="button" class="btn d" id="cover-del" onclick="coverRemove()">Retirer</button>
-            <div class="hint" id="cover-msg"></div></div>
-        </div>
-        <label>Logo du restaurant <small class="hint">Affiché en haut de votre menu, sur une pastille blanche. Idéalement un PNG (fond transparent possible).</small></label>
-        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-          <div id="logo-prev" style="width:150px;height:84px;border-radius:10px;background:#fff center/contain no-repeat;border:1px solid #d9dce1"></div>
-          <div><input type="file" id="logo-file" accept="image/*" hidden>
-            <button type="button" class="btn s" onclick="$('logo-file').click()">🖼️ Importer mon logo</button>
-            <button type="button" class="btn d" id="logo-del" onclick="logoRemove()">Retirer</button>
-            <div class="hint" id="logo-msg"></div></div>
-        </div>
-        <label style="margin-top:14px">Couleurs de votre marque <small class="hint">Deux couleurs pour garder votre identité : la 1re pour les titres, boutons et catégories actives ; la 2e pour les accents (filets, étoiles, bandeau du titre).</small></label>
-        <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center">
-          <div><input type="color" id="col1" value="#1a1a1a" oninput="D.colors.c1=this.value"> <b style="font-size:.85rem">Couleur 1</b> <button type="button" class="btn" onclick="colReset('c1')" style="padding:4px 10px">Par défaut</button></div>
-          <div><input type="color" id="col2" value="#d4af37" oninput="D.colors.c2=this.value"> <b style="font-size:.85rem">Couleur 2</b> <button type="button" class="btn" onclick="colReset('c2')" style="padding:4px 10px">Par défaut</button></div>
-        </div>
-        <div class="hint" id="col-msg"></div>
       </div>
       <div class="card">
         <h3>🕒 Horaires d'ouverture</h3><p class="sub">Cliquez sur un jour pour l'ouvrir ou le fermer, puis ajoutez vos créneaux (midi, soir…). Le menu affiche « Ouvert maintenant » automatiquement.</p>
@@ -265,7 +275,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
     </div>
   </main>
 
-  <aside><div class="stk"><div class="phone"><div class="pvbox"><iframe id="pv" title="Aperçu client"></iframe></div></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour à chaque publication</span></p><div class="themes"><span>🎨 Design du menu</span><div class="tb"><button data-t="standard" onclick="setTheme('standard')"><i style="background:linear-gradient(135deg,#f7971e,#ffd200)"></i>Standard</button><button data-t="luxe" onclick="setTheme('luxe')"><i style="background:linear-gradient(135deg,#121212,#d4af5a)"></i>Luxe</button><button data-t="classique" onclick="setTheme('classique')"><i style="background:linear-gradient(135deg,#8c2f26,#f6efe2)"></i>Classique</button></div></div><div class="themes"><span>📑 Affichage des catégories</span><div class="tb" id="tm"><button data-m="scroll" onclick="setTabs('scroll')">Une ligne</button><button data-m="wrap" onclick="setTabs('wrap')">Plusieurs lignes</button><button data-m="menu" onclick="setTabs('menu')">☰ Liste</button></div></div></div></aside>
+  <aside><div class="stk"><div class="phone"><div class="pvbox"><iframe id="pv" title="Aperçu client"></iframe></div></div><p style="text-align:center;color:#444;font-size:.85rem;font-weight:600;margin-top:10px">📱 Ce que voit le client en scannant le QR code<br><span style="font-weight:400;color:#777;font-size:.78rem">se met à jour à chaque publication</span></p></div></aside>
 </div>
 <div class="mbg" id="jo" hidden onclick="if(event.target===this)closeJo()">
   <div class="mbox">
