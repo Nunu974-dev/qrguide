@@ -1159,42 +1159,68 @@ app.post('/billing/invoices', async (req, res) => {
 // Option « menu à imprimer » : gratuite 3 mois après la création du compte, ensuite 2 € HT par mois (24 € HT par an
 // pour un abonnement annuel), ajoutée à l'abonnement Stripe en cours, sans prorata (facturée dès la prochaine échéance).
 // ===========================
+// Ajoute la ligne « option menu à imprimer » à l'abonnement Stripe du client (2 € HT/mois, 24 € HT/an si abonnement annuel) et marque l'option active
+async function activatePrintOption(uid, u, by) {
+    const ref = admin.firestore().collection('users').doc(uid);
+    if (u.printOption && u.printOption.active) return { already: true };
+    if (!u.stripeSubscriptionId) { const e = new Error('Aucun abonnement payant lié à ce compte : contactez-nous à contact@qrguide.fr pour activer cette option.'); e.status = 400; throw e; }
+    const sub = await stripe.subscriptions.retrieve(u.stripeSubscriptionId);
+    if (!['active', 'trialing', 'past_due'].includes(sub.status)) { const e = new Error('Votre abonnement n\'est pas actif : contactez-nous à contact@qrguide.fr.'); e.status = 400; throw e; }
+    const main = mainItem(sub);
+    const interval = main && main.price && main.price.recurring ? main.price.recurring.interval : 'month';
+    const cfgRef = admin.firestore().collection('config').doc('print-option');
+    const cfg = await cfgRef.get();
+    let productId = cfg.exists ? cfg.data().productId : null;
+    if (!productId) {
+        const prod = await stripe.products.create({ name: 'Option menu à imprimer QR Guide (HT)', metadata: { qg_option: 'print' } });
+        productId = prod.id; await cfgRef.set({ productId });
+    }
+    const item = await stripe.subscriptionItems.create({
+        subscription: sub.id, quantity: 1, proration_behavior: 'none', metadata: { qg_option: 'print' },
+        price_data: { currency: 'eur', product: productId, unit_amount: interval === 'year' ? 2400 : 200, recurring: { interval } }
+    });
+    await ref.set({ printOption: { active: true, since: admin.firestore.FieldValue.serverTimestamp(), itemId: item.id, interval, by: by || 'client' } }, { merge: true });
+    try {
+        await deliverMail({ from: '"QR Guide" <' + process.env.SMTP_USER + '>', to: 'contact@qrguide.fr', subject: '🖨️ Option menu à imprimer activée : ' + (u.company || u.displayName || u.email),
+            text: 'L\'option « menu à imprimer » est activée pour ' + (u.company || u.displayName || '') + ' (' + (u.email || '') + ') par ' + (by === 'admin' ? 'l\'administrateur' : 'le client') + ' : ' + (interval === 'year' ? '24 € HT par an' : '2 € HT par mois') + ', ajoutée à son abonnement Stripe ' + sub.id + '.' });
+    } catch (e) { console.error('mail option:', e.message); }
+    return { ok: true };
+}
 app.post('/billing/print-option', async (req, res) => {
     try {
         const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
         if (!token) return res.status(401).json({ error: 'Non connecté' });
         const decoded = await admin.auth().verifyIdToken(token);
-        const ref = admin.firestore().collection('users').doc(decoded.uid);
-        const snap = await ref.get();
-        const u = snap.exists ? snap.data() : {};
-        if (u.printOption && u.printOption.active) return res.json({ ok: true, already: true });
-        if (!u.stripeSubscriptionId) return res.status(400).json({ error: 'Aucun abonnement payant lié à ce compte : contactez-nous à contact@qrguide.fr pour activer cette option.' });
-        const sub = await stripe.subscriptions.retrieve(u.stripeSubscriptionId);
-        if (!['active', 'trialing', 'past_due'].includes(sub.status)) return res.status(400).json({ error: 'Votre abonnement n\'est pas actif : contactez-nous à contact@qrguide.fr.' });
-        const main = mainItem(sub);
-        const interval = main && main.price && main.price.recurring ? main.price.recurring.interval : 'month';
-        const cfgRef = admin.firestore().collection('config').doc('print-option');
-        let cfg = await cfgRef.get(), productId = cfg.exists ? cfg.data().productId : null;
-        if (!productId) {
-            const prod = await stripe.products.create({ name: 'Option menu à imprimer QR Guide (HT)', metadata: { qg_option: 'print' } });
-            productId = prod.id; await cfgRef.set({ productId });
-        }
-        const item = await stripe.subscriptionItems.create({
-            subscription: sub.id, quantity: 1, proration_behavior: 'none', metadata: { qg_option: 'print' },
-            price_data: { currency: 'eur', product: productId, unit_amount: interval === 'year' ? 2400 : 200, recurring: { interval } }
-        });
-        await ref.set({ printOption: { active: true, since: admin.firestore.FieldValue.serverTimestamp(), itemId: item.id, interval } }, { merge: true });
-        try {
-            await deliverMail({ from: '"QR Guide" <' + process.env.SMTP_USER + '>', to: 'contact@qrguide.fr', subject: '🖨️ Option menu à imprimer activée : ' + (u.company || u.displayName || u.email),
-                text: 'Le client ' + (u.company || u.displayName || '') + ' (' + (u.email || '') + ') a activé l\'option « menu à imprimer » : ' + (interval === 'year' ? '24 € HT par an' : '2 € HT par mois') + ', ajoutée à son abonnement Stripe ' + sub.id + '.' });
-        } catch (e) { console.error('mail option:', e.message); }
-        res.json({ ok: true });
+        const snap = await admin.firestore().collection('users').doc(decoded.uid).get();
+        const r = await activatePrintOption(decoded.uid, snap.exists ? snap.data() : {}, 'client');
+        res.json({ ok: true, already: !!r.already });
     } catch (e) {
         console.error('❌ billing/print-option:', e.message);
         res.status(e.status || 500).json({ error: e.message });
     }
 });
-// Retire l'option « menu à imprimer » d'un client : supprime la ligne de son abonnement Stripe (sans prorata) et remet le verrou
+// Admin : active l'option pour un client, facturée (ligne à 2 € dans Stripe) ou offerte (aucune facturation)
+app.post('/admin/print-option-set', async (req, res) => {
+    try {
+        const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        if (!token) return res.status(401).json({ error: 'Non connecté' });
+        const decoded = await admin.auth().verifyIdToken(token);
+        const fs = admin.firestore();
+        const me = await fs.collection('users').doc(decoded.uid).get();
+        if (!me.exists || me.data().role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs' });
+        const body = req.body || {}, ref = fs.collection('users').doc(body.uid || '-'), cu = await ref.get();
+        if (!cu.exists) return res.status(404).json({ error: 'Client introuvable' });
+        if (body.mode === 'free') {
+            await ref.set({ printOption: { active: true, free: true, since: admin.firestore.FieldValue.serverTimestamp(), by: 'admin' } }, { merge: true });
+            return res.json({ ok: true, mode: 'free' });
+        }
+        const r = await activatePrintOption(cu.id, cu.data(), 'admin');
+        res.json({ ok: true, mode: 'billed', already: !!r.already });
+    } catch (e) {
+        console.error('❌ print-option-set:', e.message);
+        res.status(e.status || 500).json({ error: e.message });
+    }
+});
 app.post('/admin/print-option-remove', async (req, res) => {
     try {
         const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');

@@ -247,12 +247,12 @@ function accRender() {
             const po = !!(u.printOption && u.printOption.active);
             let until = null; if (u.createdAt && u.createdAt.toDate) { until = new Date(u.createdAt.toDate()); until.setMonth(until.getMonth() + 3); }
             const d = until ? until.toLocaleDateString('fr-FR') : '';
-            const st = po ? '<b style="color:#1e7a45">✓ activée (2 € HT/mois)</b>'
+            const st = po ? '<b style="color:#1e7a45">✓ activée ' + (u.printOption.free ? '(offerte, sans facturation)' : '(2 € HT/mois)') + '</b>'
                 : !until ? '<b>offerte (date de création inconnue)</b>'
                 : Date.now() < until.getTime() ? '<b style="color:#1e7a45">🎁 offerte jusqu\'au ' + d + '</b>'
                 : '<b style="color:#c0392b">🔒 verrouillée depuis le ' + d + '</b>';
             const open = accResto[u.id] ? `<a class="cl-btn" href="../menu-print.html?id=${u.id}" target="_blank" rel="noopener">🖨️ Ouvrir le menu à imprimer</a>` : '<span class="cl-muted">Menu pas encore créé</span>';
-            return `<div class="cl-line"><span>🖨️ Menu à imprimer</span>${st}</div><div class="cl-act-tags" style="margin-bottom:6px">${open}${po ? btn('', `accPrintOptionRemove('${u.id}')`, '✖ Retirer l\'option', 'Supprime la ligne à 2 € de l\'abonnement Stripe du client et verrouille de nouveau le menu à imprimer') : ''}</div>`;
+            return `<div class="cl-line"><span>🖨️ Menu à imprimer</span>${st}</div><div class="cl-act-tags" style="margin-bottom:6px">${open}${po ? btn('', `accPrintOptionRemove('${u.id}')`, '✖ Retirer l\'option', 'Supprime la ligne à 2 € de l\'abonnement Stripe du client (le cas échéant) et verrouille de nouveau le menu à imprimer') : btn('primary', `accPrintOptionSet('${u.id}','billed')`, '✅ Activer (2 € HT/mois)', 'Ajoute une ligne à 2 € HT par mois à l\'abonnement Stripe du client (24 € par an si abonnement annuel), sans prorata') + btn('', `accPrintOptionSet('${u.id}','free')`, '🎁 Offrir', 'Active l\'option sans aucune facturation')}</div>`;
         })();
 
         // ---- Bloc « Activité » : ce qu'il consomme ----
@@ -398,6 +398,23 @@ async function accBillingDay(uid) {
         st.textContent = '✓ Prochain prélèvement le ' + new Date(j.nextBilling * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ', puis le ' + day + ' de chaque mois';
     } catch (e) {
         st.className = 'adm-state err'; st.textContent = 'Changement impossible : ' + e.message; console.error(e);
+    }
+}
+
+// Active l'option « menu à imprimer » pour un client : facturée (ligne Stripe) ou offerte
+async function accPrintOptionSet(uid, mode) {
+    const u = accUsers.find(x => x.id === uid), st = document.getElementById('adm-st-' + uid), nom = u.company || u.displayName || '';
+    if (!confirm(mode === 'free' ? 'Offrir l\'option « menu à imprimer » à ' + nom + ' ?\n\nAucune facturation.' : 'Activer l\'option « menu à imprimer » pour ' + nom + ' ?\n\nUne ligne à 2 € HT par mois (24 € HT par an si abonnement annuel) est ajoutée à son abonnement Stripe, sans prorata, dès la prochaine échéance.')) return;
+    st.className = 'adm-state'; st.textContent = 'Activation en cours… (le serveur peut mettre 30 s à se réveiller)';
+    try {
+        const token = await auth.currentUser.getIdToken();
+        const r = await fetch(ACC_BACKEND + '/admin/print-option-set', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ uid, mode }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+        u.printOption = { active: true, free: mode === 'free' }; accRender();
+        const st2 = document.getElementById('adm-st-' + uid); if (st2) { st2.className = 'adm-state ok'; st2.textContent = '✓ Option activée' + (mode === 'free' ? ' (offerte)' : ' (2 € HT/mois ajoutés à l\'abonnement Stripe)'); }
+    } catch (e) {
+        st.className = 'adm-state err'; st.textContent = 'Activation impossible : ' + e.message; console.error(e);
     }
 }
 
