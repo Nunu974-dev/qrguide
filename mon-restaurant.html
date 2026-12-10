@@ -183,7 +183,8 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
       <div class="card" id="promocard">
         <h3>Promotions</h3><p class="sub">Affichée sur le menu, avec le prix barré sur les plats de la catégorie.</p>
         <label class="dispo"><input type="checkbox" id="pr-on"> Activer la promotion</label>
-        <label>Catégorie concernée <small class="hint">La remise s'applique à tous les plats de cette catégorie</small></label><select id="pr-cat" style="border:1px solid #d9dce1;border-radius:8px;padding:9px"></select>
+        <label>Catégorie concernée</label><select id="pr-cat" onchange="prCat()" style="border:1px solid #d9dce1;border-radius:8px;padding:9px"></select>
+        <label>Produits concernés <small class="hint">Cochez un ou plusieurs produits de la catégorie. Rien de coché = tous les produits de la catégorie</small></label><div id="pr-items" style="max-height:220px;overflow:auto;border:1px solid #d9dce1;border-radius:8px;padding:6px 10px"></div>
         <label>Remise <small class="hint">En pourcentage, ou en euros retirés du prix de chaque plat de la catégorie</small></label>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select id="pr-type" onchange="prType()" style="border:1px solid #d9dce1;border-radius:8px;padding:9px"><option value="pct">En pourcentage (%)</option><option value="eur">En euros (€) par plat</option></select><input type="text" id="pr-pct" style="max-width:100px"><b id="pr-unit">%</b></div>
         <label>Message affiché aux clients <small class="hint">Ex : Happy hour 17h-19h : -20 % sur les boissons</small></label><input type="text" id="pr-label">
@@ -321,7 +322,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="js/services.js?v=4.0.0"></script>
-<script src="js/resto-common.js?v=13"></script>
+<script src="js/resto-common.js?v=14"></script>
 <script>
 var $=function(i){return document.getElementById(i)},esc=RC.esc,pnum=RC.pnum;
 var D=null,uid=null,acct=null,adminMode=false,saved=false,statsDone=false,joChecked=false;
@@ -482,7 +483,13 @@ async function printActivate(){
 }
 function prUnit(){$('pr-unit').textContent=$('pr-type').value==='eur'?'€':'%'}
 function prType(){var t=$('pr-type').value;$('pr-pct').value=t==='eur'?(D.promo.eur||''):(D.promo.pct||20);prUnit()}
-function promoCats(){$('pr-cat').innerHTML=D.categories.map(function(c){return '<option'+(c.name===D.promo.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
+function prItems(){
+  var c=D.categories.filter(function(x){return x.name===$('pr-cat').value})[0],sel=D.promo.items||[];
+  $('pr-items').innerHTML=c&&c.items.filter(function(i){return (i.nom||'').trim()}).length?c.items.filter(function(i){return (i.nom||'').trim()}).map(function(i){var k=D.categories.indexOf(c)+'-'+c.items.indexOf(i);return '<label class="dispo" style="padding:4px 0;display:block"><input type="checkbox" '+(sel.indexOf(i.nom)>-1?'checked':'')+' onchange="prPick('+JSON.stringify(i.nom).replace(/"/g,'&quot;')+',this.checked)"> '+esc(i.nom)+(i.prix?' <small style="color:#777">'+esc(i.prix)+' €</small>':'')+'</label>'}).join(''):'<small style="color:#777">Aucun produit dans cette catégorie.</small>';
+}
+function prPick(nom,on){var a=D.promo.items=D.promo.items||[],i=a.indexOf(nom);if(on&&i<0)a.push(nom);if(!on&&i>-1)a.splice(i,1)}
+function prCat(){D.promo.cat=$('pr-cat').value;D.promo.items=[];prItems()}
+function promoCats(){$('pr-cat').innerHTML=D.categories.map(function(c){return '<option'+(c.name===D.promo.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('');prItems()}
 function cats(){
   $('cats').innerHTML=D.categories.map(function(c,ci){
     return '<div class="cat'+(c.hide?' ishid':'')+'"><label class="cat-h-l">Nom de la catégorie <small class="hint">Ex : Entrées, Plats, Desserts, Boissons</small></label><div class="cat-h"><input type="text" value="'+esc(c.name)+'" oninput="D.categories['+ci+'].name=this.value"><label class="hid"><input class="keep" type="checkbox" '+(c.hide?'checked':'')+' onchange="D.categories['+ci+'].hide=this.checked;cats()"> Masquer sur le QR</label><button class="btn d" onclick="delCat('+ci+')">Supprimer la catégorie</button></div>'+tmCat(c,ci)+
@@ -627,7 +634,7 @@ async function publish(){
   if(!name){toast('Indiquez le nom du restaurant (Infos & horaires)',true);goPane('infos');return}
   D.title=$('title').value;D.title_en=$('title-en').value;
   D.special={on:$('sp-on').checked,note:$('sp-note').value.trim(),note_en:$('sp-note-en').value.trim(),text:$('sp-text').value,text_en:$('sp-text-en').value,price:$('sp-price').value};
-  D.promo={on:$('pr-on').checked,cat:$('pr-cat').value,type:$('pr-type').value,pct:$('pr-type').value==='pct'?pnum($('pr-pct').value):(D.promo.pct||20),eur:$('pr-type').value==='eur'?String(pnum($('pr-pct').value)):(D.promo.eur||''),label:$('pr-label').value,label_en:$('pr-label-en').value};
+  D.promo={on:$('pr-on').checked,cat:$('pr-cat').value,items:(D.promo.items||[]),type:$('pr-type').value,pct:$('pr-type').value==='pct'?pnum($('pr-pct').value):(D.promo.pct||20),eur:$('pr-type').value==='eur'?String(pnum($('pr-pct').value)):(D.promo.eur||''),label:$('pr-label').value,label_en:$('pr-label-en').value};
   D.name=name;D.tagline=$('in-tag').value;D.tagline_en=$('in-tag-en').value;D.hours=$('in-hours').value;D.hours_en=$('in-hours-en').value;D.phone=$('in-phone').value;D.address=$('in-address').value.trim();D.instagram=$('in-insta').value.trim();D.facebook=$('in-fb').value.trim();D.wifi_ssid=$('in-wifi-ssid').value.trim();D.wifi_pass=$('in-wifi-pass').value.trim();D.reviewUrl=$('in-review').value.trim();
   D.categories.forEach(function(c){c.items=c.items.filter(function(i){return (i.nom||'').trim()})});
   D.allergens.list=D.allergens.list.filter(function(a){return (a.name||'').trim()});

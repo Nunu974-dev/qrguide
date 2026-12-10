@@ -138,7 +138,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="js/resto-common.js?v=13"></script>
+<script src="js/resto-common.js?v=14"></script>
 <script src="js/jorders-menu.js?v=4"></script>
 <script>
 const esc = RC.esc, $ = id => document.getElementById(id);
@@ -157,13 +157,14 @@ const XS = (fr, ov) => (tgt && ov ? X(fr, ov) : ALG() ? RC.starText(fr, ALG(), f
 const pick = (it, en, es, de) => (tgt === 'en' ? it[en] : tgt === 'es' ? it[es] : tgt === 'de' ? it[de] : '');
 function setLang(l) { if (l !== 'fr' || QGT.auto) { QGT.go(l); return; } lang = l; $('l-fr').className = l === 'fr' ? 'on' : ''; $('l-en').className = l === 'en' ? 'on' : ''; render(); }
 // Remise de la catégorie en promotion : en % ou en € par plat ; renvoie la fonction « prix remisé », ou null
-const promoOf = c => {
+const promoOf = (c, it) => {
   const pr = D.promo; if (!pr.on || pr.cat !== c.name) return null;
+  if (pr.items && pr.items.length && !pr.items.includes(it.nom)) return null;   // seulement les produits choisis (sinon toute la catégorie)
   if (pr.type === 'eur') { const e = RC.pnum(pr.eur); return e > 0 ? b => Math.max(0, b - e) : null; }
   const p = +pr.pct || 0; return p > 0 ? b => b * (1 - p / 100) : null;
 };
 function priceHtml(c, it) {
-  const b = RC.pnum(it.prix), f = promoOf(c);
+  const b = RC.pnum(it.prix), f = promoOf(c, it);
   if (!it.prix) return '';
   return f ? '<span class="old">' + RC.fmt(b) + '</span>' + RC.fmt(f(b)) : esc(it.prix) + ' €';
 }
@@ -206,8 +207,8 @@ function render() {
   if (linked) { $('promo').innerHTML = ''; $('special').innerHTML = ''; $('tabs').innerHTML = ''; $('tabs').hidden = true; return; }
 
   // Bandeau promotion : « -20 % sur Salades » (catégorie + remise saisies) suivi du message libre ; pas de doublon si le message contient déjà le pourcentage
-  const pr = D.promo, prVal = pr.type === 'eur' ? RC.pnum(pr.eur) : (+pr.pct || 0), prHas = pr.cat && prVal > 0 && D.categories.some(c => c.name === pr.cat), prMsg = (tgt === 'en' && pr.label_en) || pr.label || '';
-  const prAuto = prHas && !/[%€]/.test(prMsg) ? '−' + (pr.type === 'eur' ? RC.fmt(prVal) : prVal + ' %') + ' ' + T.fr.promoOn + ' ' + pr.cat : '';
+  const pr = D.promo, prSel = (pr.items || []).filter(n => (D.categories.find(c => c.name === pr.cat) || { items: [] }).items.some(i => i.nom === n && !i.hide)), prVal = pr.type === 'eur' ? RC.pnum(pr.eur) : (+pr.pct || 0), prHas = pr.cat && prVal > 0 && D.categories.some(c => c.name === pr.cat), prMsg = (tgt === 'en' && pr.label_en) || pr.label || '';
+  const prAuto = prHas && !/[%€]/.test(prMsg) ? '−' + (pr.type === 'eur' ? RC.fmt(prVal) : prVal + ' %') + ' ' + T.fr.promoOn + ' ' + (prSel.length === 1 ? prSel[0] : prSel.length > 1 ? prSel.join(', ') : pr.cat) : '';
   $('promo').innerHTML = pr.on && (prAuto || pr.label) ? '<div class="promo">🏷️ ' + (prAuto ? esc(prAuto) + (pr.label ? ' · ' : '') : '') + (pr.label ? X(pr.label, tgt === 'en' && pr.label_en) : '') + '</div>' : '';
   const sp = D.special;
   $('special').innerHTML = sp.on && sp.text ? '<div class="special"><div>' + (sp.note ? '<small>' + X(sp.note, tgt === 'en' && (sp.note_en || (RC.SPECIAL_PRESETS.find(x => x.fr === sp.note) || {}).en)) + '</small>' : '') + '<div style="font-weight:600;margin-top:4px">' + X(sp.text, tgt === 'en' && sp.text_en) + '</div></div>' + (sp.price ? '<div class="right"><b>' + esc(sp.price) + ' €</b></div>' : '') + '</div>' : '';
