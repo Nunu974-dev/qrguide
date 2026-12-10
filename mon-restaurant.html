@@ -105,6 +105,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <div class="wrap">
   <nav class="side">
     <a class="on" data-p="menu">📋 Ma carte</a>
+    <a data-p="allergens" style="margin-left:18px;font-size:.92rem">↳ ⚠️ Allergènes</a>
     <a data-p="orders">🧾 Commandes</a>
     <a data-p="promo">🏷️ Promotions</a>
     <a data-p="special">⭐ Mise en avant</a>
@@ -122,6 +123,18 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <h3>Ma carte</h3><p class="sub">À modifier chaque jour ou chaque semaine. Décochez « Disponible » en cas de rupture.</p>
         <div id="cats" style="margin-top:16px"></div>
         <button class="btn s" onclick="addCat()">+ Ajouter une catégorie</button>
+      </div>
+    </section>
+
+    <section class="pane" id="p-allergens">
+      <div class="card">
+        <h3>⚠️ Allergènes</h3>
+        <p class="sub">Listez vos allergènes et, pour chacun, les ingrédients qui en contiennent. Sur votre carte, une étoile <b style="color:#c0392b">*</b> apparaît après chaque ingrédient concerné (dans le nom et la description des plats), avec la liste des allergènes en bas de page.</p>
+        <label class="dispo" style="margin:12px 0"><input type="checkbox" id="al-on" onchange="D.allergens.on=this.checked"> <b>Afficher les étoiles et la liste des allergènes sur ma carte</b></label>
+        <div id="al-list"></div>
+        <button class="btn s" onclick="alAdd()">+ Ajouter un allergène</button>
+        <button class="btn" style="margin-left:8px" onclick="alReset()">Remettre la liste par défaut</button>
+        <p class="sub" style="margin-top:14px">Les ingrédients sont recherchés dans le texte de vos plats (sans tenir compte des accents ni des majuscules). Vérifiez la liste : c'est vous qui restez responsable de l'information donnée à vos clients. Cliquez ensuite sur « Publier ».</p>
       </div>
     </section>
 
@@ -291,7 +304,7 @@ auth.onAuthStateChanged(async function(user){
     $('loading').hidden=true;$('app').hidden=false;
     if(adminMode){var bn=document.createElement('div');bn.style.cssText='background:#1a1a1a;color:#d4af37;padding:10px 16px;font-weight:700;text-align:center;font-size:.9rem';bn.innerHTML='🛠️ Mode administrateur : vous modifiez le menu de '+esc(u.company||u.displayName||u.email||'ce client')+' · <a href="demo-guide/admin.html" style="color:#fff">Retour à l\'admin</a>';document.body.insertBefore(bn,document.body.firstChild)}
     RC.injectCss(RC.HED_CSS);RC.hoursEditor($('hours-ed'),D);presets();
-    fill();applyMode();markTheme();qr();pvReload();
+    alRender();fill();applyMode();markTheme();qr();pvReload();
   }catch(e){console.error(e);$('loading').innerHTML='Impossible de charger votre tableau de bord ('+esc(e.message||e)+'). <a href="mon-compte.html">Retour à mon espace</a>'}
 });
 
@@ -334,6 +347,15 @@ function tmItem(it,ci,ii){var on=tmOn(it),p='D.categories['+ci+'].items['+ii+']'
     '<b style="display:block;margin-top:10px">🇪🇸 Español</b>'+tmIn('Nom',p,'es',it.es)+tmIn('Description',p,'descEs',it.descEs)+
     '<b style="display:block;margin-top:10px">🇩🇪 Deutsch</b>'+tmIn('Nom',p,'de',it.de)+tmIn('Description',p,'descDe',it.descDe)+'</div>':'');
 }
+
+// ===== Allergènes =====
+function alRender(){
+  $('al-on').checked=!!D.allergens.on;
+  $('al-list').innerHTML=D.allergens.list.map(function(a,i){return '<div class="dish" style="margin-bottom:10px"><div class="row"><div><label>Allergène</label><input type="text" value="'+esc(a.name)+'" oninput="D.allergens.list['+i+'].name=this.value"></div><div style="flex:0 0 auto;align-self:flex-end"><button class="btn d" onclick="alDel('+i+')">Supprimer</button></div></div><label>Ingrédients concernés <small>séparés par des virgules (ex : crème, fromage, beurre)</small></label><input type="text" value="'+esc(a.kw)+'" oninput="D.allergens.list['+i+'].kw=this.value"></div>'}).join('');
+}
+function alAdd(){D.allergens.list.push({name:'',kw:''});alRender()}
+function alDel(i){D.allergens.list.splice(i,1);alRender()}
+function alReset(){if(confirm('Remettre la liste par défaut ? Vos modifications de la liste seront perdues.')){D.allergens.list=RC.algDefault();alRender()}}
 function promoCats(){$('pr-cat').innerHTML=D.categories.map(function(c){return '<option'+(c.name===D.promo.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')}
 function cats(){
   $('cats').innerHTML=D.categories.map(function(c,ci){
@@ -480,6 +502,7 @@ async function publish(){
   D.promo={on:$('pr-on').checked,cat:$('pr-cat').value,pct:pnum($('pr-pct').value),label:$('pr-label').value,label_en:$('pr-label-en').value};
   D.name=name;D.tagline=$('in-tag').value;D.tagline_en=$('in-tag-en').value;D.hours=$('in-hours').value;D.hours_en=$('in-hours-en').value;D.phone=$('in-phone').value;D.address=$('in-address').value.trim();D.instagram=$('in-insta').value.trim();D.facebook=$('in-fb').value.trim();D.wifi_ssid=$('in-wifi-ssid').value.trim();D.wifi_pass=$('in-wifi-pass').value.trim();D.reviewUrl=$('in-review').value.trim();
   D.categories.forEach(function(c){c.items=c.items.filter(function(i){return (i.nom||'').trim()})});
+  D.allergens.list=D.allergens.list.filter(function(a){return (a.name||'').trim()});
   var btn=$('pubbtn');btn.disabled=true;
   try{
     var payload=RC.serialize(D,uid);payload.updatedAt=firebase.firestore.FieldValue.serverTimestamp();

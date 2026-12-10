@@ -15,6 +15,44 @@ const RC = (() => {
 
     const str = v => (typeof v === 'string' ? v : (v == null ? '' : String(v)));
 
+    // ===== Allergènes : liste modifiable par le restaurateur ; chaque ingrédient qui en contient un reçoit une étoile (*) sur la carte =====
+    const ALG_DEFAULT = [
+        ['Gluten', 'pain, blé, farine, pâte, pâtes, pané, panure, burger, crêpe, gaufre, tartine, brioche, biscuit, croûton, semoule, tenders, gâteau, tarte, wrap'],
+        ['Crustacés', 'crevette, gambas, crabe, homard, langoustine, langouste, écrevisse'],
+        ['Œufs', 'œuf, oeuf, mayonnaise, mayo, meringue, aïoli, tiramisu'],
+        ['Poissons', 'poisson, thon, saumon, hoki, morue, cabillaud, anchois, sardine, espadon'],
+        ['Arachides', 'cacahuète, arachide'],
+        ['Soja', 'soja, tofu, edamame'],
+        ['Lait', 'lait, crème, fromage, parmesan, cheddar, brie, mozzarella, beurre, chantilly, yaourt, glace, béchamel, gruyère, emmental, chèvre, roquefort, nutella, chocolat blanc, crémeux, cheese, latte, cappuccino'],
+        ['Fruits à coque', 'noisette, amande, noix, pistache, pécan, cajou, nutella, praliné'],
+        ['Céleri', 'céleri'],
+        ['Moutarde', 'moutarde, vinaigrette'],
+        ['Sésame', 'sésame, tahini'],
+        ['Sulfites', 'vin, vinaigre'],
+        ['Lupin', 'lupin'],
+        ['Mollusques', 'moule, huître, calmar, poulpe, escargot, coquillage, saint-jacques']
+    ].map(a => ({ name: a[0], kw: a[1] }));
+    const algDefault = () => ALG_DEFAULT.map(a => ({ name: a.name, kw: a.kw }));
+    // une lettre = un caractère, sans accent ni majuscule (l'index reste le même que dans le texte d'origine)
+    const flat = t => Array.from(String(t)).map(c => { const l = c.toLowerCase(); if (l === 'œ') return 'o'; if (l === 'æ') return 'a'; const b = l.normalize('NFD').charAt(0); return b || l; }).join('');
+    const isLetter = c => /[a-z0-9]/.test(c || '');
+    // Texte HTML avec une étoile après chaque mot-ingrédient allergène ; `found` (Set) reçoit les allergènes rencontrés
+    function starText(text, list, found) {
+        const t = String(text == null ? '' : text), n = flat(t), stars = new Set();
+        (list || []).forEach(a => {
+            String(a.kw || '').split(',').map(k => flat(k.trim())).filter(k => k.length >= 3).forEach(k => {
+                let i = 0;
+                while ((i = n.indexOf(k, i)) !== -1) {
+                    if (!isLetter(n[i - 1])) { let e = i + k.length; while (isLetter(n[e])) e++; stars.add(e); if (found) found.add(a.name); }
+                    i += k.length;
+                }
+            });
+        });
+        let out = '', last = 0;
+        Array.from(stars).sort((x, y) => x - y).forEach(e => { out += esc(t.slice(last, e)) + '<span class="astar">*</span>'; last = e; });
+        return out + esc(t.slice(last));
+    }
+
     // Complète un document Firestore (ancien ou nouveau format) avec toutes les valeurs par défaut.
     // L'ancien format (special en texte simple, allergènes dans "allergenes") est converti sans perte.
     function normalize(raw) {
@@ -39,6 +77,7 @@ const RC = (() => {
             promo: { on: !!pr.on, cat: str(pr.cat), pct: pnum(pr.pct) || 20, label: str(pr.label), label_en: str(pr.label_en) },
             jorders: JORDERS_RE.test(r.jorders || '') ? r.jorders : '',
             jordersOn: r.jordersOn !== false,
+            allergens: { on: !!(r.allergens && r.allergens.on), list: (r.allergens && Array.isArray(r.allergens.list)) ? r.allergens.list.map(a => ({ name: str(a && a.name), kw: str(a && a.kw) })) : algDefault() },
             updated,
             categories: (Array.isArray(r.categories) ? r.categories : []).map(c => ({
                 name: str(c && c.name), en: str(c && c.en), es: str(c && c.es), de: str(c && c.de), hide: !!(c && c.hide),
@@ -62,7 +101,7 @@ const RC = (() => {
             name: d.name, tagline: d.tagline, tagline_en: d.tagline_en, title: d.title, title_en: d.title_en,
             special: d.special, hours: d.hours, hours_en: d.hours_en, hoursWeek: normWeek(d.hoursWeek).map(x => ({ o: x.o, s: x.s.map(p => ({ a: p[0], b: p[1] })) })), phone: d.phone, wifi: d.wifi,
             wifi_ssid: d.wifi_ssid, wifi_pass: d.wifi_pass, address: d.address, instagram: d.instagram, facebook: d.facebook,
-            cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn,
+            cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn, allergens: d.allergens,
             categories: d.categories.map(c => ({
                 name: c.name, en: c.en, es: c.es, de: c.de, hide: c.hide,
                 items: c.items.filter(i => (i.nom || '').trim()).map(i => ({
@@ -335,7 +374,7 @@ const RC = (() => {
     const menuUrl = uid => 'https://qrguide.fr/menu.html?id=' + encodeURIComponent(uid);
     const qrImg = (url, size) => 'https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 300) + 'x' + (size || 300) + '&data=' + encodeURIComponent(url);
 
-    return { esc, pnum, fmt, allEn, normalize, caisseOn, serialize, menuUrl, qrImg, THEMES, JORDERS_RE,
+    return { esc, pnum, fmt, allEn, starText, algDefault, normalize, caisseOn, serialize, menuUrl, qrImg, THEMES, JORDERS_RE,
         DAYS_FR, DAYS_EN, SHORT_FR, normWeek, emptyWeek, hasHours, openStatus, hoursSummary, infoHtml, INFO_CSS, HED_CSS, hoursEditor, copy: copyText,
         resizeImage, blobToDataUrl, SPECIAL_PRESETS, injectCss, HOME_CSS, homeCardHtml, scansStats };
 })();

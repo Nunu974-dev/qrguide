@@ -48,6 +48,11 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 .opt{color:var(--muted);font-size:.8rem;margin-top:3px}
 .badges{margin-top:5px;display:flex;gap:5px;flex-wrap:wrap}
 .badges:empty{display:none}
+.astar{color:#c0392b;font-weight:800;margin-left:1px}
+.alg{margin:26px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:.82rem;color:var(--muted)}
+.alg b{color:var(--ink)}
+.alg .chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.alg .chips span{background:var(--warm);color:var(--ink);border-radius:10px;padding:2px 9px;font-size:.75rem}
 .badge{font-size:.7rem;background:#fdecea;color:#c0392b;border-radius:10px;padding:2px 8px}
 .soldout{font-size:.7rem;background:#eee;color:#666;border-radius:10px;padding:2px 8px}
 .item b{white-space:nowrap}
@@ -107,6 +112,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
   <div id="menu"></div>
   <div id="info"></div>
   <a class="btn alt" id="review" target="_blank" rel="noopener" hidden></a>
+  <div id="alg" class="alg" hidden></div>
   <div class="powered"><span id="pw">Menu digital propulsé par</span><a href="https://qrguide.fr" class="lg"><img src="img/logo.png" alt="QRGUIDE.FR"></a></div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -125,6 +131,9 @@ const T = {
 let lang = 'fr', tgt = QGT.auto, D = null, linked = false, table = '';
 // Texte affiché : traduction manuelle du restaurateur si elle existe (protégée de Google), sinon le français que Google traduit
 const X = (fr, ov) => (tgt && ov ? '<span translate="no">' + esc(ov) + '</span>' : esc(fr));
+let found = new Set();
+const ALG = () => (D.allergens && D.allergens.on && !linked ? D.allergens.list : null);
+const XS = (fr, ov) => (tgt && ov ? X(fr, ov) : ALG() ? RC.starText(fr, ALG(), found) : esc(fr));
 const pick = (it, en, es, de) => (tgt === 'en' ? it[en] : tgt === 'es' ? it[es] : tgt === 'de' ? it[de] : '');
 function setLang(l) { if (l !== 'fr' || QGT.auto) { QGT.go(l); return; } lang = l; $('l-fr').className = l === 'fr' ? 'on' : ''; $('l-en').className = l === 'en' ? 'on' : ''; render(); }
 const pct = c => D.promo.on && D.promo.cat === c.name ? (+D.promo.pct || 0) : 0;
@@ -162,16 +171,20 @@ function render() {
   const sp = D.special;
   $('special').innerHTML = sp.on && sp.text ? '<div class="special"><div>' + (sp.note ? '<small>' + X(sp.note, tgt === 'en' && (sp.note_en || (RC.SPECIAL_PRESETS.find(x => x.fr === sp.note) || {}).en)) + '</small>' : '') + '<div style="font-weight:600;margin-top:4px">' + X(sp.text, tgt === 'en' && sp.text_en) + '</div></div>' + (sp.price ? '<div class="right"><b>' + esc(sp.price) + ' €</b></div>' : '') + '</div>' : '';
   const cats = D.categories.filter(c => !c.hide && c.items.some(i => !i.hide));
+  found = new Set();
   $('tabs').hidden = !cats.length;
   $('tabs').innerHTML = cats.map((c, i) => '<a href="#c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</a>').join('');
   $('menu').innerHTML = cats.map((c, i) => '<h2 id="c' + i + '">' + X(c.name, pick(c, 'en', 'es', 'de')) + '</h2>' + c.items.filter(it => !it.hide).map(it => {
     const off = it.dispo === false;
-    return '<div class="item' + (off ? ' off' : '') + '"><div><div class="n">' + X(it.nom, pick(it, 'en', 'es', 'de')) + '</div>' +
-      (it.desc ? '<div class="d">' + X(it.desc, pick(it, 'descEn', 'descEs', 'descDe')) + '</div>' : '') + optHtml(it) +
+    return '<div class="item' + (off ? ' off' : '') + '"><div><div class="n">' + XS(it.nom, pick(it, 'en', 'es', 'de')) + '</div>' +
+      (it.desc ? '<div class="d">' + XS(it.desc, pick(it, 'descEn', 'descEs', 'descDe')) + '</div>' : '') + optHtml(it) +
       '<div class="badges">' + (off ? '<span class="soldout">' + t.soldout + '</span>' : '') +
       (it.all ? it.all.split(',').filter(a => a.trim()).map(a => '<span class="badge">' + esc(a.trim()) + '</span>').join('') : '') +
       '</div></div><div class="right"><b>' + priceHtml(c, it) + '</b></div></div>';
   }).join('')).join('');
+  const al = $('alg'), names = D.allergens.list.map(a => a.name).filter(n => found.has(n));
+  al.hidden = !names.length;
+  al.innerHTML = names.length ? '<b>⚠️ Allergènes</b><br>Le signe <span class="astar">*</span> repère un ingrédient pouvant contenir un allergène.<div class="chips">' + names.map(n => '<span>' + esc(n) + '</span>').join('') + '</div><div style="margin-top:8px">Une question ? N\'hésitez pas à demander à notre équipe.</div>' : '';
 }
 const tabsWatch = () => document.querySelector('.tabs:not([hidden]), .jm-tabs');
 window.addEventListener('scroll', () => {
