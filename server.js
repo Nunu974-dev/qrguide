@@ -906,7 +906,9 @@ async function notifyAdminSubscription(uid, plan, session) {
     const c = snap.data();
     const esc = t => String(t || '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
     const hello = c.firstname ? 'Bonjour ' + esc(c.firstname) + ',' : 'Bonjour,';
-    const offre = plan === 'annuel' ? 'Formule annuelle : 98,90 € HT par an et par QR Guide' : 'Formule mensuelle : 9,89 € HT par mois et par QR Guide';
+    const fmtEur = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+    const unit = Number(c.unitPrice) > 0 ? Number(c.unitPrice) : (plan === 'annuel' ? PRICES.annuel : PRICES.mensuel);
+    const offre = plan === 'annuel' ? 'Formule annuelle : ' + fmtEur(unit) + ' € HT par an et par QR Guide' : 'Formule mensuelle : ' + fmtEur(unit) + ' € HT par mois et par QR Guide';
     const sv = c.services || {};
     const lines = [];
     if (sv.restaurant) lines.push('<b>🍽️ Restaurant</b> : votre carte en ligne (menu consultable par QR code, thèmes, français / anglais), horaires, photo de couverture, plat du jour ou mise en avant, promotions, Wi-Fi et contact, statistiques de scans. Votre QR code reste le même quand vous modifiez la carte.');
