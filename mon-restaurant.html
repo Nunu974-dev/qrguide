@@ -273,7 +273,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <p class="msgbox info" id="print-note" hidden>Publiez votre menu une première fois pour pouvoir l'imprimer.</p>
         <a class="btn p" id="qrprint2" href="#" target="_blank" onclick="return printClick()" style="text-decoration:none;display:inline-block;background:#8e44ad;color:#fff;font-size:1.05rem">🖨️ Ouvrir le menu à imprimer</a>
         <div class="hint" id="qrprint2-note" style="margin-top:8px"></div>
-        <p class="sub" style="margin-top:16px">Option <b>offerte pendant 3 mois</b> à partir de la création de votre compte, puis <b>2 € HT par mois</b> ajoutés à votre abonnement.</p>
+        <p class="sub" style="margin-top:16px">Option <b>offerte pendant 3 mois</b> à partir de la création de votre compte. Ensuite, elle devient une <b>option facultative</b> (2 € HT par mois) : vous êtes libre de l'activer ou non, rien n'est facturé sans votre accord.</p>
       </div>
     </section>
 
@@ -295,10 +295,11 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
   <div class="mbox">
     <button class="mx" onclick="$('po').hidden=true" aria-label="Fermer">✕</button>
     <h3>🖨️ Option « Menu à imprimer »</h3>
-    <p>Vos <b>3 mois offerts</b> sont terminés. Pour continuer à générer vos menus papier (A4, A3, plusieurs colonnes, PDF…) à chaque modification de votre carte :</p>
+    <p>Vos <b>3 mois offerts</b> sont terminés. Le menu à imprimer est désormais une <b>option facultative</b> : si vous souhaitez continuer à générer vos menus papier (A4, A3, plusieurs colonnes, PDF…) après chaque modification de votre carte, vous pouvez l'activer.</p>
     <p style="font-size:1.15rem;margin:10px 0"><b>2 € HT par mois</b> <small style="color:#666">(24 € HT par an si votre abonnement est annuel)</small></p>
-    <p>Elle est <b>ajoutée à votre abonnement en cours</b> (même moyen de paiement, aucune démarche), à partir de la prochaine échéance.</p>
-    <button class="btn p" id="po-ok" style="width:100%;margin-top:10px" onclick="printActivate()">✅ Activer l'option</button>
+    <p style="font-size:.9rem;color:#555">Rien n'est facturé sans votre accord, et votre menu en ligne n'est pas concerné. Si vous l'activez, elle s'ajoute à votre abonnement en cours (même moyen de paiement), à partir de la prochaine échéance.</p>
+    <button class="btn p" id="po-ok" style="width:100%;margin-top:10px" onclick="printActivate()">✅ Oui, activer l'option</button>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="$('po').hidden=true">Non merci, pas maintenant</button>
     <p id="po-msg" style="font-size:.88rem;margin:10px 0 0"></p>
   </div>
 </div>
@@ -457,12 +458,12 @@ async function dishPhoto(ci,ii,inp){
 }
 function dishPhotoDel(ci,ii){var it=D.categories[ci].items[ii];it.photo='';it.thumb='';cats();toast('Photo retirée : cliquez sur « Publier » pour valider')}
 
-// ===== Option « menu à imprimer » : 3 mois offerts, puis 2 € HT / mois ajoutés à l'abonnement =====
+// ===== Option « menu à imprimer » : 3 mois offerts, puis option facultative à 2 € HT / mois (ajoutée à l'abonnement si le client l'active) =====
 var PA={ok:true,state:'free'};
 function printUi(){
   var n2=$('qrprint2-note'),b2=$('qrprint2'),t='';if(!n2)return;
-  if(PA.state==='free'&&PA.until)t='Offert jusqu\'au '+PA.until.toLocaleDateString('fr-FR')+' · ensuite 2 € HT/mois';
-  else if(PA.state==='locked')t='Option payante : 2 € HT/mois';
+  if(PA.state==='free'&&PA.until)t='Offert jusqu\'au '+PA.until.toLocaleDateString('fr-FR')+' · ensuite en option facultative (2 € HT/mois)';
+  else if(PA.state==='locked')t='Option facultative : 2 € HT/mois si vous l\'activez';
   n2.textContent=t;
   b2.textContent=PA.state==='locked'?'🔒 Activer le menu à imprimer':'🖨️ Ouvrir le menu à imprimer';
 }

@@ -129,10 +129,10 @@ auth.onAuthStateChanged(async user => {
     const owner = !!ID && user.uid === ID.split('__')[0];
     if (owner && !(u.exists && u.data().role === 'admin')) {
       const pa = RC.printAccess(u.exists ? u.data() : {}, user);
-      if (pa.ok && pa.state === 'free' && pa.until) { $('trial').hidden = false; $('trial').textContent = '🎁 Option offerte jusqu\'au ' + pa.until.toLocaleDateString('fr-FR') + ' · ensuite 2 € HT/mois'; }
+      if (pa.ok && pa.state === 'free' && pa.until) { $('trial').hidden = false; $('trial').textContent = '🎁 Option offerte jusqu\'au ' + pa.until.toLocaleDateString('fr-FR') + ' · ensuite en option facultative (2 € HT/mois)'; }
       else if (pa.ok && pa.state === 'paid') { $('trial').hidden = false; $('trial').textContent = '✓ Option activée'; }
       $('back').href = 'mon-restaurant.html#print'; $('back').textContent = '← Mon tableau de bord';
-      if (!pa.ok) { msg('<h3>Option « Menu à imprimer »</h3><p>Vos 3 mois offerts sont terminés. Cette option coûte <b>2 € HT par mois</b>, ajoutée à votre abonnement.</p><p><a href="mon-restaurant.html#print">Activer l\'option depuis mon tableau de bord</a></p>'); return; }
+      if (!pa.ok) { msg('<h3>Option « Menu à imprimer »</h3><p>Vos 3 mois offerts sont terminés. Elle devient une <b>option facultative</b> à <b>2 € HT par mois</b>, que vous êtes libre d\'activer ou non.</p><p><a href="mon-restaurant.html#print">Activer l\'option depuis mon tableau de bord</a></p>'); return; }
     }
     if (!owner && (!u.exists || u.data().role !== 'admin')) { msg('<h3>Accès réservé</h3><p>Le menu papier est un service proposé par QR Guide.<br>Contactez-nous à <a href="mailto:contact@qrguide.fr">contact@qrguide.fr</a>.</p>'); return; }
     if (!ID) { msg('Restaurant non précisé. Ouvrez cette page depuis votre tableau de bord (« Menu à imprimer »).'); return; }
