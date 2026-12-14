@@ -230,9 +230,9 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <label>Facebook <small class="hint">Facultatif. Le nom de la page ou son lien</small></label><input type="text" id="in-fb">
       </div>
       <div class="card">
-        <h3>💡 Tips</h3><p class="sub">Un conseil ou une adresse à faire découvrir à vos clients, affiché en bas du menu.</p>
-        <label>Texte du tip <small class="hint">Facultatif. Ex : une autre adresse, un événement…</small></label><textarea id="in-tip" rows="4"></textarea>
-        <label>🇬🇧 Tip en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><textarea id="in-tip-en" rows="4"></textarea>
+        <h3>📢 Bandeau information</h3><p class="sub">Un message qui défile en haut du menu, sur toute la largeur (ex : une autre adresse, un événement, une promo). Laissez vide pour ne rien afficher.</p>
+        <label>Message du bandeau <small class="hint">Une phrase, sur une seule ligne</small></label><input type="text" id="in-tip">
+        <label>🇬🇧 Message en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><input type="text" id="in-tip-en">
       </div>
       <div class="card">
         <h3>📶 WiFi pour les clients</h3><p class="sub">Un bouton « Copier » permet au client de récupérer le mot de passe.</p>
@@ -327,7 +327,7 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="js/services.js?v=4.0.0"></script>
-<script src="js/resto-common.js?v=15"></script>
+<script src="js/resto-common.js?v=16"></script>
 <script>
 var $=function(i){return document.getElementById(i)},esc=RC.esc,pnum=RC.pnum;
 var D=null,uid=null,acct=null,adminMode=false,saved=false,statsDone=false,joChecked=false;

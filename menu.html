@@ -15,6 +15,13 @@ html{color-scheme:only light;background:var(--bg)}
 [hidden]{display:none!important}
 body{margin:0;font-family:Inter,sans-serif;background:var(--bg);color:var(--ink)}
 h1,h2,.n,.special b{font-family:var(--ff)}
+.band{position:fixed;top:0;left:0;right:0;z-index:40;height:34px;overflow:hidden;background:#1a1a1a;color:#fff;font-size:.85rem;font-weight:600;display:flex;align-items:center}
+.band .bt{display:flex;width:max-content;animation:bandscroll 28s linear infinite;will-change:transform}
+.band .bt span{white-space:nowrap;padding:0 3rem}
+@keyframes bandscroll{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.band .bt{animation:none}}
+body.has-band{padding-top:34px}
+body.has-band .top{top:44px}
 .top{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;z-index:35;pointer-events:none}
 .top .lang{pointer-events:auto;-webkit-backdrop-filter:blur(8px);background:rgba(26,26,26,.88);color:#fff;font-size:.8rem;font-weight:600;padding:8px 12px;border-radius:20px;backdrop-filter:blur(8px)}
 .lang button{background:none;border:0;color:#fff;opacity:.6;cursor:pointer;font-size:1rem;padding:0 4px}
@@ -114,6 +121,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <script src="js/menu-translate.js?v=2"></script>
 </head>
 <body class="th-standard">
+<div class="band" id="band" hidden><div class="bt"><span id="band-a"></span><span id="band-b" aria-hidden="true"></span></div></div>
 <div class="top"><span></span><div class="lang"><button id="l-fr" class="on" onclick="setLang('fr')">🇫🇷</button><button id="l-en" onclick="setLang('en')">🇬🇧</button><button id="l-es" onclick="setLang('es')">🇪🇸</button><button id="l-de" onclick="setLang('de')">🇩🇪</button></div></div>
 <header>
   <img id="logo" class="logo" alt="" hidden>
@@ -138,7 +146,7 @@ h2{color:var(--h2);text-transform:uppercase;letter-spacing:.06em;font-size:.95re
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="js/resto-common.js?v=15"></script>
+<script src="js/resto-common.js?v=16"></script>
 <script src="js/jorders-menu.js?v=4"></script>
 <script>
 const esc = RC.esc, $ = id => document.getElementById(id);
@@ -201,6 +209,9 @@ function render() {
   $('title').innerHTML = X(D.title, tgt === 'en' && D.title_en);
   const u = D.updated ? new Date(D.updated) : null;
   $('upd').textContent = u ? t.upd + u.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const bandTxt = (tgt === 'en' && D.tip_en ? D.tip_en : D.tip || '').replace(/\s*\n+\s*/g, ' · ').trim();
+  $('band').hidden = !bandTxt; document.body.classList.toggle('has-band', !!bandTxt);
+  if (bandTxt) { const h = '📢 ' + (tgt && tgt === 'en' && D.tip_en ? '<span translate="no">' + esc(bandTxt) + '</span>' : esc(bandTxt)); $('band-a').innerHTML = h; $('band-b').innerHTML = h; }
   $('info').innerHTML = RC.infoHtml(D, tgt === 'en' ? 'en' : 'fr');
   const r = $('review');
   if (/^https?:\/\//.test(D.reviewUrl)) { r.hidden = false; r.textContent = t.review; r.href = D.reviewUrl; } else r.hidden = true;

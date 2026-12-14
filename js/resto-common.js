@@ -216,8 +216,6 @@ const RC = (() => {
             parts.push('<div class="rcard">' + (d.address ? '<h3>📍 ' + (en ? 'Find us' : 'Nous trouver') + '</h3><p class="hnote" style="margin:0 0 12px;font-size:.92rem;color:var(--ink)">' + esc(d.address) + '</p>' : '<h3>📞 Contact</h3>') +
                 '<div class="racts">' + acts.join('') + '</div>' + (d.phone ? '<p class="hnote" style="margin:10px 0 0;text-align:center">' + esc(d.phone) + '</p>' : '') + '</div>');
         }
-        const tip = en && d.tip_en ? d.tip_en : d.tip;
-        if (tip) parts.push('<div class="rcard"><h3>💡 ' + (en ? 'Tip' : 'Tips') + '</h3><p class="hnote" style="margin:0;font-size:.92rem;color:var(--ink);white-space:pre-line">' + esc(tip) + '</p></div>');
         if (d.wifi_ssid || d.wifi_pass) {
             parts.push('<div class="rcard wifi"><div><h3 style="margin:0 0 6px">📶 WiFi</h3>' + (d.wifi_ssid ? '<small>' + (en ? 'Network' : 'Réseau') + '</small><b>' + esc(d.wifi_ssid) + '</b>' : '') +
                 (d.wifi_pass ? '<small style="margin-top:6px">' + (en ? 'Password' : 'Mot de passe') + '</small><b>' + esc(d.wifi_pass) + '</b>' : '') + '</div>' +
