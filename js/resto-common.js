@@ -83,7 +83,7 @@ const RC = (() => {
             hours: str(r.hours), hours_en: str(r.hours_en), hoursWeek: normWeek(r.hoursWeek),
             phone: str(r.phone), wifi: str(r.wifi), wifi_ssid: str(r.wifi_ssid), wifi_pass: str(r.wifi_pass),
             address: str(r.address), instagram: str(r.instagram), facebook: str(r.facebook),
-            cover: str(r.cover), reviewUrl: str(r.reviewUrl),
+            cover: str(r.cover), reviewUrl: str(r.reviewUrl), tip: str(r.tip), tip_en: str(r.tip_en),
             theme: THEMES.includes(r.theme) ? r.theme : 'standard',
             promo: { on: !!pr.on, cat: str(pr.cat), items: Array.isArray(pr.items) ? pr.items.map(str) : [], type: pr.type === 'eur' ? 'eur' : 'pct', eur: str(pr.eur), pct: pnum(pr.pct) || 20, label: str(pr.label), label_en: str(pr.label_en) },
             jorders: JORDERS_RE.test(r.jorders || '') ? r.jorders : '',
@@ -115,7 +115,7 @@ const RC = (() => {
             name: d.name, tagline: d.tagline, tagline_en: d.tagline_en, title: d.title, title_en: d.title_en,
             special: d.special, hours: d.hours, hours_en: d.hours_en, hoursWeek: normWeek(d.hoursWeek).map(x => ({ o: x.o, s: x.s.map(p => ({ a: p[0], b: p[1] })) })), phone: d.phone, wifi: d.wifi,
             wifi_ssid: d.wifi_ssid, wifi_pass: d.wifi_pass, address: d.address, instagram: d.instagram, facebook: d.facebook,
-            cover: d.cover, reviewUrl: d.reviewUrl, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn, allergens: d.allergens, tabsMode: d.tabsMode, logo: d.logo, colors: d.colors,
+            cover: d.cover, reviewUrl: d.reviewUrl, tip: d.tip, tip_en: d.tip_en, theme: d.theme, promo: d.promo, jordersOn: d.jordersOn, allergens: d.allergens, tabsMode: d.tabsMode, logo: d.logo, colors: d.colors,
             categories: d.categories.map(c => ({
                 name: c.name, en: c.en, es: c.es, de: c.de, hide: c.hide,
                 items: c.items.filter(i => (i.nom || '').trim()).map(i => ({
@@ -216,6 +216,8 @@ const RC = (() => {
             parts.push('<div class="rcard">' + (d.address ? '<h3>📍 ' + (en ? 'Find us' : 'Nous trouver') + '</h3><p class="hnote" style="margin:0 0 12px;font-size:.92rem;color:var(--ink)">' + esc(d.address) + '</p>' : '<h3>📞 Contact</h3>') +
                 '<div class="racts">' + acts.join('') + '</div>' + (d.phone ? '<p class="hnote" style="margin:10px 0 0;text-align:center">' + esc(d.phone) + '</p>' : '') + '</div>');
         }
+        const tip = en && d.tip_en ? d.tip_en : d.tip;
+        if (tip) parts.push('<div class="rcard"><h3>💡 ' + (en ? 'Tip' : 'Tips') + '</h3><p class="hnote" style="margin:0;font-size:.92rem;color:var(--ink);white-space:pre-line">' + esc(tip) + '</p></div>');
         if (d.wifi_ssid || d.wifi_pass) {
             parts.push('<div class="rcard wifi"><div><h3 style="margin:0 0 6px">📶 WiFi</h3>' + (d.wifi_ssid ? '<small>' + (en ? 'Network' : 'Réseau') + '</small><b>' + esc(d.wifi_ssid) + '</b>' : '') +
                 (d.wifi_pass ? '<small style="margin-top:6px">' + (en ? 'Password' : 'Mot de passe') + '</small><b>' + esc(d.wifi_pass) + '</b>' : '') + '</div>' +

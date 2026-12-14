@@ -230,6 +230,11 @@ input[type=text],textarea{width:100%;border:1px solid #d9dce1;border-radius:8px;
         <label>Facebook <small class="hint">Facultatif. Le nom de la page ou son lien</small></label><input type="text" id="in-fb">
       </div>
       <div class="card">
+        <h3>💡 Tips</h3><p class="sub">Un conseil ou une adresse à faire découvrir à vos clients, affiché en bas du menu.</p>
+        <label>Texte du tip <small class="hint">Facultatif. Ex : une autre adresse, un événement…</small></label><textarea id="in-tip" rows="4"></textarea>
+        <label>🇬🇧 Tip en anglais <small class="hint">Facultatif : si vide, le français est affiché</small></label><textarea id="in-tip-en" rows="4"></textarea>
+      </div>
+      <div class="card">
         <h3>📶 WiFi pour les clients</h3><p class="sub">Un bouton « Copier » permet au client de récupérer le mot de passe.</p>
         <label>Nom du réseau</label><input type="text" id="in-wifi-ssid">
         <label>Mot de passe</label><input type="text" id="in-wifi-pass">
@@ -387,7 +392,7 @@ document.querySelectorAll('.side a').forEach(function(a){a.onclick=function(){do
 function fill(){
   $('who').textContent=D.name;$('title').value=D.title;
   $('sp-on').checked=!!D.special.on;$('sp-note').value=D.special.note;$('sp-note-en').value=D.special.note_en||'';$('sp-text').value=D.special.text;$('sp-price').value=D.special.price;
-  $('in-name').value=D.name;$('in-tag').value=D.tagline;$('in-hours').value=D.hours;$('in-phone').value=D.phone;$('in-address').value=D.address;$('in-insta').value=D.instagram;$('in-fb').value=D.facebook;$('in-wifi-ssid').value=D.wifi_ssid;$('in-wifi-pass').value=D.wifi_pass;$('in-review').value=D.reviewUrl;coverShow();
+  $('in-name').value=D.name;$('in-tag').value=D.tagline;$('in-hours').value=D.hours;$('in-phone').value=D.phone;$('in-address').value=D.address;$('in-insta').value=D.instagram;$('in-fb').value=D.facebook;$('in-wifi-ssid').value=D.wifi_ssid;$('in-wifi-pass').value=D.wifi_pass;$('in-review').value=D.reviewUrl;$('in-tip').value=D.tip||'';$('in-tip-en').value=D.tip_en||'';coverShow();
   $('title-en').value=D.title_en||'';$('sp-text-en').value=D.special.text_en||'';$('in-hours-en').value=D.hours_en||'';$('in-tag-en').value=D.tagline_en||'';
   $('pr-on').checked=!!D.promo.on;$('pr-type').value=D.promo.type||'pct';$('pr-pct').value=D.promo.type==='eur'?D.promo.eur:D.promo.pct;prUnit();$('pr-label').value=D.promo.label;$('pr-label-en').value=D.promo.label_en||'';
   cats();promoCats();last();
@@ -634,7 +639,7 @@ async function publish(){
   D.title=$('title').value;D.title_en=$('title-en').value;
   D.special={on:$('sp-on').checked,note:$('sp-note').value.trim(),note_en:$('sp-note-en').value.trim(),text:$('sp-text').value,text_en:$('sp-text-en').value,price:$('sp-price').value};
   D.promo={on:$('pr-on').checked,cat:$('pr-cat').value,items:(D.promo.items||[]),type:$('pr-type').value,pct:$('pr-type').value==='pct'?pnum($('pr-pct').value):(D.promo.pct||20),eur:$('pr-type').value==='eur'?String(pnum($('pr-pct').value)):(D.promo.eur||''),label:$('pr-label').value,label_en:$('pr-label-en').value};
-  D.name=name;D.tagline=$('in-tag').value;D.tagline_en=$('in-tag-en').value;D.hours=$('in-hours').value;D.hours_en=$('in-hours-en').value;D.phone=$('in-phone').value;D.address=$('in-address').value.trim();D.instagram=$('in-insta').value.trim();D.facebook=$('in-fb').value.trim();D.wifi_ssid=$('in-wifi-ssid').value.trim();D.wifi_pass=$('in-wifi-pass').value.trim();D.reviewUrl=$('in-review').value.trim();
+  D.name=name;D.tagline=$('in-tag').value;D.tagline_en=$('in-tag-en').value;D.hours=$('in-hours').value;D.hours_en=$('in-hours-en').value;D.phone=$('in-phone').value;D.address=$('in-address').value.trim();D.instagram=$('in-insta').value.trim();D.facebook=$('in-fb').value.trim();D.wifi_ssid=$('in-wifi-ssid').value.trim();D.wifi_pass=$('in-wifi-pass').value.trim();D.reviewUrl=$('in-review').value.trim();D.tip=$('in-tip').value.trim();D.tip_en=$('in-tip-en').value.trim();
   D.categories.forEach(function(c){c.items=c.items.filter(function(i){return (i.nom||'').trim()})});
   D.allergens.list=D.allergens.list.filter(function(a){return (a.name||'').trim()});
   var btn=$('pubbtn');btn.disabled=true;
